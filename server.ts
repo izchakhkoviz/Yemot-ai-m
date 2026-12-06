@@ -27,7 +27,7 @@ import {
   installForumExtensionsFromPhone,
   parseForumRuleFromVoice,
   approveOrDeleteRejectedFromPhone,
-} from './forum-filter-server';
+} from './forum-filter-server.ts';
 import {
   trackUnifiedAiUsage,
   getUnifiedCreditsSnapshot,
@@ -39,7 +39,7 @@ import {
   getMasterGeminiKeys,
   syncMasterKeyFromVault,
   getForumSummaryForSystem,
-} from './unified-vault';
+} from './unified-vault.ts';
 import {
   registerPlatformHubRoutes,
   askCompanyCustomerService,
@@ -60,10 +60,15 @@ import {
   rateForumPost,
   listAllSupportMessagesForAdmin,
   getCreditPurchasesForTenant,
-} from './platform-hub';
+} from './platform-hub.ts';
 
 const FIRESTORE_COLLECTION = process.env.FIRESTORE_COLLECTION || 'yemot_tenants';
-const firestore = new Firestore({ ignoreUndefinedProperties: true });
+let firestoreClient: Firestore | null = null;
+try {
+  firestoreClient = new Firestore({ ignoreUndefinedProperties: true });
+} catch (err) {
+  console.warn('Firestore initialization skipped (local disk mode active):', err);
+}
 
 const RENDER_ORIGIN = 'https://yemot-ai-kg2y.onrender.com';
 const PUBLIC_DEPLOYED_ORIGIN = 'https://bot-yemot-114532963495.europe-west1.run.app';
@@ -227,9 +232,10 @@ function saveSuperAdminGlobalPolicy(policy: Partial<GlobalSuperAdminPolicy>): Gl
       // ignore disk write error
     }
   }
-  if (isFirestoreAvailable()) {
+  if (firestoreClient && isFirestoreAvailable()) {
+    const fsClient = firestoreClient;
     withFirestoreTimeout(() =>
-      firestore
+      fsClient
         .collection(FIRESTORE_COLLECTION)
         .doc('__super_admin_global_policy__')
         .set({
@@ -251,10 +257,11 @@ async function hydrateSuperAdminGlobalPolicyFromCloud(): Promise<void> {
   if (superAdminPolicyCloudHydrated) return;
   superAdminPolicyCloudHydrated = true;
   const localCur = loadSuperAdminGlobalPolicy();
-  if (isFirestoreAvailable()) {
+  if (firestoreClient && isFirestoreAvailable()) {
+    const fsClient = firestoreClient;
     try {
       const snap = await withFirestoreTimeout(() =>
-        firestore.collection(FIRESTORE_COLLECTION).doc('__super_admin_global_policy__').get()
+        fsClient.collection(FIRESTORE_COLLECTION).doc('__super_admin_global_policy__').get()
       );
       if (snap.exists) {
         const data = snap.data() as { json?: string } | undefined;
@@ -390,9 +397,10 @@ function saveSuperAdminApiKeys(keys: SuperAdminApiKeyItem[]): void {
       console.error('Failed to write super_admin_keys.json:', e);
     }
   }
-  if (isFirestoreAvailable()) {
+  if (firestoreClient && isFirestoreAvailable()) {
+    const fsClient = firestoreClient;
     withFirestoreTimeout(() =>
-      firestore
+      fsClient
         .collection(FIRESTORE_COLLECTION)
         .doc('__super_admin_api_keys__')
         .set({ keys: memorySuperAdminKeys, updatedAt: new Date().toISOString() })
@@ -2117,10 +2125,11 @@ async function removeTenantFromCloudRegistry(tenantId: string): Promise<void> {
       console.error('Failed to write local tenants after delete:', e);
     }
   }
-  if (isFirestoreAvailable()) {
+  if (firestoreClient && isFirestoreAvailable()) {
+    const fsClient = firestoreClient;
     try {
       await withFirestoreTimeout(() =>
-        firestore.collection(FIRESTORE_COLLECTION).doc(tenantId).delete()
+        fsClient.collection(FIRESTORE_COLLECTION).doc(tenantId).delete()
       );
     } catch {
       // ignore Firestore delete failure
@@ -2143,7 +2152,7 @@ async function removeTenantFromCloudRegistry(tenantId: string): Promise<void> {
 let firestoreUnavailableUntil = 0;
 
 function isFirestoreAvailable(): boolean {
-  return Date.now() >= firestoreUnavailableUntil;
+  return Boolean(firestoreClient) && Date.now() >= firestoreUnavailableUntil;
 }
 
 function withFirestoreTimeout<T>(fn: () => Promise<T>, ms = 2500): Promise<T> {
@@ -2201,10 +2210,11 @@ async function persistTenantToYemotCloud(
   memoryTenants[tenant.id] = normalized;
   saveLocalTenants(memoryTenants);
 
-  if (isFirestoreAvailable()) {
+  if (firestoreClient && isFirestoreAvailable()) {
+    const fsClient = firestoreClient;
     try {
       await withFirestoreTimeout(() =>
-        firestore
+        fsClient
           .collection(FIRESTORE_COLLECTION)
           .doc(tenant.id)
           .set({
@@ -2252,10 +2262,11 @@ async function hydrateTenantFromYemotCloud(
   cloudHydratedAt[tenantId] = Date.now();
 
   // 1. Read from Firestore first (if available in current environment)
-  if (isFirestoreAvailable()) {
+  if (firestoreClient && isFirestoreAvailable()) {
+    const fsClient = firestoreClient;
     try {
       const docSnap = await withFirestoreTimeout(() =>
-        firestore.collection(FIRESTORE_COLLECTION).doc(tenantId).get()
+        fsClient.collection(FIRESTORE_COLLECTION).doc(tenantId).get()
       );
       if (docSnap.exists) {
         const data = docSnap.data() as { id?: string; updatedAt?: string; json?: string } | undefined;
@@ -2379,10 +2390,11 @@ async function hydrateTenantFromYemotCloud(
 
 async function loadAllTenantsFromFirestore(): Promise<void> {
   loadLocalTenants();
-  if (!isFirestoreAvailable()) return;
+  if (!firestoreClient || !isFirestoreAvailable()) return;
+  const fsClient = firestoreClient;
   try {
     const snap = await withFirestoreTimeout(() =>
-      firestore.collection(FIRESTORE_COLLECTION).get()
+      fsClient.collection(FIRESTORE_COLLECTION).get()
     );
     for (const doc of snap.docs) {
       if (doc.id === '__super_admin_global_policy__') continue;
@@ -8241,19 +8253,24 @@ async function recordAndTranscribeAdminInput(
 }
 
 async function startServer() {
-  await Promise.all([
+  saveLocalTenants(loadLocalTenants());
+  loadSuperAdminApiKeys();
+  loadSuperAdminGlobalPolicy();
+
+  // Hydrate cloud state in background without delaying port binding / Cloud Run health check
+  Promise.all([
     loadAllTenantsFromFirestore(),
     hydrateSuperAdminKeysFromCloud(),
     hydrateSuperAdminGlobalPolicyFromCloud(),
-  ]);
-  saveLocalTenants(loadLocalTenants());
+  ]).catch(() => {});
 
   const app = express();
   const isPreviewEnv =
-    Boolean(process.env.K_SERVICE?.startsWith('ais-dev-')) ||
-    Boolean(process.env.APP_URL?.includes('ais-dev-'));
+    process.env.NODE_ENV !== 'production' &&
+    (Boolean(process.env.K_SERVICE?.startsWith('ais-dev-')) ||
+      Boolean(process.env.APP_URL?.includes('ais-dev-')));
   const PORT = isPreviewEnv
-    ? Number(process.env.DEFAULT_APP_PORT) || 3000
+    ? Number(process.env.DEFAULT_APP_PORT || process.env.PORT) || 3000
     : Number(process.env.PORT) || 3000;
 
   app.use(express.json({ limit: '10mb' }));
@@ -14102,8 +14119,9 @@ async function startServer() {
 
   const distPath = path.join(process.cwd(), 'dist');
   const isPreviewContainer =
-    Boolean(process.env.K_SERVICE?.startsWith('ais-dev-')) ||
-    Boolean(process.env.APP_URL?.includes('ais-dev-'));
+    process.env.NODE_ENV !== 'production' &&
+    (Boolean(process.env.K_SERVICE?.startsWith('ais-dev-')) ||
+      Boolean(process.env.APP_URL?.includes('ais-dev-')));
   const isProd =
     !isPreviewContainer &&
     (process.env.NODE_ENV === 'production' ||
@@ -14531,7 +14549,7 @@ self.addEventListener('fetch', (event) => {
 
     if (isPreviewContainer) {
       startOrRecoverTunnel().catch(() => {});
-    } else {
+    } else if (process.env.APP_URL || MASTER_REGISTRY_TOKEN) {
       syncAllTenantsToPermanentOrigin().catch(() => {});
     }
 
@@ -14720,5 +14738,9 @@ self.addEventListener('fetch', (event) => {
     }, 30_000);
   });
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.warn('Background unhandledRejection:', reason instanceof Error ? reason.message : reason);
+});
 
 startServer();

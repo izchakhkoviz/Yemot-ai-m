@@ -1,4 +1,4 @@
-import express, { Request, Response } from 'express';
+import express, { type Request, type Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import { createRequire } from 'module';
 import path from 'path';
@@ -12,8 +12,8 @@ import {
   upsertVaultGeminiKeyFromMaster,
   registerMasterKeyCallbacks,
   registerForumSummaryReader,
-  ForumSummarySnapshot,
-} from './unified-vault';
+  type ForumSummarySnapshot,
+} from './unified-vault.ts';
 
 const req = createRequire(import.meta.url);
 let archiver: any = null;

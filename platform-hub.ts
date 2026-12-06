@@ -10,7 +10,7 @@ import {
   releaseEscrowCredits,
   sanitizeCreditsForTenant,
   trackUnifiedAiUsage,
-} from './unified-vault';
+} from './unified-vault.ts';
 
 const DATA_DIR = path.join(process.cwd(), '.data');
 const PACKAGES_PURCHASES_FILE = path.join(DATA_DIR, 'hub_credit_purchases.json');
