@@ -1,0 +1,3026 @@
+                          #{originalIndex + 1}
+                        </div>
+                        <span className={`text-xs font-bold px-2.5 py-1 rounded-full border shadow-sm ${conf.badgeClass}`}>
+                          {conf.label}
+                        </span>
+                        <h4 className="text-sm font-bold text-white">{rule.t}</h4>
+                        
+                        {rule.source === 'phone' && (
+                          <span className="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                            <Phone className="w-3 h-3" />
+                            <span>הוגדר בשלוחה הקולית בקו</span>
+                          </span>
+                        )}
+
+                        {rule.k === 'notify' && (
+                          <span className="text-[10px] bg-purple-950 text-purple-300 px-2.5 py-0.5 rounded-full border border-purple-800 font-semibold">
+                            רשימת צינתוק: {rule.l || '1'} {rule.w ? `• תנאי: ${rule.w}` : ''}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        {/* Play spoken audio button */}
+                        <button
+                          type="button"
+                          onClick={() => handlePlayRuleSpeech(rule.id || String(originalIndex), spokenText)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer shadow-sm ${
+                            isPlayingThis
+                              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
+                              : 'bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-200 border-indigo-500/40'
+                          }`}
+                          title="האזן להקראה בדיוק כפי שהיא מושמעת למנהל בקו הטלפון"
+                        >
+                          {isPlayingThis ? <Square className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                          <span>{isPlayingThis ? 'עצור שמע' : 'האזן להקראה הטלפונית'}</span>
+                        </button>
+
+                        <button
+                          onClick={() => handleOpenEdit(originalIndex)}
+                          className="p-2 text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-700 rounded-xl transition-colors text-xs flex items-center gap-1 cursor-pointer"
+                          title="ערוך כלל"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">ערוך</span>
+                        </button>
+
+                        <button
+                          onClick={() => onDeleteRule(originalIndex)}
+                          className="p-2 text-slate-400 hover:text-rose-400 bg-slate-800/80 hover:bg-rose-950/40 rounded-xl transition-colors text-xs flex items-center gap-1 cursor-pointer"
+                          title="מחק כלל"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">מחק</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Detailed Voice Platform Breakdown */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                      
+                      {/* Box 1: Spoken text on phone */}
+                      <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800/90 space-y-1.5">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-300">
+                          <Volume2 className="w-3.5 h-3.5 text-indigo-400" />
+                          <span>נוסח ההקראה המלא במענה הטלפוני:</span>
+                        </div>
+                        <p className="text-slate-300 leading-relaxed bg-slate-900/50 p-2.5 rounded-lg border border-slate-800/60 font-sans">
+                          "{spokenText}"
+                        </p>
+                      </div>
+
+                      {/* Box 2: AI Moderation Policy */}
+                      <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800/90 space-y-1.5">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-300">
+                          <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                          <span>מדיניות והחלטת מודל הבינה המלאכותית:</span>
+                        </div>
+                        <p className="text-slate-300 leading-relaxed bg-slate-900/50 p-2.5 rounded-lg border border-slate-800/60">
+                          {decisionRule}
+                        </p>
+                        {rule.d && (
+                          <div className="text-[11px] text-slate-400 pt-1">
+                            <strong>הנחיה פרטנית:</strong> {rule.d}
+                          </div>
+                        )}
+                      </div>
+
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+        </div>
+      )}
+
+      {/* 2. Sub-Tab: AI Natural Language Add */}
+      {activeSubTab === 'ai-add' && (
+        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-6">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Sparkles className="w-5 h-5 text-amber-400" />
+              <h3 className="text-sm font-bold text-white">הוספת כללי סינון בעברית חופשית (AI)</h3>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed max-w-2xl">
+              כתוב בדיוק כמו שהיית אומר בטלפון לשלוחת הניהול של השלוחה החכמה.
+              הבינה המלאכותית תפענח את הבקשה שלך ותמיר אותה לכללי סינון מובנים (נושא הקו, איסור, היתר או צינתוק).
+            </p>
+          </div>
+
+          <form onSubmit={handleAiParse} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                תאר את ההוראה בעברית:
+              </label>
+              <textarea
+                rows={3}
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                placeholder="למשל: אני רוצה לאסור לחלוטין כל דיבור על פוליטיקה או בחירות, אבל מותר להודיע על שעות תפילה בבית הכנסת, וכשמישהו מודיע על לוויה דחופה שיישלח צינתוק לרשימה 1"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 transition-colors leading-relaxed"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="submit"
+                disabled={isAiParsing || !aiPrompt.trim()}
+                className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition-all cursor-pointer"
+              >
+                {isAiParsing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>מפענח ומנתח הוראה ב-AI...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 text-amber-300" />
+                    <span>נתח והמר לכללי סינון</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+
+          {/* Feedback messages */}
+          {aiParseSuccess && (
+            <div className="p-3 bg-emerald-500/15 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 flex items-center gap-2 font-medium animate-in fade-in">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{aiParseSuccess}</span>
+            </div>
+          )}
+
+          {aiParseError && (
+            <div className="p-3 bg-rose-500/15 border border-rose-500/30 rounded-xl text-xs text-rose-300 flex items-center gap-2 font-medium animate-in fade-in">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>{aiParseError}</span>
+            </div>
+          )}
+
+          {/* AI Results */}
+          {aiParsedRules.length > 0 && (
+            <div className="pt-4 border-t border-slate-800 space-y-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <h4 className="text-xs font-bold text-slate-200">
+                  אותרו {aiParsedRules.length} כללים מהוראתך:
+                </h4>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => handleApplyAllAiRules(false)}
+                    className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/30 flex items-center gap-1.5 transition-all cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>הוסף את כל {aiParsedRules.length} הכללים לרשימה</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyAllAiRules(true)}
+                    disabled={isSaving}
+                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/30 flex items-center gap-1.5 transition-all cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>הוסף ושמור מיידית בימות המשיח</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                {aiParsedRules.map((rule, i) => {
+                  const conf = KIND_CONFIG[rule.k] || KIND_CONFIG.block;
+
+                  return (
+                    <div
+                      key={i}
+                      className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${conf.badgeClass}`}>
+                            {conf.label}
+                          </span>
+                          <span className="text-xs font-bold text-white">{rule.t}</span>
+                        </div>
+                        {rule.d && (
+                          <p className="text-[11px] text-slate-400 leading-relaxed">
+                            {rule.d}
+                          </p>
+                        )}
+                        {rule.k === 'notify' && (
+                          <span className="text-[10px] text-purple-300 block mt-1">
+                            רשימת צינתוק: {rule.l || '1'} | תנאי: {rule.w || 'הכל'}
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleApplyAiRule(rule)}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-sm cursor-pointer"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>אשר והוסף לרשימה</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. Sub-Tab: Live Simulator */}
+      {activeSubTab === 'simulate' && (
+        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-6">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <TestTube className="w-5 h-5 text-cyan-400" />
+              <h3 className="text-sm font-bold text-white">סימולטור בדיקת הודעה חיה</h3>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed max-w-2xl">
+              הקלד או הדבק טקסט של הודעה לדוגמה (כפי שתומללה מקול המתקשר) ובדוק כיצד ה-AI יסווג אותה
+              לפי {rules.length} כללי הסינון הפעילים כעת במערכת שלך.
+            </p>
+          </div>
+
+          <form onSubmit={handleSimulateMessage} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                תוכן ההודעה המוקלטת לבדיקה:
+              </label>
+              <textarea
+                rows={3}
+                value={simulationText}
+                onChange={(e) => setSimulationText(e.target.value)}
+                placeholder="למשל: שלום רב, היום בשעה שש יתקיים שיעור בנושא הלכות שבת בבית המדרש ברחוב ירושלים"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 transition-colors leading-relaxed"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSimulating || !simulationText.trim()}
+              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition-all"
+            >
+              {isSimulating ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>מריץ בדיקת סינון מול AI...</span>
+                </>
+              ) : (
+                <>
+                  <TestTube className="w-4 h-4 text-cyan-300" />
+                  <span>בדוק הודעה בסימולטור</span>
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Simulation Output Card */}
+          {simResult && (
+            <div className={`p-5 rounded-2xl border animate-in fade-in space-y-3 ${
+              simResult.approved
+                ? 'bg-emerald-950/30 border-emerald-500/40'
+                : 'bg-rose-950/30 border-rose-500/40'
+            }`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  {simResult.approved ? (
+                    <div className="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                      <CheckCircle2 className="w-5 h-5" />
+                    </div>
+                  ) : (
+                    <div className="w-7 h-7 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center">
+                      <XCircle className="w-5 h-5" />
+                    </div>
+                  )}
+                  <span className={`text-base font-bold ${simResult.approved ? 'text-emerald-300' : 'text-rose-300'}`}>
+                    {simResult.approved ? 'ההודעה אושרה להשמעה בקו!' : 'ההודעה נפסלה על ידי הסינון!'}
+                  </span>
+                </div>
+
+                <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                  simResult.approved
+                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                    : 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+                }`}>
+                  {simResult.approved ? 'מועברת לשלוחה ' + system.s.tgtOk : 'מועברת לארכיון פסולים ' + system.s.arcNo}
+                </span>
+              </div>
+
+              {/* Rejection reason spoken to manager */}
+              {!simResult.approved && simResult.reason && (
+                <div className="bg-slate-950/70 p-3.5 rounded-xl border border-rose-900/50">
+                  <span className="text-[11px] font-bold text-rose-300 block mb-1">
+                    הסבר הפסילה המושמע למנהל (בקול הסבר הפסילה שנבחר):
+                  </span>
+                  <p className="text-xs text-slate-200 leading-relaxed font-sans">
+                    &quot;{simResult.reason}&quot;
+                  </p>
+                </div>
+              )}
+
+              {/* Notify alerts */}
+              {simResult.notify && simResult.notify.length > 0 && (
+                <div className="flex items-center gap-2 text-xs text-purple-300 bg-purple-950/40 p-2.5 rounded-xl border border-purple-800/40">
+                  <Bell className="w-4 h-4 text-purple-400 shrink-0" />
+                  <span>
+                    מופעל צינתוק התראה למנהל ברשימות מספר: {simResult.notify.join(', ')}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 4. Sub-Tab: Rejected Items Queue */}
+      {activeSubTab === 'rejected' && (
+        <div className="space-y-4">
+          <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+            <h3 className="text-sm font-bold text-white mb-1">הודעות ממתינות לאישור / שנפסלו</h3>
+            <p className="text-xs text-slate-400">
+              הודעות שסומנו על ידי הסינון החכם ונשמרות בקובץ <code className="text-indigo-300 font-mono">smart_rej.tts</code>.
+              תוכל לאשר אותן ידנית (ולהעלותן מידית לשלוחת היעד המאושרת {system.s.tgtOk}) או למחוק אותן.
+            </p>
+          </div>
+
+          {rejectedItems.length === 0 ? (
+            <div className="bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl p-10 text-center">
+              <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-2" />
+              <p className="text-xs text-slate-300 font-medium">אין כרגע הודעות ממתינות או פסולות במערכת.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {rejectedItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4.5 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/30">
+                        נפסלה על ידי ה-AI
+                      </span>
+                      {item.callerPhone && (
+                        <span className="text-xs text-slate-400">
+                          מתקשר: {item.callerPhone}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-slate-500">
+                      {new Date(item.at).toLocaleString('he-IL')}
+                    </span>
+                  </div>
+
+                  {/* Transcript */}
+                  <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    <span className="text-[10px] text-slate-400 block mb-0.5">תמלול ההודעה המוקלטת:</span>
+                    <p className="text-xs text-slate-100 leading-relaxed font-sans">
+                      &quot;{item.x}&quot;
+                    </p>
+                  </div>
+
+                  {/* Rejection Reason */}
+                  {item.rsn && (
+                    <div className="text-xs text-rose-300/90 bg-rose-950/20 p-2.5 rounded-lg border border-rose-900/30">
+                      <strong>סיבת הפסילה:</strong> {item.rsn}
+                    </div>
+                  )}
+
+                  {/* Action buttons */}
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      onClick={async () => {
+                        setProcessingRejId(item.id);
+                        await onApproveRejected(item);
+                        setProcessingRejId(null);
+                      }}
+                      disabled={processingRejId === item.id}
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{processingRejId === item.id ? 'מעביר...' : `אשר ופרסם לשלוחה ${system.s.tgtOk}`}</span>
+                    </button>
+
+                    <button
+                      onClick={() => setDeleteRejItem(item)}
+                      disabled={processingRejId === item.id}
+                      className="px-3 py-1.5 bg-slate-800 hover:bg-rose-950/50 hover:text-rose-300 text-slate-400 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>מחק</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Manual Add / Edit Modal */}
+      {showManualModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl text-right">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="font-bold text-white text-base">
+                {editingIndex !== null ? 'עריכת כלל סינון' : 'הוספת כלל סינון חדש'}
+              </h3>
+              <button
+                onClick={() => setShowManualModal(false)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveManualRule} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  סוג הכלל:
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(['topic', 'block', 'allow', 'notify'] as RuleKind[]).map((k) => {
+                    const c = KIND_CONFIG[k];
+                    return (
+                      <button
+                        type="button"
+                        key={k}
+                        onClick={() => setManualKind(k)}
+                        className={`p-2 rounded-xl text-xs font-semibold border transition-all text-center ${
+                          manualKind === k
+                            ? `${c.badgeClass} border-current shadow-sm`
+                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {c.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-[11px] text-slate-400 mt-1 block">
+                  {KIND_CONFIG[manualKind]?.desc}
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  הוראת הכלל (משפט קצר וברור):
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={manualText}
+                  onChange={(e) => setManualText(e.target.value)}
+                  placeholder="לדוגמה: איסור מוחלט על לשון הרע ופוליטיקה"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  פירוט נוסף והסבר (אופציונלי):
+                </label>
+                <textarea
+                  rows={2}
+                  value={manualDetail}
+                  onChange={(e) => setManualDetail(e.target.value)}
+                  placeholder="הסבר ל-AI כיצד לאכוף כלל זה עם דוגמה קצרה..."
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              {manualKind === 'notify' && (
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                      רשימת צינתוק (מספר או שם):
+                    </label>
+                    <input
+                      type="text"
+                      value={manualList}
+                      onChange={(e) => setManualList(e.target.value)}
+                      placeholder="1"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 text-center"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                      תנאי צינתוק:
+                    </label>
+                    <input
+                      type="text"
+                      value={manualWhen}
+                      onChange={(e) => setManualWhen(e.target.value)}
+                      placeholder="הודעה דחופה (או ריק לכל הודעה)"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setShowManualModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                >
+                  ביטול
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-md cursor-pointer"
+                >
+                  {editingIndex !== null ? 'שמור שינויים' : 'הוסף כלל'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Reset Rules Confirmation Modal */}
+      {showResetConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl text-right">
+            <div className="flex items-center gap-2 text-rose-400">
+              <RotateCcw className="w-5 h-5" />
+              <h3 className="font-bold text-white text-base">איפוס ומחיקת כל כללי הסינון</h3>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              האם אתה בטוח שברצונך לאפס ולמחוק את כל {rules.length} כללי הסינון במערכת {system.sys}? פעולה זו אינה ניתנת לביטול.
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setShowResetConfirm(false)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+              >
+                ביטול
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onResetRules();
+                  setShowResetConfirm(false);
+                }}
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+              >
+                כן, אפס את כל הכללים
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Rejected Item Confirmation Modal */}
+      {deleteRejItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl text-right">
+            <div className="flex items-center gap-2 text-rose-400">
+              <Trash2 className="w-5 h-5" />
+              <h3 className="font-bold text-white text-base">מחיקת הודעה שנפסלה</h3>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              האם למחוק לצמיתות את ההודעה שנפסלה?
+            </p>
+            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs text-slate-400 font-mono" dir="ltr">
+              {deleteRejItem.f}
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setDeleteRejItem(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+              >
+                ביטול
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = deleteRejItem;
+                  setDeleteRejItem(null);
+                  setProcessingRejId(target.id);
+                  await onDeleteRejected(target);
+                  setProcessingRejId(null);
+                }}
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+              >
+                מחק לצמיתות
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Limit Notice Toast */}
+      {limitNotice && (
+        <div className="fixed bottom-6 left-6 z-50 bg-amber-950/90 border border-amber-500/50 text-amber-200 text-xs px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 animate-in fade-in">
+          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>{limitNotice}</span>
+          <button
+            onClick={() => setLimitNotice(null)}
+            className="text-amber-400 hover:text-white p-1 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+    </div>
+  );
+};
+
+
+=== FILE: ./src/components/tabs/PermissionsTab.tsx ===
+import React, { useState, useEffect } from 'react';
+import { 
+  ShieldCheck, 
+  Lock, 
+  Key, 
+  UserCheck, 
+  UserX, 
+  Users, 
+  Plus, 
+  Search, 
+  Trash2, 
+  Edit3, 
+  Check, 
+  Copy, 
+  Download, 
+  FileText, 
+  RefreshCw, 
+  CheckCircle2, 
+  AlertTriangle, 
+  X, 
+  Sliders, 
+  Sparkles,
+  ShieldAlert,
+  Radio,
+  Volume2,
+  Mic2,
+  Phone,
+  Unlock,
+  Layers,
+  Crown,
+  Zap,
+  AlertCircle,
+  Calendar,
+  Clock,
+  KeyRound,
+  CreditCard,
+  Building2,
+  DollarSign,
+  Wallet,
+  Banknote,
+  Smartphone,
+  Save
+} from 'lucide-react';
+import { 
+  SystemData, 
+  ExtensionSettings, 
+  PhonePermission, 
+  ExtensionPermissionConfig, 
+  PermissionRole,
+  SystemVoicePermission
+} from '../../types';
+
+interface PermissionsTabProps {
+  system: SystemData;
+  settings: ExtensionSettings;
+  permissions: PhonePermission[];
+  permissionConfig: ExtensionPermissionConfig;
+  onChangePermissions: (newPermissions: PhonePermission[]) => void;
+  onChangePermissionConfig: (newConfig: ExtensionPermissionConfig) => void;
+  onLock: () => void;
+  onSave: () => void;
+  isSaving: boolean;
+  onUpdateSystemApiKey?: (newKey: string) => void;
+  onManageSystemAsAdmin?: (sys: string, password?: string) => void;
+}
+
+export const PermissionsTab: React.FC<PermissionsTabProps> = ({
+  system,
+  settings,
+  permissions,
+  permissionConfig,
+  onChangePermissions,
+  onChangePermissionConfig,
+  onLock,
+  onSave,
+  isSaving,
+  onUpdateSystemApiKey,
+  onManageSystemAsAdmin,
+}) => {
+  // Navigation inside master admin tab: 'voices-systems' | 'unlock-line' | 'caller-whitelist' | 'payment-settings'
+  const [subTab, setSubTab] = useState<'voices-systems' | 'unlock-line' | 'caller-whitelist' | 'payment-settings'>('voices-systems');
+
+  // Search & Filter for callers
+  const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | PermissionRole>('all');
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [showCodePreview, setShowCodePreview] = useState(false);
+  
+  // Feedback states
+  const [isInstalling, setIsInstalling] = useState(false);
+  const [installSuccess, setInstallSuccess] = useState<string | null>(null);
+  const [installError, setInstallError] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // 1-Click Unlock All state
+  const [isUnlockingAll, setIsUnlockingAll] = useState(false);
+  const [unlockReport, setUnlockReport] = useState<{ message: string; actions?: string[] } | null>(null);
+  const [isFixingUnapproved, setIsFixingUnapproved] = useState(false);
+  const [fixSuccessMsg, setFixSuccessMsg] = useState<string | null>(null);
+
+  const handleFixUnapproved = async () => {
+    setIsFixingUnapproved(true);
+    setInstallError(null);
+    setFixSuccessMsg(null);
+    try {
+      const res = await fetch('/api/extensions/fix-unapproved', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          sys: system.sys,
+          secret: system.pw || 'demo',
+          apiKey: system.apiKey,
+          settings,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setFixSuccessMsg(data.message || 'השלוחה הוגדרה בהצלחה במודול הקלטה מובנה (type=record)!');
+      } else {
+        setInstallError(data.error || 'שגיאה בהגדרת השלוחה');
+      }
+    } catch (e: any) {
+      setInstallError('שגיאה: ' + (e?.message || 'שגיאה כללית'));
+    } finally {
+      setIsFixingUnapproved(false);
+    }
+  };
+
+  // System Voices management state
+  const [systemsList, setSystemsList] = useState<SystemVoicePermission[]>([]);
+  const [trialStats, setTrialStats] = useState<{ totalClaimed: number; activeCount: number; expiredCount: number } | null>(null);
+
+  // Interactive Modals instead of blocked window.prompt / window.confirm
+  const [validityDialog, setValidityDialog] = useState<{ isOpen: boolean; sys: string; days: number }>({ isOpen: false, sys: '', days: 0 });
+  const [deleteDialog, setDeleteDialog] = useState<{ isOpen: boolean; sys: string }>({ isOpen: false, sys: '' });
+  const [passwordDialog, setPasswordDialog] = useState<{ isOpen: boolean; sys: string; password: string }>({ isOpen: false, sys: '', password: '' });
+  const [setupDialog, setSetupDialog] = useState<{
+    isOpen: boolean;
+    sys: string;
+    password: string;
+    rec: string;
+    adm: string;
+    tgtOk: string;
+    tgtPend: string;
+    arcOk: string;
+    arcNo: string;
+    sysMsg: boolean;
+    menuVoice: string;
+    msgVoice: string;
+    rsnVoice: string;
+    rules: Array<{ id?: string; k: 'topic' | 'allow' | 'block' | 'notify'; t: string; d?: string; l?: string; w?: string }>;
+    newRuleKind: 'topic' | 'allow' | 'block' | 'notify';
+    newRuleText: string;
+    newRuleList: string;
+    newRuleWhen: string;
+    installExtensions: boolean;
+    isSaving: boolean;
+  }>({
+    isOpen: false,
+    sys: '',
+    password: '',
+    rec: '1',
+    adm: '2',
+    tgtOk: '3',
+    tgtPend: '4',
+    arcOk: '5',
+    arcNo: '6',
+    sysMsg: false,
+    menuVoice: 'Gilad',
+    msgVoice: 'Gilad',
+    rsnVoice: 'Gilad',
+    rules: [],
+    newRuleKind: 'block',
+    newRuleText: '',
+    newRuleList: '1',
+    newRuleWhen: '',
+    installExtensions: false,
+    isSaving: false,
+  });
+  const [systemsSearchQuery, setSystemsSearchQuery] = useState('');
+  const [ownerFilter, setOwnerFilter] = useState<'all' | 'owners'>('all');
+  const [onlyTrialsFilter, setOnlyTrialsFilter] = useState<boolean>(false);
+  const [isLoadingSystems, setIsLoadingSystems] = useState(false);
+  const [isSavingSystems, setIsSavingSystems] = useState(false);
+  const [systemsMessage, setSystemsMessage] = useState<string | null>(null);
+  const [newSystemNumber, setNewSystemNumber] = useState('');
+  const [newSystemName, setNewSystemName] = useState('');
+  const [newSystemDays, setNewSystemDays] = useState<number>(0);
+  const [newSystemAllowGoogle, setNewSystemAllowGoogle] = useState<boolean>(true);
+  const [newSystemRecExt, setNewSystemRecExt] = useState<string>('1');
+  const [newSystemAdmExt, setNewSystemAdmExt] = useState<string>('2');
+  const [isAuthorizingModel, setIsAuthorizingModel] = useState<boolean>(false);
+  const [modelAuthSuccessMsg, setModelAuthSuccessMsg] = useState<string | null>(null);
+  const [modelAuthErrorMsg, setModelAuthErrorMsg] = useState<string | null>(null);
+
+  // Master Google AI Key bulk management & balance check
+  const [masterKeyInfo, setMasterKeyInfo] = useState<{
+    hasKey: boolean;
+    hasEnvKey: boolean;
+    isCustomStored: boolean;
+    maskedKey: string;
+    effectiveKey: string;
+    pingStatus?: 'active' | 'quota_exhausted' | 'invalid' | 'unknown';
+    pingMs?: number;
+    statusMessage?: string;
+    systemsUsingKey?: number;
+    totalSystems?: number;
+    billingType?: string;
+    stats?: {
+      totalRequests: number;
+      webAppRequests?: number;
+      phoneTotalMessages?: number;
+      phoneApproved?: number;
+      phoneRejected?: number;
+      phoneRawRecordings?: number;
+      checkedSystem?: string;
+      estimatedTokens: number;
+      estimatedCostIls: number;
+      userCustomBalanceIls: number;
+      hasUserSetBalance: boolean;
+      lastUpdated: string;
+    };
+    billingUrl?: string;
+    quotaUrl?: string;
+  } | null>(null);
+  const [masterKeyInput, setMasterKeyInput] = useState('');
+  const [isApplyingBulkKey, setIsApplyingBulkKey] = useState(false);
+  const [isRefreshingKey, setIsRefreshingKey] = useState(false);
+  const [bulkKeySuccessMsg, setBulkKeySuccessMsg] = useState<string | null>(null);
+  const [bulkKeyErrorMsg, setBulkKeyErrorMsg] = useState<string | null>(null);
+  const [customBalanceInput, setCustomBalanceInput] = useState('');
+  const [isEditingBalance, setIsEditingBalance] = useState(false);
+  const [isSavingBudget, setIsSavingBudget] = useState(false);
+  const [showPricingGuide, setShowPricingGuide] = useState(false);
+
+  // Payment, Credit Card & Bank Account Configuration State
+  const [paymentConfig, setPaymentConfig] = useState<{
+    enabled: boolean;
+    allowCreditCard: boolean;
+    allowPaybox: boolean;
+    allowBit: boolean;
+    allowBankTransfer: boolean;
+    provider: string;
+    monthlyPriceIls: number | string;
+    yearlyPriceIls: number | string;
+    payboxLink: string;
+    payboxVerificationMode?: 'pending_approval' | 'pre_approved_only';
+    terminalId: string;
+    apiSecret: string;
+    bankDetails: {
+      bankName: string;
+      branchNumber: string;
+      accountNumber: string;
+      accountHolder: string;
+      phoneForBit: string;
+      payoutNotes: string;
+    };
+  }>({
+    enabled: true,
+    allowCreditCard: true,
+    allowPaybox: true,
+    allowBit: false,
+    allowBankTransfer: false,
+    provider: 'yemot_pay',
+    monthlyPriceIls: 60,
+    yearlyPriceIls: 600,
+    payboxLink: '',
+    payboxVerificationMode: 'pending_approval',
+    terminalId: '',
+    apiSecret: '',
+    bankDetails: {
+      bankName: 'בנק הפועלים (12)',
+      branchNumber: '',
+      accountNumber: '',
+      accountHolder: '',
+      phoneForBit: '',
+      payoutNotes: '',
+    },
+  });
+  const [isLoadingPaymentSettings, setIsLoadingPaymentSettings] = useState(false);
+  const [isSavingPaymentSettings, setIsSavingPaymentSettings] = useState(false);
+  const [paymentSettingsMessage, setPaymentSettingsMessage] = useState<string | null>(null);
+  const [paymentSettingsError, setPaymentSettingsError] = useState<string | null>(null);
+  const [paymentLogs, setPaymentLogs] = useState<any[]>([]);
+
+  // PayBox Verification and Approved Codes State
+  const [approvedCodes, setApprovedCodes] = useState<Array<{
+    code: string;
+    addedAt: string;
+    notes?: string;
+    isUsed?: boolean;
+    usedBySystem?: string;
+    usedAt?: string;
+  }>>([]);
+  const [pendingRequests, setPendingRequests] = useState<Array<{
+    id: string;
+    sys: string;
+    secret?: string;
+    systemName: string;
+    plan: string;
+    payboxCode: string;
+    payerName?: string;
+    payerPhone?: string;
+    requestedAt: string;
+    status: 'pending' | 'approved' | 'rejected';
+  }>>([]);
+  const [isLoadingPayboxData, setIsLoadingPayboxData] = useState(false);
+  const [newPayboxCodeInput, setNewPayboxCodeInput] = useState('');
+  const [newPayboxCodeNotes, setNewPayboxCodeNotes] = useState('');
+  const [isAddingCode, setIsAddingCode] = useState(false);
+  const [processingPendingId, setProcessingPendingId] = useState<string | null>(null);
+  const [payboxActionMsg, setPayboxActionMsg] = useState<string | null>(null);
+  const [payboxActionError, setPayboxActionError] = useState<string | null>(null);
+
+  // Dedicated Paybox Link Instant Persistence
+  const [isSavingPayboxLink, setIsSavingPayboxLink] = useState(false);
+  const [payboxLinkSavedFeedback, setPayboxLinkSavedFeedback] = useState<string | null>(null);
+  const [toggleFeedback, setToggleFeedback] = useState<string | null>(null);
+
+  const handleTogglePaymentMethod = async (method: 'allowCreditCard' | 'allowPaybox' | 'allowBit' | 'allowBankTransfer' | 'enabled', value: boolean) => {
+    setPaymentConfig((prev) => ({ ...prev, [method]: value }));
+    try {
+      localStorage.setItem(`payment_setting_${method}`, String(value));
+    } catch {}
+
+    try {
+      const res = await fetch('/api/admin/payment/toggle-method', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ method, value }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        const labels: Record<string, string> = {
+          allowCreditCard: value ? 'סליקת כרטיסי אשראי הופעלה ✓' : 'סליקת כרטיסי אשראי כובתה בהצלחה ✓',
+          allowPaybox: value ? 'תשלום פייבוקס הופעל ✓' : 'תשלום פייבוקס כובה ✓',
+          allowBit: value ? 'תשלום ביט הופעל ✓' : 'תשלום ביט כובה ✓',
+          allowBankTransfer: value ? 'העברה בנקאית הופעלה ✓' : 'העברה בנקאית כובתה ✓',
+          enabled: value ? 'אפשרות תשלום באפליקציה הופעלה ✓' : 'אפשרות תשלום באפליקציה כובתה ✓',
+        };
+        setToggleFeedback(labels[method] || 'ההגדרה נשמרה בהצלחה');
+        setTimeout(() => setToggleFeedback(null), 4000);
+      }
+    } catch (e: any) {
+      console.warn('Could not toggle payment method:', e);
+    }
+  };
+
+  const handleSavePayboxLink = async (customLink?: string) => {
+    const linkVal = customLink !== undefined ? customLink : paymentConfig.payboxLink;
+    setIsSavingPayboxLink(true);
+    setPayboxLinkSavedFeedback(null);
+    try {
+      const res = await fetch('/api/admin/payment/save-paybox-link', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ payboxLink: linkVal ? linkVal.trim() : '' }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setPayboxLinkSavedFeedback('קישור הפייבוקס נשמר בהצלחה לצמיתות!');
+        try {
+          localStorage.setItem('yemot_cached_paybox_link', (linkVal || '').trim());
+        } catch {}
+        setTimeout(() => setPayboxLinkSavedFeedback(null), 5000);
+      }
+    } catch (e: any) {
+      console.warn('Could not save paybox link:', e);
+    } finally {
+      setIsSavingPayboxLink(false);
+    }
+  };
+
+  const fetchPayboxData = async () => {
+    setIsLoadingPayboxData(true);
+    try {
+      const res = await fetch('/api/admin/payment/paybox-data');
+      const data = await res.json();
+      if (data.ok) {
+        if (Array.isArray(data.approvedCodes)) setApprovedCodes(data.approvedCodes);
+        if (Array.isArray(data.pendingRequests)) setPendingRequests(data.pendingRequests);
+      }
+    } catch (e: any) {
+      console.warn('Could not fetch paybox verification data:', e);
+    } finally {
+      setIsLoadingPayboxData(false);
+    }
+  };
+
+  const handleAddPayboxCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCode = newPayboxCodeInput.trim().toUpperCase();
+    if (!cleanCode) return;
+    setIsAddingCode(true);
+    setPayboxActionMsg(null);
+    setPayboxActionError(null);
+    try {
+      const res = await fetch('/api/admin/payment/add-paybox-code', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code: cleanCode, notes: newPayboxCodeNotes.trim() }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setPayboxActionMsg(data.message || `קוד ${cleanCode} נוסף בהצלחה למאגר`);
+        setNewPayboxCodeInput('');
+        setNewPayboxCodeNotes('');
+        fetchPayboxData();
+      } else {
+        setPayboxActionError(data.error || 'שגיאה בהוספת קוד אישור');
+      }
+    } catch (e: any) {
+      setPayboxActionError('שגיאה: ' + (e?.message || 'שגיאת תקשורת'));
+    } finally {
+      setIsAddingCode(false);
+      setTimeout(() => setPayboxActionMsg(null), 5000);
+    }
+  };
+
+  const handleDeletePayboxCode = async (code: string) => {
+    if (!confirm(`האם אתה בטוח שברצונך למחוק את קוד האישור ${code}?`)) return;
+    try {
+      const res = await fetch('/api/admin/payment/delete-paybox-code', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        fetchPayboxData();
+      }
+    } catch (e: any) {
+      alert('שגיאה במחיקת קוד: ' + (e?.message || ''));
+    }
+  };
+
+  const handleApprovePending = async (requestId: string, sysNum: string, sysName: string) => {
+    if (!confirm(`האם לאשר את התשלום ולהפעיל את הקו של מערכת ${sysNum} (${sysName}) מיידית?`)) return;
+    setProcessingPendingId(requestId);
+    setPayboxActionMsg(null);
+    setPayboxActionError(null);
+    try {
+      const res = await fetch('/api/admin/payment/approve-pending', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ requestId }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setPayboxActionMsg(data.message || `מערכת ${sysNum} אושרה בהצלחה והקו הופעל!`);
+        fetchPayboxData();
+        fetchPaymentSettings();
+        fetchSystemVoices();
+      } else {
+        setPayboxActionError(data.error || 'שגיאה באישור הבקשה');
+      }
+    } catch (e: any) {
+      setPayboxActionError('שגיאה: ' + (e?.message || ''));
+    } finally {
+      setProcessingPendingId(null);
+      setTimeout(() => setPayboxActionMsg(null), 6000);
+    }
+  };
+
+  const handleRejectPending = async (requestId: string, sysNum: string) => {
+    if (!confirm(`האם לדחות את בקשת התשלום של מערכת ${sysNum}? הקו יישאר חסום.`)) return;
+    setProcessingPendingId(requestId);
+    try {
+      const res = await fetch('/api/admin/payment/reject-pending', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ requestId }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setPayboxActionMsg(`בקשת מערכת ${sysNum} נדחתה`);
+        fetchPayboxData();
+      }
+    } catch (e: any) {
+      alert('שגיאה: ' + (e?.message || ''));
+    } finally {
+      setProcessingPendingId(null);
+      setTimeout(() => setPayboxActionMsg(null), 5000);
+    }
+  };
+
+  const fetchPaymentSettings = async () => {
+    setIsLoadingPaymentSettings(true);
+    try {
+      const res = await fetch('/api/admin/payment/settings');
+      const data = await res.json();
+      if (data.ok && data.settings) {
+        setPaymentConfig({
+          enabled: data.settings.enabled !== false,
+          allowCreditCard: Boolean(data.settings.allowCreditCard),
+          allowPaybox: data.settings.allowPaybox !== false,
+          allowBit: Boolean(data.settings.allowBit),
+          allowBankTransfer: Boolean(data.settings.allowBankTransfer),
+          provider: data.settings.provider || 'yemot_pay',
+          monthlyPriceIls: Number(data.settings.monthlyPriceIls) || 60,
+          yearlyPriceIls: Number(data.settings.yearlyPriceIls) || 600,
+          payboxLink: typeof data.settings.payboxLink === 'string' ? data.settings.payboxLink : '',
+          payboxVerificationMode: data.settings.payboxVerificationMode === 'pre_approved_only' ? 'pre_approved_only' : 'pending_approval',
+          terminalId: data.settings.terminalId || '',
+          apiSecret: data.settings.apiSecret || '',
+          bankDetails: {
+            bankName: data.settings.bankDetails?.bankName || 'בנק הפועלים (12)',
+            branchNumber: data.settings.bankDetails?.branchNumber || '',
+            accountNumber: data.settings.bankDetails?.accountNumber || '',
+            accountHolder: data.settings.bankDetails?.accountHolder || '',
+            phoneForBit: data.settings.bankDetails?.phoneForBit || '',
+            payoutNotes: data.settings.bankDetails?.payoutNotes || '',
+          },
+        });
+      }
+
+      // Fetch payment logs with registered system names
+      fetch('/api/admin/payment/logs')
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.ok && Array.isArray(d.payments)) {
+            setPaymentLogs(d.payments);
+          }
+        })
+        .catch(() => {});
+
+      // Also fetch paybox verification data
+      fetchPayboxData();
+    } catch (e: any) {
+      console.warn('Could not fetch payment settings:', e);
+    } finally {
+      setIsLoadingPaymentSettings(false);
+    }
+  };
+
+  const handleSavePaymentSettings = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setIsSavingPaymentSettings(true);
+    setPaymentSettingsMessage(null);
+    setPaymentSettingsError(null);
+    try {
+      const settingsToSave = {
+        ...paymentConfig,
+        monthlyPriceIls: Number(paymentConfig.monthlyPriceIls) || 0,
+        yearlyPriceIls: Number(paymentConfig.yearlyPriceIls) || 0,
+      };
+      const res = await fetch('/api/admin/payment/save-settings', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ settings: settingsToSave }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setPaymentSettingsMessage(data.message || 'הגדרות סליקת האשראי ופרטי חשבון הבנק נשמרו בהצלחה!');
+      } else {
+        setPaymentSettingsError(data.error || 'שגיאה בשמירת הגדרות תשלום');
+      }
+    } catch (e: any) {
+      setPaymentSettingsError('שגיאת תקשורת: ' + (e?.message || 'שגיאה'));
+    } finally {
+      setIsSavingPaymentSettings(false);
+      setTimeout(() => setPaymentSettingsMessage(null), 6000);
+    }
+  };
+
+  // New Phone Form
+  const [newPhone, setNewPhone] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newRole, setNewRole] = useState<PermissionRole>('recorder');
+  const [newNotes, setNewNotes] = useState('');
+
+  // Bulk input text
+  const [bulkText, setBulkText] = useState('');
+  const [bulkRole, setBulkRole] = useState<PermissionRole>('recorder');
+
+  const fetchMasterKeyInfo = async () => {
+    setIsRefreshingKey(true);
+    try {
+      const qs = new URLSearchParams({
+        sys: system.sys || '',
+        secret: system.pw || '',
+      }).toString();
+      const res = await fetch(`/api/admin/master-key?${qs}`);
+      const data = await res.json();
+      if (data.ok) {
+        setMasterKeyInfo(data);
+        if (data.effectiveKey && !masterKeyInput) {
+          setMasterKeyInput(data.effectiveKey);
+        }
+        if (data.stats?.hasUserSetBalance) {
+          setCustomBalanceInput(String(data.stats.userCustomBalanceIls));
+        }
+      }
+    } catch {} finally {
+      setIsRefreshingKey(false);
+    }
+  };
+
+  const handleSaveBudget = async () => {
+    const val = parseFloat(customBalanceInput);
+    if (isNaN(val) || val < 0) {
+      alert('נא להזין סכום תקין בשקלים (לדוגמה: 50)');
+      return;
+    }
+    setIsSavingBudget(true);
+    try {
+      const res = await fetch('/api/admin/set-budget', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ balanceIls: val }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setIsEditingBalance(false);
+        fetchMasterKeyInfo();
+      } else {
+        alert(data.error || 'שגיאה בעדכון יתרה');
+      }
+    } catch (e: any) {
+      alert('שגיאת תקשורת: ' + (e?.message || 'שגיאה'));
+    } finally {
+      setIsSavingBudget(false);
+    }
+  };
+
+  const handleBulkApplyMasterKey = async (overrideKey?: string) => {
+    const keyToApply = overrideKey !== undefined ? overrideKey : masterKeyInput.trim();
+    if (!keyToApply && (!masterKeyInfo || !masterKeyInfo.hasKey)) {
+      setBulkKeyErrorMsg('יש להזין מפתח Google AI תקין');
+      return;
+    }
+
+    setIsApplyingBulkKey(true);
+    setBulkKeySuccessMsg(null);
+    setBulkKeyErrorMsg(null);
+
+    try {
+      const res = await fetch('/api/admin/system/bulk-apply-key', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ 
+          apiKey: keyToApply,
+          currentSys: system.sys,
+          currentSecret: system.pw,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setBulkKeySuccessMsg(data.message || 'מפתח ה-AI הוחל בהצלחה על כלל המערכות!');
+        onUpdateSystemApiKey?.(keyToApply);
+        fetchMasterKeyInfo();
+        fetchSystemVoices();
+        setTimeout(() => setBulkKeySuccessMsg(null), 6000);
+      } else {
+        setBulkKeyErrorMsg(data.error || 'שגיאה בהחלת המפתח על המערכות');
+      }
+    } catch (e: any) {
+      setBulkKeyErrorMsg('שגיאת תקשורת: ' + (e?.message || 'שגיאה'));
+    } finally {
+      setIsApplyingBulkKey(false);
+    }
+  };
+
+  const [activeBulkVoiceMode, setActiveBulkVoiceMode] = useState<'all' | 'gemini_only' | 'edge_only' | 'yemot_only'>('all');
+  const [isApplyingBulkVoice, setIsApplyingBulkVoice] = useState(false);
+
+  const handleBulkSetVoiceProvider = async (providerMode: 'all' | 'gemini_only' | 'edge_only' | 'yemot_only') => {
+    setActiveBulkVoiceMode(providerMode);
+    setIsApplyingBulkVoice(true);
+    setSystemsMessage(null);
+    try {
+      const res = await fetch('/api/admin/system-voices/bulk-set-provider', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ providerMode }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setSystemsMessage(data.message || 'הגדרת מנועי הקול עודכנה בהצלחה לכלל המערכות!');
+        await fetchSystemVoices();
+        setTimeout(() => setSystemsMessage(null), 5000);
+      } else {
+        alert(data.error || 'שגיאה בעדכון מנועי קול גורף');
+      }
+    } catch (err: any) {
+      alert('שגיאת תקשורת: ' + err.message);
+    } finally {
+      setIsApplyingBulkVoice(false);
+    }
+  };
+
+  const handleSetSingleSystemApiKey = async (sysNum: string, currentKey?: string) => {
+    const input = prompt(`הזן מפתח Google AI ייעודי למערכת ${sysNum} (השאר ריק כדי להסיר או לחזור למפתח המרכזי):`, currentKey || '');
+    if (input === null) return;
+    try {
+      const res = await fetch('/api/admin/system/set-api-key', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sys: sysNum, apiKey: input.trim() }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setSystemsMessage(data.message || 'מפתח המערכת עודכן בהצלחה');
+        fetchSystemVoices();
+        fetchMasterKeyInfo();
+        setTimeout(() => setSystemsMessage(null), 4000);
+      }
+    } catch {}
+  };
+
+  // Fetch systems voice permissions & payment settings on mount
+  useEffect(() => {
+    fetchSystemVoices();
+    fetchMasterKeyInfo();
+    fetchPaymentSettings();
+  }, [system.sys]);
+
+  const fetchSystemVoices = async (force = false) => {
+    setIsLoadingSystems(true);
+    try {
+      const res = await fetch(`/api/admin/system-voices?sys=${encodeURIComponent(system.sys)}${force ? '&force=1' : ''}`);
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.list)) {
+        setSystemsList(data.list);
+        if (force) {
+          setSystemsMessage(`סונכרנו בהצלחה ${data.list.length} מערכות, מערכות בעלים, שלוחות והרשאות קוליות מהממשק הטלפוני!`);
+          setTimeout(() => setSystemsMessage(null), 5000);
+        }
+        if (data.trialStats) {
+          setTrialStats(data.trialStats);
+        } else {
+          const trials = data.list.filter((s: any) => s.isTrial || s.trialClaimed);
+          setTrialStats({
+            totalClaimed: trials.length,
+            activeCount: trials.filter((s: any) => s.isAuthorized).length,
+            expiredCount: trials.filter((s: any) => !s.isAuthorized).length,
+          });
+        }
+      }
+    } catch {
+      // Fallback local system
+      setSystemsList([{
+        sys: system.sys,
+        name: `מערכת ${system.sys}`,
+        isAuthorized: true,
+        openToAllCallers: true,
+        allowedVoiceProviders: ['gemini', 'edge', 'yemot'],
+        updatedAt: new Date().toLocaleDateString('he-IL'),
+      }]);
+    } finally {
+      setIsLoadingSystems(false);
+    }
+  };
+
+  const handleToggleOwnerSystem = async (sysNum: string, isOwner: boolean) => {
+    try {
+      const res = await fetch('/api/admin/system/toggle-owner', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sys: sysNum, isOwner }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setModelAuthSuccessMsg(data.message || `סטטוס מערכת בעלים עבור ${sysNum} עודכן בטלפון ובאתר!`);
+        fetchSystemVoices(true);
+      } else {
+        setModelAuthErrorMsg(data.error || 'שגיאה בעדכון מערכת בעלים');
+      }
+    } catch (e: any) {
+      setModelAuthErrorMsg('שגיאת תקשורת: ' + e?.message);
+    } finally {
+      setTimeout(() => setModelAuthSuccessMsg(null), 6000);
+    }
+  };
+
+  const formatVoiceDisplay = (v: any): string => {
+    if (!v) return 'גלעד (ימות)';
+    if (typeof v === 'string') return v;
+    if (v.mode === 'yemot') return 'ימות המשיח';
+    if (v.mode === 'gemini') return `גוגל ${v.gv || 'Orus'}`;
+    if (v.mode === 'edge') return v.ev?.includes('Hila') ? 'חינמי הילה' : 'חינמי אברי';
+    return 'רגיל';
+  };
+
+  const extractVoiceSelectVal = (v: any): string => {
+    if (!v) return 'Gilad';
+    if (typeof v === 'string') return v;
+    if (v.mode === 'yemot') return 'Gilad';
+    if (v.mode === 'gemini') return v.gv || 'Orus';
+    if (v.mode === 'edge') return v.ev?.includes('Hila') ? 'Hila' : 'Avri';
+    return 'Gilad';
+  };
+
+  const handleOpenSetupDialog = async (item: SystemVoicePermission) => {
+    setSetupDialog({
+      isOpen: true,
+      sys: item.sys,
+      password: item.password || '',
+      rec: item.extensions?.rec || '',
+      adm: item.extensions?.adm || '',
+      tgtOk: item.extensions?.tgtOk || '',
+      tgtPend: item.extensions?.tgtPend || '',
+      arcOk: item.extensions?.arcOk || '',
+      arcNo: item.extensions?.arcNo || '',
+      sysMsg: Boolean(item.extensions?.sysMsg),
+      menuVoice: extractVoiceSelectVal(item.voices?.menu),
+      msgVoice: extractVoiceSelectVal(item.voices?.msg),
+      rsnVoice: extractVoiceSelectVal(item.voices?.rsn),
+      rules: Array.isArray(item.rules) ? item.rules : [],
+      newRuleKind: 'block',
+      newRuleText: '',
+      newRuleList: '1',
+      newRuleWhen: '',
+      installExtensions: false,
+      isSaving: false,
+    });
+
+    // Also fetch latest live config & rules for this system from backend
+    try {
+      const res = await fetch(`/api/config?sys=${encodeURIComponent(item.sys)}&secret=${encodeURIComponent(item.password || 'admin_master')}&adminBypass=1`);
+      const data = await res.json();
+      if (data.ok && data.data) {
+        setSetupDialog(prev => ({
+          ...prev,
+          rec: data.data.s?.rec || prev.rec,
+          adm: data.data.s?.adm || prev.adm,
+          tgtOk: data.data.s?.tgtOk || prev.tgtOk,
+          tgtPend: data.data.s?.tgtPend || prev.tgtPend,
+          arcOk: data.data.s?.arcOk || prev.arcOk,
+          arcNo: data.data.s?.arcNo || prev.arcNo,
+          sysMsg: Boolean(data.data.s?.sysMsg),
+          menuVoice: extractVoiceSelectVal(data.data.v?.menu || prev.menuVoice),
+          msgVoice: extractVoiceSelectVal(data.data.v?.msg || prev.msgVoice),
+          rsnVoice: extractVoiceSelectVal(data.data.v?.rsn || prev.rsnVoice),
+          rules: Array.isArray(data.data.rules) ? data.data.rules : prev.rules,
+        }));
+      }
+    } catch {}
+  };
+
+  const handleConfirmSaveSetup = async () => {
+    if (!setupDialog.sys) return;
+    setSetupDialog(prev => ({ ...prev, isSaving: true }));
+    try {
+      const res = await fetch('/api/admin/system/update-setup', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          sys: setupDialog.sys,
+          password: setupDialog.password.trim() || undefined,
+          extensions: {
+            rec: setupDialog.rec.trim(),
+            adm: setupDialog.adm.trim(),
+            tgtOk: setupDialog.tgtOk.trim(),
+            tgtPend: setupDialog.tgtPend.trim(),
+            arcOk: setupDialog.arcOk.trim(),
+            arcNo: setupDialog.arcNo.trim(),
+            sysMsg: setupDialog.sysMsg ? 1012 : 0,
+          },
+          voices: {
+            menu: setupDialog.menuVoice,
+            msg: setupDialog.msgVoice,
+            rsn: setupDialog.rsnVoice,
+          },
+          rules: setupDialog.rules,
+          installExtensions: setupDialog.installExtensions,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setModelAuthSuccessMsg(data.message || `כל הגדרות המערכת ${setupDialog.sys} (שלוחות, קולות, סיסמה וסינון) עודכנו בהצלחה בטלפון ובאתר!`);
+        setSetupDialog(prev => ({ ...prev, isOpen: false, isSaving: false }));
+        fetchSystemVoices(true);
+      } else {
+        setModelAuthErrorMsg(data.error || 'שגיאה בעדכון הגדרות המערכת');
+        setSetupDialog(prev => ({ ...prev, isSaving: false }));
+      }
+    } catch (e: any) {
+      setModelAuthErrorMsg('שגיאת תקשורת: ' + e?.message);
+      setSetupDialog(prev => ({ ...prev, isSaving: false }));
+    } finally {
+      setTimeout(() => setModelAuthSuccessMsg(null), 6000);
+    }
+  };
+
+  const handleSaveSystemVoices = async (updatedList = systemsList) => {
+    setIsSavingSystems(true);
+    setSystemsMessage(null);
+    try {
+      const res = await fetch('/api/admin/system-voices/save', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ systems: updatedList }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setSystemsMessage('הגדרות הרשאות הקולות והמערכות נשמרו בהצלחה!');
+        setSystemsList(updatedList);
+      } else {
+        setSystemsMessage('שגיאה בשמירת הרשאות קולות');
+      }
+    } catch (e: any) {
+      setSystemsMessage('שגיאת תקשורת: ' + (e?.message || 'שגיאה'));
+    } finally {
+      setIsSavingSystems(false);
+      setTimeout(() => setSystemsMessage(null), 4000);
+    }
+  };
+
+  const handleToggleVoiceProvider = (sysNum: string, provider: 'gemini' | 'edge' | 'yemot') => {
+    const nextList = systemsList.map((item) => {
+      if (item.sys !== sysNum) return item;
+      const current = new Set(item.allowedVoiceProviders || []);
+      if (current.has(provider)) {
+        current.delete(provider);
+      } else {
+        current.add(provider);
+      }
+      return {
+        ...item,
+        allowedVoiceProviders: Array.from(current) as ('gemini' | 'edge' | 'yemot')[],
+        updatedAt: new Date().toLocaleDateString('he-IL'),
+      };
+    });
+    setSystemsList(nextList);
+    handleSaveSystemVoices(nextList);
+  };
+
+  const handleToggleSystemAuthorized = (sysNum: string) => {
+    const nextList = systemsList.map((item) => {
+      if (item.sys !== sysNum) return item;
+      return {
+        ...item,
+        isAuthorized: !item.isAuthorized,
+        updatedAt: new Date().toLocaleDateString('he-IL'),
+      };
+    });
+    setSystemsList(nextList);
+    handleSaveSystemVoices(nextList);
+  };
+
+  const handleToggleSystemOpenCallers = (sysNum: string) => {
+    const nextList = systemsList.map((item) => {
+      if (item.sys !== sysNum) return item;
+      return {
+        ...item,
+        openToAllCallers: !item.openToAllCallers,
+        updatedAt: new Date().toLocaleDateString('he-IL'),
+      };
+    });
+    setSystemsList(nextList);
+    handleSaveSystemVoices(nextList);
+  };
+
+  const handleSetSystemValidity = (sysNum: string, currentDays?: number) => {
+    setValidityDialog({ isOpen: true, sys: sysNum, days: currentDays ?? 0 });
+  };
+
+  const handleConfirmSetValidity = async () => {
+    if (!validityDialog.sys) return;
+    try {
+      const res = await fetch('/api/admin/system/set-validity', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sys: validityDialog.sys, days: validityDialog.days }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        fetchSystemVoices();
+        setModelAuthSuccessMsg(data.message || `תוקף מערכת ${validityDialog.sys} עודכן בהצלחה!`);
+      } else {
+        setModelAuthErrorMsg(data.error || 'שגיאה בעדכון תוקף');
+      }
+    } catch (e: any) {
+      setModelAuthErrorMsg('שגיאת תקשורת: ' + e?.message);
+    } finally {
+      setValidityDialog({ isOpen: false, sys: '', days: 0 });
+      setTimeout(() => setModelAuthSuccessMsg(null), 6000);
+    }
+  };
+
+  const handleToggleSystemActive = async (sysNum: string, active: boolean) => {
+    try {
+      const res = await fetch('/api/admin/system/toggle-active', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sys: sysNum, active }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        fetchSystemVoices();
+        setModelAuthSuccessMsg(data.message || `סטטוס מערכת ${sysNum} עודכן!`);
+      } else {
+        setModelAuthErrorMsg(data.error || 'שגיאה בעדכון סטטוס');
+      }
+    } catch (e: any) {
+      setModelAuthErrorMsg('שגיאת תקשורת: ' + e?.message);
+    }
+  };
+
+  const handleSetSystemPassword = (sysNum: string) => {
+    setPasswordDialog({ isOpen: true, sys: sysNum, password: '' });
+  };
+
+  const handleConfirmSetPassword = async () => {
+    if (!passwordDialog.sys) return;
+    try {
+      const res = await fetch('/api/admin/system/set-password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sys: passwordDialog.sys, password: passwordDialog.password.trim() }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        fetchSystemVoices();
+        setModelAuthSuccessMsg(data.message || `הסיסמה עודכנה בהצלחה!`);
+      } else {
+        setModelAuthErrorMsg(data.error || 'שגיאה בעדכון סיסמה');
+      }
+    } catch (e: any) {
+      setModelAuthErrorMsg('שגיאת תקשורת: ' + e?.message);
+    } finally {
+      setPasswordDialog({ isOpen: false, sys: '', password: '' });
+      setTimeout(() => setModelAuthSuccessMsg(null), 6000);
+    }
+  };
+
+  const handleAuthorizeExistingSystem = async (sysNum: string) => {
+    setIsAuthorizingModel(true);
+    setModelAuthSuccessMsg(null);
+    setModelAuthErrorMsg(null);
+    try {
+      const res = await fetch('/api/admin/authorize-model', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          sys: sysNum,
+          settings: sysNum === system.sys ? settings : { rec: '1', adm: '2', tgtOk: '3' },
+          allowGoogleVoices: true,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setModelAuthSuccessMsg(`מערכת ${sysNum} אושרה בהצלחה לשימוש במודל! שגיאת "שלוחה איננה מאושרת" בוטלה.`);
+        fetchSystemVoices();
+      } else {
+        setModelAuthErrorMsg(data.error || 'שגיאה באישור המערכת במודל');
+      }
+    } catch (e: any) {
+      setModelAuthErrorMsg('שגיאת תקשורת: ' + (e?.message || 'שגיאה'));
+    } finally {
+      setIsAuthorizingModel(false);
+      setTimeout(() => setModelAuthSuccessMsg(null), 6000);
+    }
+  };
+
+  const handleAddSystem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanSys = newSystemNumber.replace(/\D/g, '');
+    if (!cleanSys || cleanSys.length < 5) {
+      alert('נא להזין מספר מערכת תקין');
+      return;
+    }
+
+    if (!newSystemName.trim()) {
+      alert('חובה לציין שם מערכת בעת ההרשמה וההוספה');
+      return;
+    }
+
+    setIsAuthorizingModel(true);
+    setModelAuthSuccessMsg(null);
+    setModelAuthErrorMsg(null);
+
+    try {
+      // Direct call to authorize in Worker & Central Storage (exact equivalent of telephone extension licFlow)
+      const res = await fetch('/api/admin/authorize-model', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          sys: cleanSys,
+          settings: {
+            rec: newSystemRecExt.trim() || '1',
+            adm: newSystemAdmExt.trim() || '2',
+            tgtOk: '3',
+          },
+          allowGoogleVoices: newSystemAllowGoogle,
+          days: Number(newSystemDays) || 0,
+        }),
+      });
+      const data = await res.json();
+
+      const newEntry: SystemVoicePermission = {
+        sys: cleanSys,
+        name: newSystemName.trim() || `מערכת ${cleanSys}`,
+        isAuthorized: true,
+        openToAllCallers: true,
+        allowedVoiceProviders: newSystemAllowGoogle ? ['gemini', 'edge', 'yemot'] : ['edge', 'yemot'],
+        updatedAt: new Date().toLocaleDateString('he-IL'),
+      };
+      const next = [...systemsList.filter((s) => s.sys !== cleanSys), newEntry];
+      setSystemsList(next);
+      handleSaveSystemVoices(next);
+
+      setNewSystemNumber('');
+      setNewSystemName('');
+      setModelAuthSuccessMsg(
+        `הרשאה למערכת ${cleanSys} נוצרה והופעלה בהצלחה במודל! תוקף: ${
+          Number(newSystemDays) === 0 ? 'ללא הגבלת זמן' : `${newSystemDays} ימים`
+        }, ${newSystemAllowGoogle ? 'כולל קולות גוגל' : 'קולות חינמיים'}, שלוחת הקלטה: ${newSystemRecExt || '1'}`
+      );
+    } catch (e: any) {
+      setModelAuthErrorMsg('שגיאה ביצירת הרשאה במודל: ' + (e?.message || 'שגיאה'));
+    } finally {
+      setIsAuthorizingModel(false);
+      setTimeout(() => setModelAuthSuccessMsg(null), 7000);
+    }
+  };
+
+  const handleDeleteSystem = (sysNum: string) => {
+    if (sysNum === system.sys) {
+      setModelAuthErrorMsg('לא ניתן למחוק את המערכת הפעילה הנוכחית');
+      setTimeout(() => setModelAuthErrorMsg(null), 5000);
+      return;
+    }
+    setDeleteDialog({ isOpen: true, sys: sysNum });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteDialog.sys) return;
+    try {
+      const res = await fetch('/api/admin/system-voices/delete', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sys: deleteDialog.sys }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        fetchSystemVoices();
+        setModelAuthSuccessMsg(`מערכת ${deleteDialog.sys} נמחקה והרישוי בוטל בהצלחה`);
+      } else {
+        setModelAuthErrorMsg(data.error || 'שגיאה במחיקת המערכת');
+      }
+    } catch (e: any) {
+      setModelAuthErrorMsg('שגיאת תקשורת: ' + e?.message);
+    } finally {
+      setDeleteDialog({ isOpen: false, sys: '' });
+      setTimeout(() => setModelAuthSuccessMsg(null), 6000);
+    }
+  };
+
+  // 1-Click Unlock All: fixes "אין למערכת הרשאה"
+  const handleUnlockAllCallers = async () => {
+    setIsUnlockingAll(true);
+    setUnlockReport(null);
+    setInstallError(null);
+
+    try {
+      const res = await fetch('/api/permissions/unlock-all', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          sys: system.sys,
+          secret: system.pw || 'demo',
+          apiKey: system.apiKey,
+          settings,
+        }),
+      });
+
+      const data = await res.json();
+      if (data.ok) {
+        setUnlockReport({
+          message: data.message || 'ההקלטות והשמעת ההודעות נפתחו לכלל הציבור בהצלחה!',
+          actions: data.actionsTaken || [],
+        });
+        onChangePermissionConfig({
+          ...permissionConfig,
+          recAccess: 'all',
+          tgtOkAccess: 'all',
+          recRequirePin: false,
+          blockUnknownCallers: false,
+        });
+      } else {
+        setInstallError(data.error || 'שגיאה בפתיחת ההרשאות');
+      }
+    } catch (e: any) {
+      setInstallError('שגיאת תקשורת: ' + (e?.message || 'שגיאה'));
+    } finally {
+      setIsUnlockingAll(false);
+    }
+  };
+
+  // Caller whitelist handlers
+  const handleAddSingle = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanPhone = newPhone.replace(/\D/g, '');
+    if (!cleanPhone || cleanPhone.length < 7) {
+      alert('נא להזין מספר טלפון תקין בעל 7 ספרות לפחות');
+      return;
+    }
+    if (permissions.some((p) => p.phone === cleanPhone)) {
+      alert(`מספר הטלפון ${cleanPhone} כבר קיים ברשימה.`);
+      return;
+    }
+
+    const newItem: PhonePermission = {
+      id: 'p_' + Date.now(),
+      phone: cleanPhone,
+      name: newName.trim() || `מתקשר ${cleanPhone}`,
+      role: newRole,
+      notes: newNotes.trim() || undefined,
+      addedAt: new Date().toLocaleDateString('he-IL'),
+      isActive: true,
+    };
+
+    onChangePermissions([newItem, ...permissions]);
+    setNewPhone('');
+    setNewName('');
+    setNewNotes('');
+    setShowAddModal(false);
+  };
+
+  const handleBulkAdd = () => {
+    const lines = bulkText.split(/[\n,;]+/);
+    const addedList: PhonePermission[] = [];
+    const existingPhones = new Set(permissions.map((p) => p.phone));
+
+    lines.forEach((line) => {
+      const clean = line.replace(/\D/g, '');
+      if (clean.length >= 7 && !existingPhones.has(clean)) {
+        existingPhones.add(clean);
+        addedList.push({
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+          phone: clean,
+          name: `מתקשר ${clean}`,
+          role: bulkRole,
+          addedAt: new Date().toLocaleDateString('he-IL'),
+          isActive: true,
+        });
+      }
+    });
+
+    if (addedList.length === 0) {
+      alert('לא נמצאו מספרי טלפון חדשים ותקינים לייבוא.');
+      return;
+    }
+
+    onChangePermissions([...addedList, ...permissions]);
+    setBulkText('');
+    setShowBulkModal(false);
+  };
+
+  const handleDeleteCaller = (id: string) => {
+    onChangePermissions(permissions.filter((p) => p.id !== id));
+  };
+
+  const handleToggleCallerActive = (id: string) => {
+    onChangePermissions(
+      permissions.map((p) => (p.id === id ? { ...p, isActive: !p.isActive } : p))
+    );
+  };
+
+  const handleChangeCallerRole = (id: string, role: PermissionRole) => {
+    onChangePermissions(
+      permissions.map((p) => (p.id === id ? { ...p, role } : p))
+    );
+  };
+
+  const handleInstallPermissionsToYemot = async () => {
+    setIsInstalling(true);
+    setInstallSuccess(null);
+    setInstallError(null);
+
+    try {
+      const res = await fetch('/api/permissions/install', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          sys: system.sys,
+          secret: system.pw || 'demo',
+          apiKey: system.apiKey,
+          permissions,
+          config: permissionConfig,
+          settings,
+        }),
+      });
+
+      const data = await res.json();
+      if (data.ok) {
+        setInstallSuccess(data.message || 'ההרשאות סונכרנו בהצלחה בימות המשיח!');
+      } else {
+        setInstallError(data.error || 'סנכרון ההרשאות מול ימות המשיח נכשל');
+      }
+    } catch (e: any) {
+      setInstallError('שגיאת תקשורת מול השרת: ' + (e?.message || 'שגיאה כללית'));
+    } finally {
+      setIsInstalling(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const header = 'מספר טלפון,שם,תפקיד,הערות,תאריך הוספה,סטטוס\n';
+    const rows = permissions
+      .map(
+        (p) =>
+          `"${p.phone}","${p.name}","${p.role}","${p.notes || ''}","${p.addedAt}","${
+            p.isActive ? 'פעיל' : 'מושהה'
+          }"`
+      )
+      .join('\n');
+    const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `permissions_${system.sys}_${Date.now()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const generateWhiteListIni = () => {
+    const admins = permissions.filter((p) => p.role === 'admin' && p.isActive).map((p) => p.phone);
+    const recorders = permissions.filter((p) => (p.role === 'recorder' || p.role === 'admin') && p.isActive).map((p) => p.phone);
+    const blocked = permissions.filter((p) => p.role === 'blocked' || !p.isActive).map((p) => p.phone);
+
+    return `; קובץ מורשים לימות המשיח עבור מערכת ${system.sys}
+; תאריך: ${new Date().toLocaleString('he-IL')}
+
+[admin]
+; מנהלים מורשים לשלוחת ניהול (${settings.adm || '8'})
+${admins.join('\n')}
+
+[recorder]
+; מורשי הקלטה
+${recorders.join('\n')}
+
+[blocked]
+; רשימה שחורה - מספרי טלפון חסומים
+${blocked.join('\n')}
+`;
+  };
+
+  const filteredPermissions = permissions.filter((item) => {
+    const matchesSearch =
+      item.phone.includes(searchQuery.trim()) ||
+      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (item.notes && item.notes.toLowerCase().includes(searchQuery.toLowerCase()));
+    const matchesRole = roleFilter === 'all' || item.role === roleFilter;
+    return matchesSearch && matchesRole;
+  });
+
+  return (
+    <div className="space-y-6 text-right animate-in fade-in" dir="rtl">
+      
+      {/* Master Admin Top Security Banner */}
+      <div className="bg-gradient-to-r from-purple-950/80 via-slate-900 to-indigo-950/80 border border-purple-500/40 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-purple-600/30 border border-purple-500/50 flex items-center justify-center text-purple-300 shadow-lg shadow-purple-600/30">
+              <Crown className="w-7 h-7 text-purple-400" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl font-black text-white tracking-wide">
+                  ממשק הרשאות נסתר - מנהל ראשי
+                </h2>
+                <span className="text-[11px] bg-purple-500/20 text-purple-300 border border-purple-500/40 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
+                  מורשה ראשי
+                </span>
+              </div>
+              <p className="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
+                ניהול הרשאות מערכות טלפוניות, קביעה אילו מערכות רשאיות להשתמש באילו קולות (Gemini AI, Edge, ימות המשיח), ופתיחת קווי הקלטה והשמעה לכלל הציבור ללא חסימות.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 w-full md:w-auto">
+            <button
+              type="button"
+              onClick={onLock}
+              className="w-full md:w-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md"
+              title="נעל ממשק נסתר וחזור לתצוגה רגילה"
+            >
+              <Lock className="w-4 h-4 text-purple-400" />
+              <span>נעל ממשק נסתר</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Navigation sub-tabs inside Master Admin panel */}
+        <div className="flex flex-wrap items-center gap-2 mt-5 pt-4 border-t border-purple-500/20">
+          <button
+            onClick={() => setSubTab('voices-systems')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              subTab === 'voices-systems'
+                ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
+                : 'bg-slate-900/80 text-slate-300 hover:bg-slate-800 border border-slate-800'
+            }`}
+          >
+            <Phone className="w-4 h-4 text-purple-300" />
+            <span>קווים ומערכות מורשים בפלטפורמה ({systemsList.length})</span>
+          </button>
+
+          <button
+            onClick={() => setSubTab('unlock-line')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              subTab === 'unlock-line'
+                ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
+                : 'bg-slate-900/80 text-slate-300 hover:bg-slate-800 border border-slate-800'
+            }`}
+          >
+            <Unlock className="w-4 h-4" />
+            <span>פתיחת הקלטות ושמיעה לכולם (פתרון "אין הרשאה")</span>
+          </button>
+
+          <button
+            onClick={() => setSubTab('caller-whitelist')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              subTab === 'caller-whitelist'
+                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
+                : 'bg-slate-900/80 text-slate-300 hover:bg-slate-800 border border-slate-800'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>מורשי טלפוניה ומנהלי שלוחה 8 ({permissions.length})</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setSubTab('payment-settings');
+              fetchPaymentSettings();
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              subTab === 'payment-settings'
+                ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
+                : 'bg-slate-900/80 text-slate-300 hover:bg-slate-800 border border-slate-800'
+            }`}
+          >
+            <CreditCard className="w-4 h-4 text-amber-300" />
+            <span>הגדרות סליקה, בנק ואשראי</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Global Alerts */}
+      {systemsMessage && (
+        <div className="p-3.5 bg-emerald-950/50 border border-emerald-500/40 rounded-2xl text-xs text-emerald-200 flex items-center gap-2 animate-in fade-in">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{systemsMessage}</span>
+        </div>
+      )}
+
+      {installError && (
+        <div className="p-3.5 bg-rose-950/50 border border-rose-500/40 rounded-2xl text-xs text-rose-200 flex items-center justify-between animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span>{installError}</span>
+          </div>
+          <button onClick={() => setInstallError(null)} className="text-rose-400 hover:text-white">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* TAB 1: System Voice Permissions Matrix */}
+      {subTab === 'voices-systems' && (
+        <div className="space-y-5 animate-in fade-in">
+          
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-5">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <Phone className="w-5 h-5 text-purple-400" />
+                  <span>כל הקווים והמערכות המורשים להשתמש בפלטפורמה ובמודל ה-AI</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  רשימת הקווים הפעילים שמורשים להשתמש במודל, קביעת הקולות המותרים לכל קו והוספת קווים חדשים למערכת.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fetchSystemVoices(true)}
+                  disabled={isLoadingSystems}
+                  className="px-4 py-2 bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-200 border border-emerald-500/40 disabled:opacity-50 font-bold rounded-xl text-xs flex items-center gap-2 cursor-pointer transition-all"
+                  title="משוך עכשיו את כל המערכות, מערכות הבעלים, השלוחות והקולות משרת הטלפוניה"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${isLoadingSystems ? 'animate-spin' : ''}`} />
+                  <span>{isLoadingSystems ? 'מסנכרן מהטלפון...' : 'סנכרן הכל מהטלפון עכשיו'}</span>
+                </button>
+
+                <button
+                  onClick={() => handleSaveSystemVoices()}
+                  disabled={isSavingSystems}
+                  className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold rounded-xl text-xs shadow-lg shadow-purple-600/30 flex items-center gap-2 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isSavingSystems ? 'animate-spin' : ''}`} />
+                  <span>{isSavingSystems ? 'שומר שינויים...' : 'שמור שינויים'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Master Google AI Key & Balance Management Card */}
+            <div className="bg-gradient-to-br from-purple-950/40 via-indigo-950/30 to-slate-900 border border-purple-500/40 rounded-2xl p-5 shadow-lg space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-purple-600/30 border border-purple-500/50 flex items-center justify-center text-purple-300 shrink-0 mt-0.5">
+                    <Key className="w-5 h-5 text-purple-300" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-sm font-bold text-white">
+                        מפתח Google Gemini API מרכזי וסבסוד לקווים
+                      </h4>
+                      {masterKeyInfo?.hasKey ? (
+                        <span className="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1 font-mono">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                          <span>פעיל: {masterKeyInfo.maskedKey}</span>
+                        </span>
+                      ) : (
+                        <span className="text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full font-bold">
+                          טרם הוגדר מפתח מרכזי
+                        </span>
+                      )}
+                      <span className="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-semibold">
+                        חשבון Pay-As-You-Go (ללא הגבלת 1,500 בקשות)
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      מאפשר לך כמנהל ראשי לסבסד את כלל הקווים דרך המפתח שלך. <strong>אבטחה מלאה:</strong> המפתח מאוחסן בענן ובחשבונך המרכזי בלבד, ואינו נחשף למנהלי הקווים בקובצי המערכת או ב-ext.ini.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Right Quick Actions & Live Ping */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setShowPricingGuide(!showPricingGuide)}
+                    className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-indigo-300 border border-indigo-500/30 transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-medium"
+                    title="הסבר על מחירי גוגל ומתי המפתח חינם"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>מתי המפתח חינם?</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={fetchMasterKeyInfo}
+                    disabled={isRefreshingKey}
+                    className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition-colors cursor-pointer flex items-center gap-1.5 text-xs"
+                    title="בדוק חיבור וסטטוס מכסה מול גוגל עכשיו"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingKey ? 'animate-spin text-purple-400' : ''}`} />
+                    <span>בדוק חיבור</span>
+                  </button>
+
+                  <a
+                    href="https://console.cloud.google.com/billing"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
+                    title="פתח את מסך החיוב והיתרה הרשמית בחשבון Google Cloud שלך"
+                  >
+                    <span>יתרה ב-Google Cloud Billing</span>
+                    <span className="text-[10px]">↗</span>
+                  </a>
+                </div>
+              </div>
+
+              {/* Pricing & Free Tier Explanation Guide Banner */}
+              {showPricingGuide && (
+                <div className="p-4 bg-slate-950/90 border border-indigo-500/40 rounded-2xl text-xs space-y-3 animate-in fade-in">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <h5 className="font-bold text-indigo-300 flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-amber-400" />
+                      <span>איך עובד התמחור של Google Gemini ומתי המפתח חינם?</span>
+                    </h5>
+                    <button
+                      type="button"
+                      onClick={() => setShowPricingGuide(false)}
+                      className="text-slate-400 hover:text-white"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-slate-300 leading-relaxed text-[11px]">
+                    <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl space-y-1">
+                      <span className="font-bold text-emerald-300 block text-xs">מתי מפתח גוגל הוא חינם (Free Tier)?</span>
+                      <p>
+                        כאשר מייצרים מפתח ב-Google AI Studio <strong>ללא חיבור כרטיס אשראי או פרויקט חיוב</strong>. במצב החינמי מקבלים עד 15 קריאות בדקה ו-1,500 קריאות ביום (ב-Gemini Flash) ללא עלות. החיסרון: הגבלה יומית וחסימת עומס (429).
+                      </p>
+                    </div>
+
+                    <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl space-y-1">
+                      <span className="font-bold text-purple-300 block text-xs">מתי המפתח בתשלום (כמו אצלך כעת)?</span>
+                      <p>
+                        ברגע שחיברת אמצעי תשלום כדי להשתמש במענק 300$ או ב-100 ₪, המפתח הופך ל-<strong>Pay-As-You-Go</strong>. אין מגבלה של 1,500 בקשות ליום, והעלות אפסית: כ-0.27 ₪ למיליון טוקנים (כ-100 ₪ יספיקו למאות אלפי הודעות!).
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-2.5 bg-amber-950/30 border border-amber-500/30 rounded-xl text-[11px] text-amber-200">
+                    <strong>למה היתרה הכספית לא נמשכת אוטומטית?</strong> מפתח API רגיל של גוגל מיועד רק לביצוע שאילתות AI. גוגל מגנה על פרטי האשראי והיתרה הכספית במסוף Google Cloud Billing. באפשרותך לעקוב אחרי הצריכה המוערכת כאן או להזין את יתרתך הנוכחית.
+                  </div>
+                </div>
+              )}
+
+              {/* Live Status & Honest Balance Breakdown Strip */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
+                {/* Status Box */}
+                <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center gap-2.5">
+                  <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                    masterKeyInfo?.pingStatus === 'active'
+                      ? 'bg-emerald-400 animate-pulse'
+                      : masterKeyInfo?.pingStatus === 'quota_exhausted'
+                      ? 'bg-amber-400'
+                      : 'bg-indigo-400'
+                  }`} />
+                  <div>
+                    <span className="text-slate-400 text-[10px] block leading-none mb-0.5">סטטוס אימות ומכסה:</span>
+                    <span className="font-bold text-white text-[11px] block">
+                      {masterKeyInfo?.statusMessage || 'מפתח מוזן ומקושר'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Tracked Balance Box with Edit Button */}
+                <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                    <div>
+                      <span className="text-slate-400 text-[10px] block leading-none mb-0.5">מעקב יתרה בחשבון:</span>
+                      {masterKeyInfo?.stats?.hasUserSetBalance ? (
+                        <span className="font-bold text-emerald-300 text-[11px] block">
+                          נותרו ~{masterKeyInfo.stats.userCustomBalanceIls.toFixed(2)} ₪
+                        </span>
+                      ) : (
+                        <span className="font-bold text-indigo-300 text-[11px] block">
+                          Pay-As-You-Go (לפי צריכה)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingBalance(!isEditingBalance)}
+                    className="text-[10px] text-purple-400 hover:text-purple-300 underline cursor-pointer shrink-0"
+                  >
+                    {isEditingBalance ? 'סגור' : 'הגדר יתרה'}
+                  </button>
+                </div>
+
+                {/* Platform AI Usage Stats */}
+                <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <Users className="w-4 h-4 text-purple-400 shrink-0" />
+                    <div>
+                      <span className="text-slate-400 text-[10px] block leading-none mb-0.5">ניתוח ושימוש AI כולל:</span>
+                      <span className="font-bold text-purple-200 text-[11px] block">
+                        {masterKeyInfo?.stats?.totalRequests || 0} בקשות (בטלפון: {masterKeyInfo?.stats?.phoneTotalMessages || 0} הודעות | בווב: {masterKeyInfo?.stats?.webAppRequests || 0})
+                      </span>
+                      <span className="text-[10px] text-slate-400 block mt-0.5">
+                        עלות מצטברת: ~{masterKeyInfo?.stats?.estimatedCostIls || 0} ₪ (נבדק: {masterKeyInfo?.stats?.lastUpdated || 'עכשיו'})
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={fetchMasterKeyInfo}
+                    disabled={isRefreshingKey}
+                    className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-purple-300 transition-colors shrink-0 cursor-pointer"
+                    title="בדוק ורענן כמות הודעות מול ימות המשיח עכשיו"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingKey ? 'animate-spin text-purple-400' : ''}`} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Editable Balance Input Form */}
+              {isEditingBalance && (
+                <div className="p-3 bg-purple-950/30 border border-purple-500/30 rounded-xl flex flex-col sm:flex-row items-center gap-2 text-xs animate-in fade-in">
+                  <span className="text-slate-300 text-[11px] shrink-0">
+                    הזן את היתרה שנותרה לך כעת בחשבון גוגל (בשקלים):
+                  </span>
+                  <div className="flex items-center gap-2 flex-1 w-full sm:w-auto">
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={customBalanceInput}
+                      onChange={(e) => setCustomBalanceInput(e.target.value)}
+                      placeholder="לדוגמה: 45 או 80"
+                      className="bg-slate-950 border border-purple-500/50 rounded-lg px-2.5 py-1 text-xs text-white w-28 focus:outline-none focus:border-purple-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveBudget}
+                      disabled={isSavingBudget}
+                      className="px-3 py-1 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-lg text-xs cursor-pointer disabled:opacity-50"
+                    >
+                      {isSavingBudget ? 'שומר...' : 'שמור יתרה למעקב'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Key Input & Bulk Apply Action */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                <div className="relative flex-1">
+                  <Key className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={masterKeyInput}
+                    onChange={(e) => setMasterKeyInput(e.target.value)}
+                    placeholder="הזן כאן מפתח Google Gemini API (לדוגמה: AIzaSy...)"
+                    className="w-full bg-slate-950/90 border border-slate-700/80 rounded-xl pr-9 pl-3 py-2.5 text-xs text-indigo-300 font-mono placeholder:text-slate-500 focus:outline-none focus:border-purple-500"
+                    dir="ltr"
+                  />
+                </div>
+
+                {masterKeyInfo?.hasEnvKey && masterKeyInfo.effectiveKey !== masterKeyInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (masterKeyInfo.effectiveKey) {
+                        setMasterKeyInput(masterKeyInfo.effectiveKey);
+                        handleBulkApplyMasterKey(masterKeyInfo.effectiveKey);
+                      }
+                    }}
+                    disabled={isApplyingBulkKey}
+                    className="px-3 py-2.5 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    title="השתמש במפתח הקיים בשרת (Secrets) והחל אותו על כלל המערכות"
+                  >
+                    <span>העתק מפתח שרת</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handleBulkApplyMasterKey()}
+                  disabled={isApplyingBulkKey || (!masterKeyInput.trim() && !masterKeyInfo?.hasKey)}
+                  className="px-5 py-2.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold rounded-xl text-xs shadow-lg shadow-purple-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+                >
+                  <Sparkles className={`w-4 h-4 ${isApplyingBulkKey ? 'animate-spin' : ''}`} />
+                  <span>{isApplyingBulkKey ? 'מחיל מפתח על כלל המערכות...' : 'החל מפתח זה על כלל המערכות יחד'}</span>
+                </button>
+              </div>
+
+              {/* Feedback Notifications */}
+              {bulkKeySuccessMsg && (
+                <div className="p-3 bg-emerald-500/15 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 flex items-center gap-2 font-medium animate-in fade-in">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>{bulkKeySuccessMsg}</span>
+                </div>
+              )}
+              {bulkKeyErrorMsg && (
+                <div className="p-3 bg-rose-500/15 border border-rose-500/30 rounded-xl text-xs text-rose-300 flex items-center gap-2 font-medium animate-in fade-in">
+                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>{bulkKeyErrorMsg}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Admin Policy: Enforce Voice Engine Across ALL Systems (הגבלת מנועי קול גורפת לכל המערכות) */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-purple-950/30 via-slate-900 to-indigo-950/20 border border-purple-500/30 space-y-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <Volume2 className="w-4 h-4 text-purple-400" />
+                  <span className="text-xs font-bold text-white">הגבלת מנועי קול גורפת לכלל המערכות (ניהול ראשי):</span>
+                </div>
+                <span className="text-[10px] text-slate-400">
+                  קבע בלחיצה אחת האם כל המערכות יורשו רק בגוגל, רק בחינמי, או רק בימות
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {[
+                  { id: 'all', title: 'הכל מותר (גוגל + חינמי + ימות)', badge: 'אישור מלא', border: 'border-indigo-500/50', activeBg: 'bg-indigo-950/60 ring-2 ring-indigo-500', defaultBg: 'bg-slate-950/80 hover:bg-slate-900 border-slate-800' },
+                  { id: 'gemini_only', title: 'רק קולות גוגל (Gemini AI בלבד)', badge: 'בלעדי AI HD', border: 'border-purple-500/50', activeBg: 'bg-purple-950/60 ring-2 ring-purple-500', defaultBg: 'bg-slate-950/80 hover:bg-slate-900 border-slate-800' },
+                  { id: 'edge_only', title: 'רק קולות חינמיים (Edge Neural)', badge: 'ללא עלות ענן', border: 'border-cyan-500/50', activeBg: 'bg-cyan-950/60 ring-2 ring-cyan-500', defaultBg: 'bg-slate-950/80 hover:bg-slate-900 border-slate-800' },
+                  { id: 'yemot_only', title: 'רק הקראת ימות המשיח (TTS)', badge: 'מובנה קו', border: 'border-emerald-500/50', activeBg: 'bg-emerald-950/60 ring-2 ring-emerald-500', defaultBg: 'bg-slate-950/80 hover:bg-slate-900 border-slate-800' },
+                ].map((btn) => {
+                  const isCurrent = activeBulkVoiceMode === btn.id;
+                  return (
+                    <button
+                      key={btn.id}
+                      type="button"
+                      disabled={isApplyingBulkVoice}
+                      onClick={() => handleBulkSetVoiceProvider(btn.id as any)}
+                      className={`p-3.5 rounded-xl border text-right transition-all cursor-pointer flex flex-col justify-between gap-2 group ${
+                        isCurrent ? `${btn.activeBg} ${btn.border} shadow-lg` : btn.defaultBg
+                      } disabled:opacity-50`}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <span className="text-[10px] text-indigo-300 font-semibold">{btn.badge}</span>
+                        {isCurrent ? (
+                          <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-1.5 py-0.5 rounded-full flex items-center gap-1">
+                            <Check className="w-3 h-3 text-emerald-400" />
+                            <span>נבחר כעת</span>
+                          </span>
+                        ) : (
+                          <span className="w-2 h-2 rounded-full bg-slate-700 group-hover:bg-indigo-400 transition-colors" />
+                        )}
+                      </div>
+                      <span className="text-xs font-bold text-white group-hover:text-indigo-200 leading-snug">
+                        {btn.title}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 24-Hour Free Trial Registrations Tracker Card (מעקב הרשמות לניסיון חינם) */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/30 via-slate-900 to-amber-950/20 border border-amber-500/30 space-y-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0">
+                    <Clock className="w-5 h-5 text-amber-400" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-white text-xs sm:text-sm flex items-center gap-2">
+                      <span>הרשמות לניסיון חינם של יממה (24 שעות)</span>
+                      <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full font-bold">
+                        {trialStats?.totalClaimed ?? 0} מערכות נרשמו
+                      </span>
+                    </h4>
+                    <p className="text-[11px] text-slate-400 leading-snug">
+                      מעקב בזמן אמת אחר מערכות שניצלו את יום הניסיון החינמי במודל ה-AI ובשלוחות הטלפון
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOnlyTrialsFilter(!onlyTrialsFilter)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 border ${
+                      onlyTrialsFilter
+                        ? 'bg-amber-600 text-white border-amber-500 shadow-md shadow-amber-600/30'
+                        : 'bg-slate-900/80 hover:bg-slate-800 text-amber-300 border-amber-500/30'
+                    }`}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{onlyTrialsFilter ? 'מציג רק מערכות בניסיון ✓' : 'סנן: הצג רק נרשמות לניסיון'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Stat breakdown badges */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
+                <div className="p-2.5 bg-slate-950/80 border border-slate-800/90 rounded-xl flex items-center justify-between">
+                  <span className="text-slate-400 text-[11px]">סה"כ נרשמו לניסיון:</span>
+                  <span className="font-bold text-white text-xs bg-slate-800 px-2.5 py-0.5 rounded-lg border border-slate-700">
+                    {trialStats?.totalClaimed ?? systemsList.filter(s => s.isTrial || s.trialClaimed).length}
+                  </span>
+                </div>
+
+                <div className="p-2.5 bg-emerald-950/30 border border-emerald-500/30 rounded-xl flex items-center justify-between">
+                  <span className="text-emerald-300 text-[11px] flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>פעילות כעת (תוך 24 שעות):</span>
+                  </span>
+                  <span className="font-bold text-emerald-200 text-xs bg-emerald-950/80 px-2.5 py-0.5 rounded-lg border border-emerald-500/40">
+                    {trialStats?.activeCount ?? systemsList.filter(s => (s.isTrial || s.trialClaimed) && s.isAuthorized).length}
+                  </span>
+                </div>
+
+                <div className="p-2.5 bg-slate-950/80 border border-slate-800/90 rounded-xl flex items-center justify-between">
+                  <span className="text-slate-400 text-[11px]">הסתיימו (עברו 24 שעות):</span>
+                  <span className="font-bold text-slate-300 text-xs bg-slate-900 px-2.5 py-0.5 rounded-lg border border-slate-800">
+                    {trialStats?.expiredCount ?? systemsList.filter(s => (s.isTrial || s.trialClaimed) && !s.isAuthorized).length}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Search & Owner Filter Bar for Systems */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-slate-950/60 p-3 rounded-2xl border border-slate-800/80">
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={systemsSearchQuery}
+                  onChange={(e) => setSystemsSearchQuery(e.target.value)}
+                  placeholder="חפש מערכת לפי מספר קו, שלוחה או קול (למשל: 0772610845, Achird)..."
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl pr-9 pl-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-purple-500"
+                />
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => { setOwnerFilter('all'); setOnlyTrialsFilter(false); }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    ownerFilter === 'all' && !onlyTrialsFilter
+                      ? 'bg-purple-600 text-white border-purple-500'
+                      : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+                  }`}
+                >
+                  כל המערכות ({systemsList.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setOwnerFilter(ownerFilter === 'owners' ? 'all' : 'owners'); setOnlyTrialsFilter(false); }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer ${
+                    ownerFilter === 'owners'
+                      ? 'bg-amber-600 text-white border-amber-500'
+                      : 'bg-slate-900 text-amber-300 border-amber-500/30 hover:bg-slate-800'
+                  }`}
+                >
+                  <Crown className="w-3.5 h-3.5" />
+                  <span>מערכות בעלים ({systemsList.filter(s => s.isOwnerSystem).length})</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Systems List Cards */}
+            <div className="space-y-3">
+              {systemsList
+                .filter((s) => {
+                  if (onlyTrialsFilter && !(s.isTrial || s.trialClaimed)) return false;
+                  if (ownerFilter === 'owners' && !s.isOwnerSystem) return false;
+                  if (systemsSearchQuery.trim()) {
+                    const q = systemsSearchQuery.trim().toLowerCase();
+                    const matchSys = s.sys.toLowerCase().includes(q);
+                    const matchName = (s.name || '').toLowerCase().includes(q);
+                    const matchNotes = (s.notes || '').toLowerCase().includes(q);
+                    return matchSys || matchName || matchNotes;
+                  }
+                  return true;
+                })
+                .map((item) => {
+                const isCurrentActive = item.sys === system.sys;
+                const hasGemini = item.allowedVoiceProviders?.includes('gemini');
+                const hasEdge = item.allowedVoiceProviders?.includes('edge');
+                const hasYemot = item.allowedVoiceProviders?.includes('yemot');
+
+                return (
+                  <div
+                    key={item.sys}
+                    className={`p-4 rounded-2xl border transition-all ${
+                      isCurrentActive
+                        ? 'bg-purple-950/20 border-purple-500/40 shadow-md shadow-purple-950/40'
+                        : item.isOwnerSystem
+                        ? 'bg-amber-950/10 border-amber-500/30'
+                        : 'bg-slate-950/70 border-slate-800'
+                    }`}
+                  >
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                      
+                      {/* System Info & Phone Badges */}
+                      <div className="flex items-start gap-3 flex-1 min-w-0">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
+                          isCurrentActive ? 'bg-purple-600/30 border border-purple-500 text-purple-300' : item.isOwnerSystem ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300' : 'bg-slate-800 text-slate-300'
+                        }`}>
+                          {item.isOwnerSystem ? <Crown className="w-5 h-5 text-amber-400" /> : <Phone className="w-5 h-5" />}
+                        </div>
+                        <div className="space-y-1.5 min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono font-bold text-sm text-white tracking-wider">{item.sys}</span>
+                            {item.name && item.name !== `מערכת ${item.sys}` && (
+                              <span className="text-xs font-bold text-indigo-200">{item.name}</span>
+                            )}
+                            {isCurrentActive && (
+                              <span className="text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold">
+                                המערכת הפעילה כעת
+                              </span>
+                            )}
+                            {item.isOwnerSystem && (
+                              <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                                <Crown className="w-3 h-3 text-amber-400" />
+                                <span>מערכת בעלים בטלפון</span>
+                              </span>
+                            )}
+                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
+                              item.isAuthorized
+                                ? (item.isTrial ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30')
+                                : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                            }`}>
+                              {item.isAuthorized ? (item.isTrial ? 'יום ניסיון חינם' : 'מורשית במודל') : 'ללא הרשאה (ממתינה לאישור)'}
+                            </span>
+                            {item.source === 'phone' && (
+                              <span className="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                                <Phone className="w-3 h-3" />
+                                <span>הוגדר בשלוחה הקולית בקו</span>
+                              </span>
+                            )}
+                            {item.source === 'both' && (
+                              <span className="text-[10px] bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3" />
+                                <span>מסונכרן בטלפון ובאפליקציה</span>
+                              </span>
+                            )}
+                            {item.hasApiKey && (
+                              <span className="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                                <Key className="w-3 h-3 text-indigo-400" />
+                                <span>מפתח AI מקושר</span>
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Validity, Password, Owner, Extensions, Voices & Filter Rules Details */}
+                          <div className="flex items-center gap-2 text-xs text-slate-400 flex-wrap">
+                            <span className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+                              <Clock className="w-3 h-3 text-indigo-400" />
+                              <span>תוקף: <strong>{item.validity || 'ללא הגבלת זמן'}</strong></span>
+                            </span>
+
+                            {/* Password Display for Master Admin Verification */}
+                            <button
+                              type="button"
+                              onClick={() => setPasswordDialog({ isOpen: true, sys: item.sys, password: item.password || '' })}
+                              className={`flex items-center gap-1 px-2.5 py-0.5 rounded-lg border font-mono text-[11px] cursor-pointer transition-colors ${
+                                item.password
+                                  ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60'
+                                  : item.hasPassword
+                                  ? 'bg-amber-950/40 border-amber-500/40 text-amber-300 hover:bg-amber-900/50'
+                                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                              }`}
+                              title="לחץ להצגה או שינוי סיסמת ניהול המערכת בימות המשיח"
+                            >
+                              <KeyRound className="w-3 h-3 shrink-0" />
+                              <span>
+                                סיסמה: <strong>{item.password ? item.password : item.hasPassword ? 'מוגדרת בטלפון (לחץ לעדכון)' : 'לא הוגדרה'}</strong>
+                              </span>
+                            </button>
+
+                            <span className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] ${
+                              item.isOwnerSystem
+                                ? 'bg-amber-950/40 border-amber-500/40 text-amber-300 font-bold'
+                                : 'bg-slate-900 border-slate-800 text-slate-400'
+                            }`}>
+                              <Crown className="w-3 h-3 text-amber-400" />
+                              <span>בעלים: <strong>{item.isOwnerSystem ? 'מערכת בעלים ראשית/מורשית' : 'לקוח רגיל'}</strong></span>
+                            </span>
+
+                            {item.extensions && (
+                              <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-mono bg-slate-900/90 px-2.5 py-1 rounded-lg border border-slate-800 text-slate-300">
+                                <span title="שלוחת הקלטה">הקלטה: <strong className="text-purple-300">{item.extensions.rec || 'לא הוגדרה'}</strong></span>
+                                <span className="text-slate-600">|</span>
+                                <span title="שלוחת ניהול סינון">ניהול: <strong className="text-indigo-300">{item.extensions.adm || 'לא הוגדרה'}</strong></span>
+                                <span className="text-slate-600">|</span>
+                                <span title="שלוחת יעד להודעות מאושרות">יעד מאושרות: <strong className="text-emerald-300">{item.extensions.tgtOk || 'לא הוגדרה'}</strong></span>
+                                <span className="text-slate-600">|</span>
+                                <span title="שלוחת יעד להודעות ממתינות">ממתינות: <strong className="text-amber-300">{item.extensions.tgtPend || 'לא הוגדרה'}</strong></span>
+                                <span className="text-slate-600">|</span>
+                                <span title="ארכיון מאושרות / דחויות">ארכיון: <strong className="text-slate-200">{item.extensions.arcOk || '-'}/{item.extensions.arcNo || '-'}</strong></span>
+                                {item.extensions.sysMsg !== undefined && (
+                                  <>
+                                    <span className="text-slate-600">|</span>
+                                    <span>הודעת מערכת: <strong className={item.extensions.sysMsg ? 'text-emerald-300' : 'text-slate-400'}>{item.extensions.sysMsg ? item.extensions.sysMsg : 'כבוי'}</strong></span>
+                                  </>
+                                )}
+                              </div>
+                            )}
+
+                            {item.voices && (item.voices.menu || item.voices.msg || item.voices.rsn) && (
+                              <div className="flex items-center gap-1.5 flex-wrap text-[11px] bg-indigo-950/30 px-2.5 py-1 rounded-lg border border-indigo-500/30 text-indigo-200">
+                                <Volume2 className="w-3 h-3 text-indigo-400" />
+                                <span>תפריט: <strong>{formatVoiceDisplay(item.voices.menu)}</strong></span>
+                                <span className="text-indigo-500/50">•</span>
+                                <span>הודעות: <strong>{formatVoiceDisplay(item.voices.msg)}</strong></span>
+                                <span className="text-indigo-500/50">•</span>
+                                <span>פסילה: <strong>{formatVoiceDisplay(item.voices.rsn)}</strong></span>
+                              </div>
+                            )}
+
+                            {/* Live Filter Rules Summary Badge */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenSetupDialog(item)}
+                              className="flex items-center gap-1.5 text-[11px] bg-purple-950/40 hover:bg-purple-900/50 px-2.5 py-1 rounded-lg border border-purple-500/40 text-purple-200 cursor-pointer transition-colors"
+                              title="לחץ לצפייה ועריכת כל הגדרות הסינון של המערכת"
+                            >
+                              <Sliders className="w-3 h-3 text-purple-400" />
+                              <span>הגדרות סינון: <strong>{item.rules?.length ?? item.rulesCount ?? 0} כללים</strong></span>
+                            </button>
+                          </div>
+
+                          {/* Inline Preview of Filter Rules if present */}
+                          {Array.isArray(item.rules) && item.rules.length > 0 && (
+                            <div className="pt-1 flex flex-wrap gap-1.5">
+                              {item.rules.slice(0, 4).map((r, rIdx) => (
+                                <span
+                                  key={rIdx}
+                                  className={`text-[10px] px-2 py-0.5 rounded-md border ${
+                                    r.k === 'topic'
+                                      ? 'bg-indigo-950/50 border-indigo-500/40 text-indigo-200'
+                                      : r.k === 'allow'
+                                      ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-200'
+                                      : r.k === 'notify'
+                                      ? 'bg-amber-950/50 border-amber-500/40 text-amber-200'
+                                      : 'bg-rose-950/50 border-rose-500/40 text-rose-200'
+                                  }`}
+                                >
+                                  <strong>{r.k === 'topic' ? 'נושא:' : r.k === 'allow' ? 'מותר:' : r.k === 'notify' ? 'צינתוק:' : 'אסור:'}</strong> {r.t}
+                                </span>
+                              ))}
+                              {item.rules.length > 4 && (
+                                <span className="text-[10px] text-slate-400 px-1.5 py-0.5">
+                                  +{item.rules.length - 4} נוספים...
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Controls & Voice Engine Toggles */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        
+                        {/* 1-Click Full System Switch (Manage as System Manager) */}
+                        {onManageSystemAsAdmin && !isCurrentActive && (
+                          <button
+                            type="button"
+                            onClick={() => onManageSystemAsAdmin(item.sys, item.password)}
+                            className="px-3 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition-all cursor-pointer"
+                            title="כנס למערכת זו כמנהל המערכת הראשי וצפה/שנה את כל הלשוניות שלה (שלוחות, קולות, חוקי סינון)"
+                          >
+                            <Sliders className="w-3.5 h-3.5" />
+                            <span>נהל מערכת זו כעת</span>
+                          </button>
+                        )}
+
+                        {/* Gemini AI Voice Toggle */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleVoiceProvider(item.sys, 'gemini')}
+                          className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer ${
+                            hasGemini
+                              ? 'bg-gradient-to-r from-purple-600/40 to-indigo-600/40 text-purple-200 border-purple-500/50 shadow-sm'
+                              : 'bg-slate-900 text-slate-500 border-slate-800 line-through opacity-60 hover:opacity-100'
+                          }`}
+                          title="הפעל או נטרל קולות בינה מלאכותית Gemini עבור מערכת זו"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                          <span>Gemini AI</span>
+                          {hasGemini ? <Check className="w-3 h-3 text-emerald-400" /> : <X className="w-3 h-3 text-slate-500" />}
+                        </button>
+
+                        {/* Edge Neural Voice Toggle */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleVoiceProvider(item.sys, 'edge')}
+                          className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer ${
+                            hasEdge
+                              ? 'bg-cyan-950/40 text-cyan-200 border-cyan-500/50 shadow-sm'
+                              : 'bg-slate-900 text-slate-500 border-slate-800 line-through opacity-60 hover:opacity-100'
+                          }`}
+                          title="הפעל או נטרל קולות Edge Neural עבור מערכת זו"
+                        >
+                          <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+                          <span>Edge Neural</span>
+                          {hasEdge ? <Check className="w-3 h-3 text-emerald-400" /> : <X className="w-3 h-3 text-slate-500" />}
+                        </button>
+
+                        {/* Yemot TTS Voice Toggle */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleVoiceProvider(item.sys, 'yemot')}
+                          className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all cursor-pointer ${
+                            hasYemot
+                              ? 'bg-emerald-950/40 text-emerald-200 border-emerald-500/50 shadow-sm'
+                              : 'bg-slate-900 text-slate-500 border-slate-800 line-through opacity-60 hover:opacity-100'
+                          }`}
+                          title="הפעל או נטרל הקראת TTS של ימות המשיח"
+                        >
+                          <Radio className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>ימות</span>
+                          {hasYemot ? <Check className="w-3 h-3 text-emerald-400" /> : <X className="w-3 h-3 text-slate-500" />}
+                        </button>
+
+                        {/* Action: Edit Extensions, Voices & Filter Rules (Setup) */}
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSetupDialog(item)}
+                          className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-950/50 hover:bg-indigo-900/70 text-indigo-200 border border-indigo-500/40 flex items-center gap-1 transition-all cursor-pointer"
+                          title="ערוך שלוחות, קולות, סיסמה והגדרות סינון עבור מערכת זו"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 text-indigo-400" />
+                          <span>ערוך שלוחות, קולות וסינון</span>
+                        </button>
+
+                        {/* Action: Toggle Owner System */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleOwnerSystem(item.sys, !item.isOwnerSystem)}
+                          className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-1 transition-all cursor-pointer ${
+                            item.isOwnerSystem
+                              ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40'
+                              : 'bg-slate-900 hover:bg-slate-800 text-slate-400 border-slate-800'
+                          }`}
+                          title={item.isOwnerSystem ? 'מערכת בעלים בטלפון - לחץ להסרת הרשאת בעלים' : 'הפוך למערכת בעלים בטלפון'}
+                        >
+                          <Crown className="w-3.5 h-3.5 text-amber-400" />
+                          <span>בעלים</span>
+                        </button>
+
+                        {/* Action: Set Validity Days */}
+                        <button
+                          type="button"
+                          onClick={() => handleSetSystemValidity(item.sys, item.daysRemaining)}
+                          className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1 transition-all cursor-pointer"
+                          title="עדכן או הארך את מספר הימים לתוקף המערכת (0 = ללא הגבלה)"
+                        >
+                          <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+                          <span>תוקף</span>
+                        </button>
+
+                        {/* Action: Toggle Active / Inactive */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSystemActive(item.sys, !item.isAuthorized)}
+                          className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-1 transition-all cursor-pointer ${
+                            item.isAuthorized
+                              ? 'bg-rose-950/20 hover:bg-rose-950/40 text-rose-300 border-rose-500/30'
+                              : 'bg-emerald-950/20 hover:bg-emerald-950/40 text-emerald-300 border-emerald-500/30'
+                          }`}
+                          title={item.isAuthorized ? 'השבת מערכת זו' : 'הפעל מערכת זו'}
+                        >
+                          {item.isAuthorized ? 'השבת' : 'הפעל'}
+                        </button>
+
+                        {/* Action: Set / Change Password */}
+                        <button
+                          type="button"
+                          onClick={() => handleSetSystemPassword(item.sys)}
+                          className="p-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-colors cursor-pointer"
+                          title="הגדר או שנה סיסמת מערכת"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                        </button>
+
+                        {/* Action: Set Specific AI Key */}
+                        <button
+                          type="button"
+                          onClick={() => handleSetSingleSystemApiKey(item.sys, item.apiKey)}
+                          className={`p-1.5 rounded-xl border transition-colors cursor-pointer ${
+                            item.hasApiKey
+                              ? 'bg-indigo-950/40 text-indigo-300 border-indigo-500/40 hover:bg-indigo-900/60'
+                              : 'bg-slate-900 text-slate-400 hover:text-white border-slate-800 hover:bg-slate-800'
+                          }`}
+                          title={item.hasApiKey ? 'מפתח AI מקושר - לחץ לעריכה' : 'הגדר מפתח AI ייעודי למערכת זו'}
+                        >
+                          <Key className="w-3.5 h-3.5" />
+                        </button>
+
+                        {/* Action: Authorize / Refresh in Model */}
+                        <button
+                          type="button"
+                          onClick={() => handleAuthorizeExistingSystem(item.sys)}
+                          disabled={isAuthorizingModel}
+                          className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-purple-600/20 hover:bg-purple-600/40 text-purple-200 border border-purple-500/40 flex items-center gap-1 transition-all cursor-pointer shadow-sm"
+                          title="רענן וקשר שלוחות במודל ה-AI"
+                        >
+                          <Zap className={`w-3.5 h-3.5 text-amber-400 ${isAuthorizingModel ? 'animate-spin' : ''}`} />
+                          <span>אשר במודל</span>
+                        </button>
+
+                        {/* Delete System */}
+                        {!isCurrentActive && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSystem(item.sys)}
+                            className="p-1.5 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-950/30 transition-colors cursor-pointer"
+                            title="מחק מערכת זו ובטל רישוי"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Model Authorization Status Messages */}
+            {modelAuthSuccessMsg && (
+              <div className="p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs flex items-center gap-2.5 shadow-lg animate-in fade-in">
+                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                <span>{modelAuthSuccessMsg}</span>
+              </div>
+            )}
+            {modelAuthErrorMsg && (
+              <div className="p-4 rounded-2xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs flex items-center gap-2.5 shadow-lg animate-in fade-in">
+                <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                <span>{modelAuthErrorMsg}</span>
+              </div>
+            )}
+
+            {/* Phone-Style Authorization Creator (כמו בשלוחה הטלפונית) */}
+            <div className="bg-gradient-to-br from-purple-950/40 via-slate-900 to-indigo-950/40 border border-purple-500/30 rounded-3xl p-5 space-y-4 shadow-xl">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-purple-600/20 border border-purple-500/40 flex items-center justify-center text-purple-300">
+                  <Phone className="w-4 h-4 text-purple-400" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-white">יצירת הרשאה למערכת חדשה לשימוש במודל</h4>
+                  <p className="text-xs text-slate-400">הגדרה בדיוק כמו בשלוחה הטלפונית (מערכת, תוקף, קולות גוגל ושלוחות מורשות)</p>
+                </div>
+              </div>
+
+              <form onSubmit={handleAddSystem} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      מספר מערכת ימות המשיח: *
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      placeholder="הזן מספר מערכת"
+                      required
+                      value={newSystemNumber}
+                      onChange={(e) => setNewSystemNumber(e.target.value.replace(/\D/g, ''))}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-600 text-left font-mono focus:outline-none focus:border-purple-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      שם המערכת / שם הקו: *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="למשל: קו שיעורי תורה / מוקד"
+                      value={newSystemName}
+                      onChange={(e) => setNewSystemName(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-purple-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      תוקף ההרשאה במודל:
+                    </label>
+                    <select
+                      value={newSystemDays}
+                      onChange={(e) => setNewSystemDays(Number(e.target.value))}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500"
+                    >
+                      <option value={0}>ללא הגבלת זמן (לצמיתות)</option>
+                      <option value={30}>30 ימים (חודש)</option>
+                      <option value={90}>90 ימים (רבעון)</option>
+                      <option value={180}>180 ימים (חצי שנה)</option>
+                      <option value={365}>365 ימים (שנה)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      שלוחת הקלטה במערכת שלו:
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      placeholder="1"
+                      value={newSystemRecExt}
+                      onChange={(e) => setNewSystemRecExt(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono placeholder:text-slate-600 focus:outline-none focus:border-purple-500 text-left"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-1">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={newSystemAllowGoogle}
+                      onChange={(e) => setNewSystemAllowGoogle(e.target.checked)}
+                      className="w-4 h-4 rounded text-purple-600 bg-slate-950 border-slate-700 focus:ring-purple-500"
+                    />
+                    <span>אפשר גם קולות פרימיום של גוגל (Gemini Flash & Google TTS)</span>
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={isAuthorizingModel || !newSystemNumber}
+                    className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-lg shadow-purple-600/30 transition-all"
+                  >

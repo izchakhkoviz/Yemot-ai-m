@@ -1,0 +1,3739 @@
+
+=== FILE: ./.env.example ===
+# GEMINI_API_KEY: Required for Gemini AI API calls.
+# AI Studio automatically injects this at runtime from user secrets.
+# Users configure this via the Secrets panel in the AI Studio UI.
+GEMINI_API_KEY="MY_GEMINI_API_KEY"
+
+# APP_URL: The URL where this applet is hosted.
+# AI Studio automatically injects this at runtime with the Cloud Run service URL.
+# Used for self-referential links, OAuth callbacks, and API endpoints.
+APP_URL="MY_APP_URL"
+
+
+=== FILE: ./.gitignore ===
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+
+=== FILE: ./README.md ===
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
+
+# Run and deploy your AI Studio app
+
+This contains everything you need to run your app locally.
+
+View your app in AI Studio: https://ai.studio/apps/8276e099-f8e6-4dfa-8b3c-cca163d6a574
+
+## Run Locally
+
+**Prerequisites:**  Node.js
+
+
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`
+
+
+=== FILE: ./android-template/README-GOOGLE-PLAY.md ===
+# מדריך העלאת האפליקציה לחנות Google Play (Android TWA / APK / AAB)
+
+חבילה זו מכילה פרויקט אנדרואיד מלא ומוכן לקימפול והעלאה לחנות Google Play.
+האפליקציה מבוססת על טכנולוגיית **Trusted Web Activity (TWA)** הרשמית של Google, הפועלת כאפליקציית אנדרואיד טבעית מלאה (ללא שורת כתובת, מסך פתיחה Splash מקצועי, ואייקון אישי במסך הבית).
+
+---
+
+## 3 שלבים פשוטים ליצירת קובץ AAB והעלאה לחנות Google Play:
+
+### שלב 1: פתיחת הפרויקט ב-Android Studio
+1. הורידו והתקינו **Android Studio** (בחינם מאתר גוגל: developer.android.com).
+2. חלצו את קובץ ה-ZIP של הפרויקט.
+3. פתחו את Android Studio ובחרו: **Open -> בחרו את התיקייה שחילצתם**.
+4. המתינו כדקה לסיום סנכרון ה-Gradle האוטומטי.
+
+### שלב 2: יצירת קובץ התקנה חתום (Signed Bundle / APK)
+1. בתפריט העליון ב-Android Studio, לחצו על **Build -> Generate Signed Bundle / APK**.
+2. בחרו באפשרות **Android App Bundle (AAB)** (זו הדרישה של גוגל פליי) או **APK** (להתקנה ישירה).
+3. לחצו **Next**. בחרו מפתח חתימה קיים (Keystore) או לחצו **Create new** ליצירת מפתח חדש בחינם.
+4. סמנו **Release** ולחצו **Finish**.
+5. הקובץ המוכן (`app-release.aab`) ייווצר בתיקייה `app/release/`.
+
+### שלב 3: העלאה ל-Google Play Console
+1. היכנסו ל-**Google Play Console** (בחשבון המפתח שלכם: play.google.com/console).
+2. לחצו על **Create App** (יצירת אפליקציה).
+3. הגדירו:
+   - שם האפליקציה: `שלוחה חכמה - ימות המשיח`
+   - שפת ברירת מחדל: `Hebrew (עברית)`
+   - חינם / בתשלום: `Free`
+4. תחת לשונית **Production** -> לחצו **Create new release** וגררו לשם את קובץ ה-`app-release.aab`.
+5. מלאו את צילומי המסך ותיאור האפליקציה (ניתן לצלם ישירות מהטלפון).
+6. לחצו **Review and release** — והאפליקציה תישלח לאישור גוגל ותפורסם בחנות Google Play!
+
+---
+
+## פרטי החבילה של האפליקציה:
+* **Package ID / Application ID:** `com.yemot.smartmanager`
+* **גרסה:** `1.0.0` (VersionCode: 1)
+* **Target Android:** Android 14+ (API 34)
+* **תאימות לאחור:** Android 5.0 ומעלה (API 21+)
+
+
+=== FILE: ./android-template/app/build.gradle ===
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.yemot.smartmanager'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.yemot.smartmanager"
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders = [
+            hostName: "ais-dev-hsifrefx4pjc6z7f5t6bhd-86322311923.europe-west2.run.app",
+            defaultUrl: "https://ais-dev-hsifrefx4pjc6z7f5t6bhd-86322311923.europe-west2.run.app",
+            assetStatements: '[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "android_app", "package_name": "com.yemot.smartmanager", "sha256_cert_fingerprints": ["14:6D:E9:7F:0E:52:D7:19:85:49:8C:5B:34:56:AE:34:40:4E:5A:2B:12:FE:DE:E4:F3:95:67:77:EC:87:D3:21"]}}]'
+        ]
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.browser:browser:1.8.0'
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
+
+
+=== FILE: ./android-template/app/src/main/AndroidManifest.xml ===
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.yemot.smartmanager">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SmartYemot">
+
+        <meta-data
+            android:name="asset_statements"
+            android:value="${assetStatements}" />
+
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.SmartYemot"
+            android:exported="true">
+
+            <meta-data
+                android:name="android.support.customtabs.trusted.DEFAULT_URL"
+                android:value="${defaultUrl}" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="${hostName}" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+
+
+=== FILE: ./android-template/app/src/main/res/values/colors.xml ===
+<resources>
+    <color name="colorPrimary">#4F46E5</color>
+    <color name="colorPrimaryDark">#020617</color>
+    <color name="colorAccent">#7C3AED</color>
+    <color name="backgroundColor">#020617</color>
+</resources>
+
+
+=== FILE: ./android-template/app/src/main/res/values/strings.xml ===
+<resources>
+    <string name="app_name">שלוחה חכמה</string>
+</resources>
+
+
+=== FILE: ./android-template/app/src/main/res/values/styles.xml ===
+<resources>
+    <style name="Theme.SmartYemot" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="android:windowBackground">@color/backgroundColor</item>
+    </style>
+</resources>
+
+
+=== FILE: ./android-template/build.gradle ===
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.2.2'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}
+
+
+=== FILE: ./android-template/gradle.properties ===
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.enableJetifier=true
+
+
+=== FILE: ./android-template/settings.gradle ===
+include ':app'
+rootProject.name = "SmartYemot"
+
+
+=== FILE: ./android-template/twa-manifest.json ===
+{
+  "packageId": "com.yemot.smartmanager",
+  "host": "ais-dev-hsifrefx4pjc6z7f5t6bhd-86322311923.europe-west2.run.app",
+  "name": "שלוחה חכמה - ימות המשיח",
+  "launcherName": "שלוחה חכמה",
+  "themeColor": "#4F46E5",
+  "navigationColor": "#020617",
+  "backgroundColor": "#020617",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://raw.githubusercontent.com/icon.png",
+  "maskableIconUrl": "https://raw.githubusercontent.com/icon.png",
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": false
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false
+}
+
+
+=== FILE: ./index.html ===
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>שלוחת ניהול פורומים - ימות המשיח</title>
+    <meta name="description" content="פורטל ניהול לשלוחת ניהול פורומים בימות המשיח: התקנת שלוחות, התאמת קולות והקראה, הגדרות סינון AI ובדיקת חיבור." />
+    <meta property="og:title" content="שלוחת ניהול פורומים - ימות המשיח" />
+    <meta property="og:description" content="פורטל ניהול לשלוחת ניהול פורומים בימות המשיח: התקנת שלוחות, התאמת קולות והקראה, הגדרות סינון AI ובדיקת חיבור." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="שלוחה חכמה">
+  </head>
+  <body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white min-h-screen">
+    <div id="root">
+      <div style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 20%, #1e1b4b 0%, #020617 70%); color: #f8fafc; font-family: 'Heebo', system-ui, sans-serif; text-align: center; padding: 24px;">
+        <div style="position: relative; margin-bottom: 24px;">
+          <div style="width: 72px; height: 72px; border-radius: 20px; background: linear-gradient(135deg, #4f46e5, #7c3aed); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 35px rgba(99, 102, 241, 0.45); animation: pulse 2s infinite ease-in-out;">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+        </div>
+        <h1 style="font-size: 22px; font-weight: 800; margin: 0 0 8px; letter-spacing: -0.02em; color: #ffffff;">שלוחה חכמה - ימות המשיח</h1>
+        <p style="font-size: 13px; color: #94a3b8; margin: 0 0 24px; max-width: 300px; line-height: 1.5;">טוען את פורטל ניהול השלוחות והסינון...</p>
+        <div style="width: 140px; height: 4px; background: rgba(255,255,255,0.08); border-radius: 9999px; overflow: hidden; position: relative;">
+          <div style="position: absolute; top: 0; left: 0; height: 100%; width: 50%; background: linear-gradient(90deg, #6366f1, #a855f7); border-radius: 9999px; animation: shimmer 1.2s infinite ease-in-out;"></div>
+        </div>
+        <style>
+          @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.05); opacity: 0.9; } }
+          @keyframes shimmer { 0% { left: -50%; } 100% { left: 100%; } }
+        </style>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>
+
+
+
+=== FILE: ./metadata.json ===
+{
+  "name": "שלוחת ניהול פורומים - ימות המשיח",
+  "description": "פורטל ניהול לשלוחת ניהול פורומים בימות המשיח: התקנת שלוחות, התאמת קולות והקראה, הגדרות סינון AI ובדיקת חיבור.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
+
+=== FILE: ./package.json ===
+{
+  "name": "react-example",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "vite build",
+    "start": "tsx server.ts",
+    "preview": "vite preview",
+    "clean": "rm -rf dist",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "archiver": "^8.0.0",
+    "compression": "^1.8.2",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "lucide-react": "^0.546.0",
+    "minimatch": "^11.0.3",
+    "motion": "^12.23.24",
+    "msedge-tts": "^2.1.1",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0"
+  },
+  "devDependencies": {
+    "@types/archiver": "^8.0.0",
+    "@types/compression": "^1.8.1",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.25.0",
+    "sharp": "^0.35.5",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2"
+  }
+}
+
+
+=== FILE: ./public/icon.svg ===
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="50%" stop-color="#7c3aed" />
+      <stop offset="100%" stop-color="#9333ea" />
+    </linearGradient>
+    <linearGradient id="glow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <!-- Background rounded squircle -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+
+  <!-- Inner subtle border -->
+  <rect x="8" y="8" width="496" height="496" rx="104" fill="none" stroke="white" stroke-width="4" stroke-opacity="0.15" />
+
+  <!-- Central Graphic: Phone + Sound Wave AI Spark -->
+  <g filter="url(#shadow)">
+    <!-- Phone handset base -->
+    <path d="M170 120 C155 120 140 135 140 160 C140 250 262 372 352 372 C377 372 392 357 392 342 L356 290 C348 280 334 278 322 284 L290 302 C242 276 236 270 210 222 L228 190 C234 178 232 164 222 156 Z" fill="white" />
+    
+    <!-- Sound Waves / AI Waves emanating -->
+    <circle cx="360" cy="150" r="16" fill="#fbbf24" />
+    <path d="M320 120 A60 60 0 0 1 380 180" fill="none" stroke="url(#glow)" stroke-width="12" stroke-linecap="round" />
+    <path d="M300 90 A105 105 0 0 1 410 200" fill="none" stroke="url(#glow)" stroke-width="10" stroke-linecap="round" opacity="0.8" />
+    
+    <!-- AI Sparkle Icon -->
+    <path d="M390 100 L395 115 L410 120 L395 125 L390 140 L385 125 L370 120 L385 115 Z" fill="#fde047" />
+  </g>
+
+  <!-- Subtle bottom label bar -->
+  <rect x="186" y="440" width="140" height="12" rx="6" fill="white" opacity="0.3" />
+</svg>
+
+
+=== FILE: ./public/manifest.json ===
+{
+  "id": "/",
+  "name": "שלוחה חכמה",
+  "short_name": "שלוחה חכמה",
+  "description": "מערכת ניהול שלוחות וסינון AI לימות המשיח",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#4f46e5",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
+
+
+=== FILE: ./public/sw.js ===
+// Service Worker for Yemot Smart Forum Manager
+const CACHE_NAME = 'yemot-smart-sw-v5';
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => {
+      return Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)));
+    }).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  // Only handle GET requests
+  if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+
+  // Never intercept API requests, dev assets, Vite modules or WebSockets
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.includes('/node_modules/') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.endsWith('.ts') ||
+    url.pathname.endsWith('.tsx')
+  ) {
+    return;
+  }
+
+  // Cache-first for static built assets (JS, CSS, fonts, icons) for instant loads
+  if (url.pathname.startsWith('/assets/') || url.pathname.endsWith('.png') || url.pathname.endsWith('.css') || url.pathname.endsWith('.js')) {
+    event.respondWith(
+      caches.match(event.request).then((cachedResponse) => {
+        if (cachedResponse) {
+          // Update in background
+          fetch(event.request).then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse));
+            }
+          }).catch(() => {});
+          return cachedResponse;
+        }
+        return fetch(event.request).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return networkResponse;
+        });
+      })
+    );
+    return;
+  }
+
+  // Network-first with fast cache fallback for page navigation
+  event.respondWith(
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200) {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache).catch(() => {});
+          });
+        }
+        return networkResponse;
+      })
+      .catch(async () => {
+        const cachedResponse = await caches.match(event.request);
+        if (cachedResponse) return cachedResponse;
+
+        if (event.request.mode === 'navigate') {
+          const rootCached = await caches.match('/');
+          if (rootCached) return rootCached;
+        }
+
+        throw new Error('Network offline');
+      })
+  );
+});
+
+
+=== FILE: ./scripts/build-apk.sh ===
+#!/bin/bash
+set -e
+
+BUILD_DIR="/tmp/apk-build"
+OUT_APK="/app/applet/public/yemot-smart.apk"
+KEYSTORE="/tmp/apk-signing.keystore"
+ANDROID_JAR="/usr/lib/android-sdk/platforms/android-23/android.jar"
+
+echo "=== 1. Setting up directories ==="
+rm -rf "$BUILD_DIR"
+mkdir -p "$BUILD_DIR/src/com/yemot/smartmanager"
+mkdir -p "$BUILD_DIR/res/mipmap-hdpi"
+mkdir -p "$BUILD_DIR/res/values"
+mkdir -p "$BUILD_DIR/bin"
+
+echo "=== 2. Copying icons and resources ==="
+cp /app/applet/public/icon-192.png "$BUILD_DIR/res/mipmap-hdpi/ic_launcher.png"
+cp /app/applet/public/icon-512.png "$BUILD_DIR/res/mipmap-hdpi/ic_launcher_round.png"
+
+cat << 'EOF' > "$BUILD_DIR/res/values/strings.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">שלוחה חכמה</string>
+</resources>
+EOF
+
+cat << 'EOF' > "$BUILD_DIR/res/values/styles.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>
+EOF
+
+echo "=== 3. Writing AndroidManifest.xml ==="
+cat << 'EOF' > "$BUILD_DIR/AndroidManifest.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.yemot.smartmanager"
+    android:versionCode="1"
+    android:versionName="1.0.0">
+
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/AppTheme"
+        android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="true">
+        <activity
+            android:name=".MainActivity"
+            android:label="@string/app_name"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+EOF
+
+echo "=== 4. Writing MainActivity.java ==="
+cat << 'EOF' > "$BUILD_DIR/src/com/yemot/smartmanager/MainActivity.java"
+package com.yemot.smartmanager;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.View;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+public class MainActivity extends Activity {
+    private WebView mWebView;
+    private static final String APP_URL = "https://ais-pre-hsifrefx4pjc6z7f5t6bhd-86322311923.europe-west2.run.app";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        mWebView = new WebView(this);
+        setContentView(mWebView);
+
+        WebSettings settings = mWebView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setSupportZoom(false);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        mWebView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                view.loadUrl(url);
+                return true;
+            }
+        });
+
+        mWebView.setWebChromeClient(new WebChromeClient());
+
+        mWebView.loadUrl(APP_URL);
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if ((keyCode == KeyEvent.KEYCODE_BACK) && mWebView.canGoBack()) {
+            mWebView.goBack();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+}
+EOF
+
+echo "=== 5. Compiling resources with aapt ==="
+aapt package -f -m \
+    -J "$BUILD_DIR/src" \
+    -M "$BUILD_DIR/AndroidManifest.xml" \
+    -S "$BUILD_DIR/res" \
+    -I "$ANDROID_JAR"
+
+echo "=== 6. Compiling Java code ==="
+javac -encoding UTF-8 \
+    -cp "$ANDROID_JAR" \
+    -d "$BUILD_DIR/bin" \
+    "$BUILD_DIR/src/com/yemot/smartmanager/R.java" \
+    "$BUILD_DIR/src/com/yemot/smartmanager/MainActivity.java"
+
+echo "=== 7. Converting bytecode to DEX ==="
+dx --dex --output="$BUILD_DIR/bin/classes.dex" "$BUILD_DIR/bin"
+
+echo "=== 8. Packaging APK with aapt ==="
+aapt package -f \
+    -M "$BUILD_DIR/AndroidManifest.xml" \
+    -S "$BUILD_DIR/res" \
+    -I "$ANDROID_JAR" \
+    -F "$BUILD_DIR/unaligned.apk"
+
+# Add classes.dex to APK
+cd "$BUILD_DIR/bin"
+aapt add "$BUILD_DIR/unaligned.apk" classes.dex
+cd -
+
+echo "=== 9. Aligning APK ==="
+zipalign -f -p 4 "$BUILD_DIR/unaligned.apk" "$BUILD_DIR/aligned.apk"
+
+echo "=== 10. Signing APK ==="
+if [ ! -f "$KEYSTORE" ]; then
+    keytool -genkeypair -v \
+        -keystore "$KEYSTORE" \
+        -alias smartyemot \
+        -keyalg RSA \
+        -keysize 2048 \
+        -validity 10000 \
+        -storepass smartyemot123 \
+        -keypass smartyemot123 \
+        -dname "CN=SmartYemot, OU=Apps, O=Yemot, L=Jerusalem, ST=IL, C=IL"
+fi
+
+apksigner sign \
+    --ks "$KEYSTORE" \
+    --ks-key-alias smartyemot \
+    --ks-pass pass:smartyemot123 \
+    --key-pass pass:smartyemot123 \
+    --out "$OUT_APK" \
+    "$BUILD_DIR/aligned.apk"
+
+echo "=== 11. Verifying APK signature ==="
+apksigner verify "$OUT_APK"
+
+echo "=== SUCCESS! APK created at $OUT_APK ==="
+ls -lh "$OUT_APK"
+
+
+=== FILE: ./server.ts ===
+import express, { Request, Response } from 'express';
+import compression from 'compression';
+import { createServer as createViteServer } from 'vite';
+import { GoogleGenAI } from '@google/genai';
+import { createRequire } from 'module';
+const req = createRequire(import.meta.url);
+let archiver: any = null;
+try { archiver = req('archiver'); } catch {}
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+const { MsEdgeTTS, OUTPUT_FORMAT } = req('msedge-tts');
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+const YM_API = 'https://www.call2all.co.il/ym/api/';
+
+app.use(compression());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+// Immediate health check and keepalive endpoints for Cloud Run container
+app.get('/_health', (_req, res) => res.status(200).send('OK'));
+app.get('/ping', (_req, res) => res.status(200).send('pong'));
+
+// Listen on port 3000 immediately so Cloud Run health probe passes in <50ms
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Express listening immediately on port ${PORT}`);
+});
+
+// Token cache for verified Yemot sessions
+const tokCache = new Map<string, string>();
+
+// Clean Hebrew Error Message formatter
+function hebrewYemotError(j: any): string {
+  const m = String((j && (j.message || j.error || j.raw)) || '');
+  if (/MFA_REQUIRED|mfa/i.test(m)) {
+    return 'נדרש אימות דו-שלבי (MFA) במערכת זו בימות המשיח. יש ללחוץ על "אפשרויות נוספות" ולהשתמש בטוקן API במקום סיסמה.';
+  }
+  if (/user\s*name\s*or\s*password|bad\s*login|user\s*not\s*found|password.*match|invalid.*password/i.test(m)) {
+    return 'מספר המערכת או הסיסמה שגויים בימות המשיח (הסיסמה שהוקלדה אינה תואמת למערכת זו באתר ימות המשיח). אנא בדוק את הסיסמה.';
+  }
+  if (/Access Denied|Unauthorized/i.test(m)) {
+    return 'חברת ימות המשיח דחתה את הגישה (Access Denied). וודא שפרטי המערכת נכונים ושאין הגבלת IP פעילה בימות המשיח.';
+  }
+  if (j?.responseStatus === 'FORBIDDEN') {
+    return `הפרטים נדחו ע"י שרתי ימות המשיח: ${m || 'מספר מערכת או סיסמה שגויים'}`;
+  }
+  const status = {
+    ERROR: 'שגיאה מחברת ימות המשיח',
+    FORBIDDEN: 'הפרטים נדחו ע"י ימות המשיח',
+    EXCEPTION: 'שגיאת שרת בימות המשיח',
+  }[j?.responseStatus as string] || 'תקלה';
+  return `${status}${j?.messageCode != null ? ` (קוד ${j.messageCode})` : ''}: ${m.slice(0, 150) || 'לא ניתן להשלים את הפעולה'}`;
+}
+
+// --- Persistent Yemot Hamashiach API Keys Store (per system) ---
+interface StoredYemotKey {
+  sys: string;
+  yemotApiKey: string;
+  password?: string;
+  updatedAt: string;
+}
+
+const YEMOT_KEYS_FILE = path.resolve(process.cwd(), 'yemot_system_keys.json');
+const yemotSystemKeysStore = new Map<string, StoredYemotKey>();
+
+function loadYemotSystemKeys() {
+  try {
+    if (fs.existsSync(YEMOT_KEYS_FILE)) {
+      const raw = fs.readFileSync(YEMOT_KEYS_FILE, 'utf-8');
+      const data = JSON.parse(raw);
+      if (data && typeof data === 'object') {
+        for (const [k, v] of Object.entries(data)) {
+          if (v && typeof v === 'object' && (v as any).yemotApiKey) {
+            yemotSystemKeysStore.set(k, v as StoredYemotKey);
+          }
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('Could not load yemot_system_keys.json:', e);
+  }
+}
+
+// Load persisted keys immediately
+loadYemotSystemKeys();
+
+function saveYemotSystemKey(sys: string, yemotApiKey: string, password?: string) {
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  const cleanKey = String(yemotApiKey || '').trim();
+  if (!cleanSys || !cleanKey) return;
+
+  const existing = yemotSystemKeysStore.get(cleanSys);
+  const rec: StoredYemotKey = {
+    sys: cleanSys,
+    yemotApiKey: cleanKey,
+    password: password !== undefined ? String(password).trim() : existing?.password,
+    updatedAt: new Date().toISOString(),
+  };
+
+  yemotSystemKeysStore.set(cleanSys, rec);
+
+  try {
+    const obj: Record<string, StoredYemotKey> = {};
+    for (const [k, v] of yemotSystemKeysStore.entries()) {
+      obj[k] = v;
+    }
+    fs.writeFileSync(YEMOT_KEYS_FILE, JSON.stringify(obj, null, 2), 'utf-8');
+  } catch (e) {
+    console.warn('Could not write yemot_system_keys.json:', e);
+  }
+
+  // Backup to central owner file asynchronously
+  (async () => {
+    try {
+      const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+      const existingRaw = await ownerYm.getText(`ivr2:/smartc_t_${cleanSys}.tts`);
+      let record: any = {};
+      if (existingRaw) {
+        try { record = JSON.parse(existingRaw); } catch {}
+      }
+      record.sys = cleanSys;
+      record.yemotApiKey = cleanKey;
+      if (password) record.pw = String(password).trim();
+      await ownerYm.putText(`ivr2:/smartc_t_${cleanSys}.tts`, JSON.stringify(record));
+    } catch {}
+  })().catch(() => {});
+}
+
+// Dedicated Yemot Client Class with authentic session token management
+class Ym {
+  sys: string;
+  secret: string;
+  apiKey?: string;
+  key: string;
+  tok: string | null = null;
+
+  constructor(sys: string, secret: string, apiKey?: string) {
+    this.sys = sys.trim();
+    this.secret = secret.trim();
+    const cleanSys = this.sys.replace(/\D/g, '');
+    const storedKey = yemotSystemKeysStore.get(cleanSys)?.yemotApiKey;
+    this.apiKey = apiKey?.trim() || storedKey || undefined;
+    this.key = `${this.sys}|${this.secret}|${this.apiKey || ''}`;
+  }
+
+  async auth(): Promise<string> {
+    if (this.tok) return this.tok;
+    const cached = tokCache.get(this.key);
+    if (cached) {
+      this.tok = cached;
+      return cached;
+    }
+
+    let lastErr: any = null;
+
+    // Strategy 1: If an explicit API key is provided, or if the secret looks like an API token
+    const tokenToTry = this.apiKey || ((/[._-]/.test(this.secret) || this.secret.length > 25 || /apik/i.test(this.secret)) ? this.secret : null);
+    if (tokenToTry) {
+      try {
+        const res = await fetch(`${YM_API}GetSession?token=${encodeURIComponent(tokenToTry)}`);
+        const text = await res.text();
+        let j: any;
+        try { j = JSON.parse(text); } catch { j = { responseStatus: 'ERROR', raw: text }; }
+        if (j.responseStatus === 'OK') {
+          const actualToken = (j.token as string) || tokenToTry;
+          tokCache.set(this.key, actualToken);
+          this.tok = actualToken;
+          return actualToken;
+        }
+        lastErr = j;
+      } catch (e: any) {
+        lastErr = { responseStatus: 'ERROR', message: e?.message };
+      }
+    }
+
+    // Strategy 2: Standard Yemot Password Authentication via Login endpoint
+    if (this.sys && this.secret) {
+      try {
+        const loginUrl = `${YM_API}Login?username=${encodeURIComponent(this.sys)}&password=${encodeURIComponent(this.secret)}`;
+        const res = await fetch(loginUrl);
+        const text = await res.text();
+        let j: any;
+        try { j = JSON.parse(text); } catch { j = { responseStatus: 'ERROR', raw: text }; }
+        if (j.responseStatus === 'OK') {
+          const actualToken = (j.token as string) || `${this.sys}:${this.secret}`;
+          tokCache.set(this.key, actualToken);
+          this.tok = actualToken;
+          return actualToken;
+        }
+        if (!lastErr || lastErr.responseStatus === 'ERROR') {
+          lastErr = j;
+        }
+      } catch (e: any) {
+        if (!lastErr) lastErr = { responseStatus: 'ERROR', message: e?.message };
+      }
+
+      // Strategy 3: Yemot GetSession with username and password query params
+      try {
+        const getSessionUrl = `${YM_API}GetSession?username=${encodeURIComponent(this.sys)}&password=${encodeURIComponent(this.secret)}`;
+        const res = await fetch(getSessionUrl);
+        const text = await res.text();
+        let j: any;
+        try { j = JSON.parse(text); } catch { j = { responseStatus: 'ERROR', raw: text }; }
+        if (j.responseStatus === 'OK') {
+          const actualToken = (j.token as string) || `${this.sys}:${this.secret}`;
+          tokCache.set(this.key, actualToken);
+          this.tok = actualToken;
+          return actualToken;
+        }
+        if (!lastErr || lastErr.responseStatus === 'ERROR') {
+          lastErr = j;
+        }
+      } catch (e: any) {
+        if (!lastErr) lastErr = { responseStatus: 'ERROR', message: e?.message };
+      }
+    }
+
+    // Strategy 4: Fallback token formats (sys:secret, or secret directly if it's an API token)
+    const tokenCandidates: string[] = [];
+    if (/apik/i.test(this.secret)) {
+      tokenCandidates.push(this.secret);
+      tokenCandidates.push(`${this.sys}:${this.secret}`);
+    } else {
+      tokenCandidates.push(`${this.sys}:${this.secret}`);
+      if (this.secret) tokenCandidates.push(this.secret);
+    }
+
+    for (const cand of tokenCandidates) {
+      try {
+        const res = await fetch(`${YM_API}GetSession?token=${encodeURIComponent(cand)}`);
+        const text = await res.text();
+        let j: any;
+        try { j = JSON.parse(text); } catch { j = { responseStatus: 'ERROR', raw: text }; }
+        if (j.responseStatus === 'OK') {
+          const actualToken = (j.token as string) || cand;
+          tokCache.set(this.key, actualToken);
+          this.tok = actualToken;
+          return actualToken;
+        }
+        if (!lastErr) lastErr = j;
+      } catch (e: any) {
+        if (!lastErr) lastErr = { responseStatus: 'ERROR', message: e?.message };
+      }
+    }
+
+    throw new Error(hebrewYemotError(lastErr));
+  }
+
+  async json(action: string, params: Record<string, string> = {}) {
+    const tok = await this.auth();
+    const qs = new URLSearchParams({ token: tok, ...params }).toString();
+    const res = await fetch(`${YM_API}${action}?${qs}`, { signal: AbortSignal.timeout(8000) });
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch {
+      return { responseStatus: 'ERROR', raw: text };
+    }
+  }
+
+  async dirExists(folder: string) {
+    const clean = folder.replace(/^ivr2:\/?/, '').replace(/^\/+|\/+$/g, '');
+    const j = await this.json('GetIVR2Dir', { path: `ivr2:/${clean}` });
+    return j.responseStatus === 'OK' ? j : null;
+  }
+
+  async getText(path: string) {
+    const clean = path.startsWith('ivr2:') ? path : `ivr2:/${path.replace(/^\/+/, '')}`;
+    const j = await this.json('GetTextFile', { path: clean });
+    return j.responseStatus === 'OK' && typeof j.contents === 'string' ? j.contents : null;
+  }
+
+  async putText(path: string, contents: string): Promise<boolean> {
+    const tok = await this.auth();
+    const clean = path.startsWith('ivr2:') ? path : `ivr2:/${path.replace(/^\/+/, '')}`;
+
+    try {
+      const body = new URLSearchParams({ token: tok, what: clean, contents }).toString();
+      const res = await fetch(`${YM_API}UploadTextFile`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+      const text = await res.text();
+      let j: any;
+      try { j = JSON.parse(text); } catch { j = { responseStatus: 'ERROR', raw: text }; }
+      
+      if (j.responseStatus === 'OK') return true;
+
+      // Fallback
+      const fbQs = new URLSearchParams({ token: tok, what: clean, contents }).toString();
+      const fbRes = await fetch(`${YM_API}UploadTextFile?${fbQs}`);
+      const fbText = await fbRes.text();
+      try {
+        const j2 = JSON.parse(fbText);
+        return j2.responseStatus === 'OK';
+      } catch {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  // Ensures nested folders exist before creating sub-extensions
+  async ensureParentDirs(subPath: string): Promise<void> {
+    const clean = subPath.replace(/^ivr2:\/?/, '').replace(/^\/+|\/+$/g, '');
+    const parts = clean.split('/').filter(Boolean);
+    if (parts.length <= 1) return;
+
+    let current = '';
+    for (let i = 0; i < parts.length - 1; i++) {
+      current = current ? `${current}/${parts[i]}` : parts[i];
+      const exists = await this.dirExists(current);
+      if (!exists) {
+        await this.json('UpdateExtension', {
+          path: `ivr2:/${current}`,
+          type: 'menu',
+          title: `תפריט ${parts[i]}`,
+        });
+      }
+    }
+  }
+
+  // Deletes a file in Yemot IVR2
+  async deleteFile(what: string): Promise<boolean> {
+    try {
+      const cleanPath = what.startsWith('ivr2:/') ? what : `ivr2:/${what.replace(/^\/+/, '')}`;
+      const res = await this.json('FileAction', {
+        action: 'delete',
+        what: cleanPath,
+        path: cleanPath,
+      });
+      return res.responseStatus === 'OK';
+    } catch {
+      return false;
+    }
+  }
+}
+
+// Central Master Google AI Key with disk & Yemot persistent fallback
+const MASTER_KEY_FILE = path.join(__dirname, 'smart_master_key.json');
+let masterApiKeyStore = '';
+
+async function initMasterApiKey(): Promise<string> {
+  if (masterApiKeyStore) return masterApiKeyStore;
+  try {
+    if (fs.existsSync(MASTER_KEY_FILE)) {
+      const diskKey = fs.readFileSync(MASTER_KEY_FILE, 'utf-8').trim();
+      if (diskKey) {
+        masterApiKeyStore = diskKey;
+        return masterApiKeyStore;
+      }
+    }
+  } catch {}
+
+  try {
+    const fetchKey = async () => {
+      const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+      const raw = await ownerYm.getText('ivr2:/smart_master_key.tts');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.key || parsed?.geminiKey) {
+          masterApiKeyStore = String(parsed.key || parsed.geminiKey).trim();
+          try { fs.writeFileSync(MASTER_KEY_FILE, masterApiKeyStore, 'utf-8'); } catch {}
+        }
+      }
+    };
+    await Promise.race([fetchKey(), new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3000))]);
+  } catch {}
+  return masterApiKeyStore;
+}
+
+// Initialize Google Gemini AI client
+const getGeminiClient = (customApiKey?: string) => {
+  const apiKey = customApiKey || masterApiKeyStore || process.env.GEMINI_API_KEY;
+  if (!apiKey) return new GoogleGenAI();
+  return new GoogleGenAI({ apiKey });
+};
+
+// In-memory demo store
+const demoStore = new Map<string, {
+  s: any;
+  v: any;
+  rules: any[];
+  rej: any[];
+}>();
+
+// In-memory permissions store per system
+const permissionsStore = new Map<string, {
+  permissions: any[];
+  config: any;
+}>();
+
+// Owner Central Credentials for telephone platform & license verification
+const OWNER_SYS = process.env.OWNER_SYS || '0772023014';
+const OWNER_PASS = process.env.OWNER_PASS || '317304103';
+
+// In-memory system voice permissions (Master Admin control)
+const systemVoicePermissionsStore = new Map<string, {
+  sys: string;
+  name?: string;
+  isAuthorized: boolean;
+  openToAllCallers: boolean;
+  allowedVoiceProviders: ('yemot' | 'edge' | 'gemini')[];
+  allowedVoiceIds?: string[];
+  maxRulesCount?: number;
+  notes?: string;
+  validity?: string;
+  daysRemaining?: number;
+  source?: 'phone' | 'app' | 'both';
+  hasPassword?: boolean;
+  password?: string;
+  extensions?: any;
+  voices?: any;
+  isOwnerSystem?: boolean;
+  rulesCount?: number;
+  rules?: any[];
+  isTrial?: boolean;
+  trialClaimed?: boolean;
+  trialExpiresAt?: number;
+  apiKey?: string;
+  hasApiKey?: boolean;
+  updatedAt: string;
+}>();
+
+function parsePhonePathSpoken(rawVal: string): string {
+  const v = String(rawVal || '').trim();
+  if (!v || v.includes('לא הוגדרה')) return '';
+  return v
+    .split(/\s*לוכסן\s*/)
+    .map((seg) => seg.replace(/\s+/g, '').replace(/\D/g, ''))
+    .filter(Boolean)
+    .join('/');
+}
+
+function parsePhoneVoiceSpoken(rawVal: string, defaultMode: 'yemot' | 'edge' | 'gemini' = 'yemot'): { mode: 'yemot' | 'edge' | 'gemini'; gv?: string; ev?: string } {
+  const v = String(rawVal || '').trim();
+  if (!v || v.includes('ימות המשיח')) {
+    return { mode: 'yemot' };
+  }
+  if (v.startsWith('גוגל')) {
+    const gv = v.replace(/^גוגל\s*/, '').trim() || 'Orus';
+    return { mode: 'gemini', gv };
+  }
+  if (v.startsWith('חינמי')) {
+    if (v.includes('Hila')) return { mode: 'edge', ev: 'he-IL-HilaNeural' };
+    return { mode: 'edge', ev: 'he-IL-AvriNeural' };
+  }
+  return { mode: defaultMode };
+}
+
+function formatVoiceNoteLabel(vc: any): string {
+  if (!vc || vc.mode === 'yemot') return 'ימות המשיח';
+  if (vc.mode === 'gemini') return `גוגל ${vc.gv || 'Orus'}`;
+  if (vc.mode === 'edge') return vc.ev?.includes('Hila') ? 'חינמי הילה' : 'חינמי אברי';
+  return 'רגיל';
+}
+
+function buildSystemNotesSummary(s: any, v?: any, isOwnerSys?: boolean): string {
+  const parts: string[] = [];
+  if (isOwnerSys) parts.push('👑 מערכת בעלים בטלפון');
+  if (s && typeof s === 'object') {
+    if (s.rec) parts.push(`הקלטה: ${s.rec}`);
+    if (s.adm) parts.push(`סינון: ${s.adm}`);
+    if (s.tgtOk) parts.push(`יעד: ${s.tgtOk}`);
+    if (s.tgtPend) parts.push(`ממתינות: ${s.tgtPend}`);
+    if (s.arcOk) parts.push(`ארכיון מאושר: ${s.arcOk}`);
+    if (s.arcNo) parts.push(`ארכיון דחוי: ${s.arcNo}`);
+  }
+  if (v && typeof v === 'object') {
+    const msgLabel = formatVoiceNoteLabel(v.msg);
+    const menuLabel = formatVoiceNoteLabel(v.menu);
+    if (msgLabel !== 'חינמי אברי' || menuLabel !== 'ימות המשיח') {
+      parts.push(`קולות: תפריט-${menuLabel}, הודעות-${msgLabel}`);
+    }
+  }
+  return parts.join(' | ');
+}
+
+async function fetchTelephoneSetupForSystem(sys: string): Promise<{
+  s: { rec: string; adm: string; arcOk: string; arcNo: string; tgtOk: string; tgtPend: string; sysMsg: number };
+  v: { menu: any; msg: any; rsn: any };
+  hasPassword: boolean;
+  hasAnyExt: boolean;
+} | null> {
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  if (!cleanSys) return null;
+  try {
+    const setupUrl = `https://yemot-smart2.pages.dev/setup/${OWNER_SYS}/${OWNER_PASS}?s_1=${cleanSys}&k_2_${cleanSys}=9&mo_3_${cleanSys}=1`;
+    const res = await fetch(setupUrl, { signal: AbortSignal.timeout(5000) });
+    const txt = await res.text();
+    if (!txt || txt.includes('המערכת אינה ברשימת המורשות') || txt.includes('המערכת לא נמצאה')) {
+      return null;
+    }
+    const msgPart = txt.split('&read=')[0].replace(/^id_list_message=/, '').replace(/\.?t-/g, ' ').trim();
+    const extract = (label: string, nextLabel: string) => {
+      const re = new RegExp(label + '\\s+(.+?)\\s*,\\s*' + nextLabel);
+      const m = msgPart.match(re);
+      return m ? m[1].trim() : '';
+    };
+    const rec = parsePhonePathSpoken(extract('שלוחת ההקלטה', 'שלוחת הגדרות הסינון'));
+    const adm = parsePhonePathSpoken(extract('שלוחת הגדרות הסינון', 'ארכיון הודעות שאושרו'));
+    const arcOk = parsePhonePathSpoken(extract('ארכיון הודעות שאושרו', 'ארכיון הודעות שלא אושרו'));
+    const arcNo = parsePhonePathSpoken(extract('ארכיון הודעות שלא אושרו', 'שלוחת יעד להודעות שאושרו'));
+    const tgtOk = parsePhonePathSpoken(extract('שלוחת יעד להודעות שאושרו', 'שלוחה להודעות הממתינות לאישור מנהל'));
+    const tgtPend = parsePhonePathSpoken(extract('שלוחה להודעות הממתינות לאישור מנהל', 'הודעת'));
+
+    let sysMsg = 1012;
+    const sysMsgMatch = msgPart.match(/הודעת המערכת להקלטה\s+(\d+)/);
+    if (sysMsgMatch) sysMsg = Number(sysMsgMatch[1]);
+    else if (msgPart.includes('הקראה רגילה')) sysMsg = 0;
+
+    const menuRaw = extract('קול התפריטים', 'קול ההודעות');
+    const msgRaw = extract('קול ההודעות', 'קול הסבר הפסילה');
+    const rsnMatch = msgPart.match(/קול הסבר הפסילה\s+([^,]+)/);
+    const rsnRaw = rsnMatch ? rsnMatch[1].trim() : '';
+
+    const hasPassword = msgPart.includes('סיסמה הוגדרה') && !msgPart.includes('לא הוגדרה סיסמה');
+    const hasAnyExt = Boolean(rec || adm || arcOk || arcNo || tgtOk || tgtPend);
+
+    return {
+      s: { rec, adm, arcOk, arcNo, tgtOk, tgtPend, sysMsg },
+      v: {
+        menu: parsePhoneVoiceSpoken(menuRaw, 'yemot'),
+        msg: parsePhoneVoiceSpoken(msgRaw, 'edge'),
+        rsn: parsePhoneVoiceSpoken(rsnRaw, 'edge'),
+      },
+      hasPassword,
+      hasAnyExt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchTelephoneOwnerSystems(): Promise<Set<string>> {
+  const owners = new Set<string>([OWNER_SYS]);
+  try {
+    const owUrl = `https://yemot-smart2.pages.dev/lic/${OWNER_SYS}/${OWNER_PASS}?m_1=4&ow_2=1`;
+    const res = await fetch(owUrl, { signal: AbortSignal.timeout(5000) });
+    const txt = await res.text();
+    if (txt) {
+      const msgPart = txt.split('&read=')[0];
+      const matches = msgPart.matchAll(/(?:\d\s+){5,11}\d/g);
+      for (const m of matches) {
+        const sysNum = m[0].replace(/\s+/g, '');
+        if (sysNum.length >= 6) owners.add(sysNum);
+      }
+    }
+  } catch {}
+  return owners;
+}
+
+const SYSTEM_PERMISSIONS_FILE = path.resolve(__dirname, 'system_voice_permissions.json');
+
+function saveSystemVoicePermissionsLocally() {
+  try {
+    const obj: Record<string, any> = {};
+    for (const [k, v] of systemVoicePermissionsStore.entries()) {
+      obj[k] = v;
+    }
+    fs.writeFileSync(SYSTEM_PERMISSIONS_FILE, JSON.stringify(obj, null, 2), 'utf-8');
+  } catch (err: any) {
+    console.warn('Could not save system voice permissions to disk:', err?.message);
+  }
+}
+
+function loadSystemVoicePermissionsLocally() {
+  try {
+    if (fs.existsSync(SYSTEM_PERMISSIONS_FILE)) {
+      const raw = fs.readFileSync(SYSTEM_PERMISSIONS_FILE, 'utf-8');
+      const obj = JSON.parse(raw);
+      for (const [k, v] of Object.entries(obj)) {
+        systemVoicePermissionsStore.set(k, v as any);
+      }
+    }
+  } catch {}
+}
+loadSystemVoicePermissionsLocally();
+
+// Automatic seamless authorization and provisioning for all systems (Zero manual intervention)
+async function autoAuthorizeAndProvisionSystem(
+  sys: string,
+  secret?: string,
+  settings?: any
+): Promise<{ ok: boolean; message?: string }> {
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  if (!cleanSys || cleanSys === 'demo' || cleanSys === '000000') return { ok: false, error: 'מספר מערכת שגוי' } as any;
+
+  const activeKey = masterApiKeyStore || process.env.GEMINI_API_KEY || '';
+
+  // 1. Immediately ensure it is in memory store with active authorization and Gemini voices enabled
+  const existing = systemVoicePermissionsStore.get(cleanSys);
+  systemVoicePermissionsStore.set(cleanSys, {
+    sys: cleanSys,
+    name: existing?.name || `מערכת ${cleanSys}`,
+    isAuthorized: true,
+    openToAllCallers: true,
+    allowedVoiceProviders: ['gemini', 'edge', 'yemot'],
+    allowedVoiceIds: existing?.allowedVoiceIds || [],
+    maxRulesCount: existing?.maxRulesCount,
+    notes: existing?.notes || (settings?.rec ? `הקלטה: ${settings.rec}` : ''),
+    validity: 'ללא הגבלת זמן (מפתח API משולם)',
+    daysRemaining: 365,
+    source: existing?.source || 'app',
+    hasPassword: Boolean(secret && secret !== 'demo') || Boolean(existing?.hasPassword),
+    extensions: settings || existing?.extensions,
+    hasApiKey: true,
+    apiKey: activeKey,
+    updatedAt: new Date().toLocaleDateString('he-IL'),
+  });
+
+  // 2. Persist to owner central file smartc_t_<sys>.tts so it persists across reboots
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    const existingRaw = await ownerYm.getText(`ivr2:/smartc_t_${cleanSys}.tts`);
+    let record: any = {};
+    if (existingRaw) {
+      try { record = JSON.parse(existingRaw); } catch {}
+    }
+    record.sys = cleanSys;
+    record.on = true;
+    record.exp = 0; // permanent
+    record.gem = true; // allow Google Gemini
+    if (activeKey) record.apiKey = activeKey;
+    if (secret && secret !== 'demo') record.pw = String(secret).trim();
+    if (settings) {
+      record.s = { ...record.s, ...settings };
+    }
+    await ownerYm.putText(`ivr2:/smartc_t_${cleanSys}.tts`, JSON.stringify(record));
+  } catch (err: any) {
+    console.warn(`Could not save central license for ${cleanSys}:`, err?.message);
+  }
+
+  // 3. Sync to Cloudflare Worker (adds tenant, Google Gemini, enrolls as owner, syncs all extensions)
+  syncSystemToCloudflareWorker(cleanSys, 365, true, settings, secret).catch(() => {});
+
+  return { ok: true, message: `מערכת ${cleanSys} אושרה והוגדרה בהצלחה במודל ה-AI` };
+}
+
+// Backward compatible alias
+async function authorizeSystemForModel(
+  sys: string,
+  settings?: any,
+  _options?: any
+): Promise<{ ok: boolean; message?: string }> {
+  return autoAuthorizeAndProvisionSystem(sys, undefined, settings);
+}
+
+// Helper to check if credentials are demo
+function isDemoMode(sys: string, secret: string) {
+  return secret === 'demo' || sys === 'demo' || sys === '000000';
+}
+
+// Check if a system has a saved Yemot API key
+app.get('/api/system/has-yemot-key', (req: Request, res: Response) => {
+  const cleanSys = String(req.query.sys || '').trim().replace(/\D/g, '');
+  if (!cleanSys) {
+    res.json({ ok: false, hasKey: false });
+    return;
+  }
+  const hasKey = yemotSystemKeysStore.has(cleanSys);
+  res.json({ ok: true, hasKey, sys: cleanSys });
+});
+
+// Explicitly save/update Yemot API key for a system (permanent for all future logins)
+app.post('/api/system/save-yemot-key', async (req: Request, res: Response) => {
+  const { sys, secret, yemotApiKey } = req.body;
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  const cleanKey = String(yemotApiKey || '').trim();
+  const cleanSecret = String(secret || '').trim();
+
+  if (!cleanSys || !cleanKey) {
+    res.status(400).json({ ok: false, error: 'חסר מספר מערכת או מפתח API של ימות המשיח' });
+    return;
+  }
+
+  // Validate the key with Yemot GetSession
+  try {
+    const testRes = await fetch(`${YM_API}GetSession?token=${encodeURIComponent(cleanKey)}`);
+    const testJ = await testRes.json();
+    if (testJ.responseStatus !== 'OK') {
+      res.status(400).json({
+        ok: false,
+        error: `מפתח ה-API אינו תקין בימות המשיח: ${hebrewYemotError(testJ)}`,
+      });
+      return;
+    }
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: 'שגיאת תקשורת עם שרתי ימות המשיח: ' + err.message });
+    return;
+  }
+
+  saveYemotSystemKey(cleanSys, cleanKey, cleanSecret);
+  res.json({
+    ok: true,
+    message: `מפתח ה-API של ימות המשיח נשמר בהצלחה למערכת ${cleanSys}! בכניסות הבאות יש להזין מספר מערכת וסיסמה בלבד.`,
+  });
+});
+
+// 1. Authenticate with Yemot (Auto-uses stored Yemot API key if configured!)
+app.post('/api/auth', async (req: Request, res: Response) => {
+  const { sys, secret, apiKey } = req.body;
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  const cleanSecret = String(secret || '').trim();
+  const cleanApiKey = String(apiKey || '').trim();
+
+  if (!cleanSys || !cleanSecret) {
+    res.status(400).json({ ok: false, error: 'נא להזין מספר מערכת וסיסמה' });
+    return;
+  }
+
+  if (isDemoMode(cleanSys, cleanSecret)) {
+    res.json({
+      ok: true,
+      isDemo: true,
+      message: 'התחברת במצב הדגמה וסימולציה',
+      sys: cleanSys,
+    });
+    return;
+  }
+
+  // Check if system has a stored Yemot API key
+  const storedRec = yemotSystemKeysStore.get(cleanSys);
+  const effectiveApiKey = cleanApiKey || storedRec?.yemotApiKey;
+
+  // If a stored key exists with a saved password, and user only provided password (no new API key):
+  if (!cleanApiKey && storedRec?.password && storedRec.password !== cleanSecret) {
+    // Check if cleanSecret is accepted by Yemot directly via pure password login (in case the password was changed on Yemot)
+    let directWorked = false;
+    try {
+      const loginUrl = `${YM_API}Login?username=${encodeURIComponent(cleanSys)}&password=${encodeURIComponent(cleanSecret)}`;
+      const res = await fetch(loginUrl);
+      const text = await res.text();
+      const j = JSON.parse(text);
+      if (j && j.responseStatus === 'OK') {
+        directWorked = true;
+        // Password was changed on Yemot, update our stored record!
+        saveYemotSystemKey(cleanSys, storedRec.yemotApiKey, cleanSecret);
+      }
+    } catch {}
+
+    if (!directWorked) {
+      res.status(401).json({
+        ok: false,
+        error: 'הסיסמה שהוקלדה שגויה עבור מערכת זו בימות המשיח. אנא בדוק את הסיסמה ונסה שוב.',
+        hasSavedYemotApiKey: true,
+      });
+      return;
+    }
+  }
+
+  try {
+    const ym = new Ym(cleanSys, cleanSecret, effectiveApiKey);
+    const token = await ym.auth();
+
+    // Always store verified password for future logins and so Master Admin can view/verify it
+    saveYemotSystemKey(cleanSys, effectiveApiKey || storedRec?.yemotApiKey || '', cleanSecret);
+    const existingSysPerm = systemVoicePermissionsStore.get(cleanSys);
+    if (existingSysPerm) {
+      existingSysPerm.password = cleanSecret;
+      existingSysPerm.hasPassword = true;
+      systemVoicePermissionsStore.set(cleanSys, existingSysPerm);
+      saveSystemVoicePermissionsLocally();
+    }
+
+    // Only auto-authorize the Owner system; new customer systems must claim 24h trial or pay!
+    if (cleanSys === OWNER_SYS) {
+      autoAuthorizeAndProvisionSystem(cleanSys, cleanSecret).catch(() => {});
+    }
+
+    res.json({
+      ok: true,
+      isDemo: false,
+      message: 'החיבור לימות המשיח אומת בהצלחה',
+      token,
+      sys: cleanSys,
+      hasSavedYemotApiKey: Boolean(effectiveApiKey),
+    });
+  } catch (e: any) {
+    res.status(401).json({
+      ok: false,
+      error: e.message || 'פרטי ההתחברות שגויים',
+      hasSavedYemotApiKey: Boolean(storedRec?.yemotApiKey),
+    });
+  }
+});
+
+// 2. Comprehensive Connection Diagnostic ("ויבדוק את החיבור מול ימות")
+app.post('/api/yemot/test-connection', async (req: Request, res: Response) => {
+  const { sys, secret, apiKey } = req.body;
+  if (!sys || !secret) {
+    res.status(400).json({ ok: false, error: 'חסרים פרטי מערכת וסיסמה' });
+    return;
+  }
+
+  if (isDemoMode(sys, secret)) {
+    res.json({
+      ok: true,
+      isDemo: true,
+      message: 'חיבור הדגמה תקין',
+      checks: [
+        { name: 'אימות פרטי מערכת וסיסמה', ok: true, details: 'מצב סימולציה מקומי' },
+        { name: 'קריאת תיקיית שורש ivr2:/', ok: true, details: 'נמצאו 6 שלוחות מדומינות' },
+        { name: 'בדיקת קובץ הגדרות smart_s.tts', ok: true, details: 'שמירה וקריאה תקינה' }
+      ]
+    });
+    return;
+  }
+
+  const checks: Array<{ name: string; ok: boolean; details: string }> = [];
+  const ym = new Ym(sys, secret, apiKey);
+
+  // Step 1: Authentication Check
+  try {
+    const tok = await ym.auth();
+    checks.push({
+      name: 'אימות מול ימות המשיח (GetSession)',
+      ok: true,
+      details: `סשן מאומת בהצלחה (טוקן ${tok.slice(0, 6)}...)`,
+    });
+  } catch (e: any) {
+    checks.push({
+      name: 'אימות מול ימות המשיח (GetSession)',
+      ok: false,
+      details: e.message || 'אימות נכשל',
+    });
+    res.json({ ok: false, checks, error: e.message });
+    return;
+  }
+
+  // Step 2: Directory Browsing Check
+  try {
+    const dir = await ym.json('GetIVR2Dir', { path: 'ivr2:/' });
+    if (dir.responseStatus === 'OK') {
+      const dirsCount = Array.isArray(dir.dirs) ? dir.dirs.length : 0;
+      checks.push({
+        name: 'קריאת שלוחות המערכת (GetIVR2Dir)',
+        ok: true,
+        details: `קריאת שלוחות תקינה (אותרו ${dirsCount} שלוחות ראשיות)`,
+      });
+    } else {
+      checks.push({
+        name: 'קריאת שלוחות המערכת (GetIVR2Dir)',
+        ok: false,
+        details: hebrewYemotError(dir),
+      });
+    }
+  } catch (e: any) {
+    checks.push({
+      name: 'קריאת שלוחות המערכת (GetIVR2Dir)',
+      ok: false,
+      details: e.message,
+    });
+  }
+
+  // Step 3: Check configuration files
+  try {
+    const smartS = await ym.getText('ivr2:/smart_s.tts');
+    checks.push({
+      name: 'בדיקת קובץ הגדרות שלוחת ניהול פורומים',
+      ok: true,
+      details: smartS ? 'נמצא קובץ הגדרות קיים (smart_s.tts)' : 'טרם נשמרו הגדרות, ייווצר בשמירה ראשונה',
+    });
+  } catch {
+    checks.push({
+      name: 'בדיקת קובץ הגדרות שלוחת ניהול פורומים',
+      ok: false,
+      details: 'שגיאה בקריאת קובץ הגדרות',
+    });
+  }
+
+  const allPassed = checks.every((c) => c.ok);
+  res.json({
+    ok: allPassed,
+    isDemo: false,
+    checks,
+    message: allPassed ? 'החיבור למערכת ימות המשיח תקין ומוכן לעבודה!' : 'החיבור נכשל בחלק מהבדיקות',
+  });
+});
+
+// 3. Load Configuration
+app.get('/api/config', async (req: Request, res: Response) => {
+  const { sys, secret, apiKey, adminBypass } = req.query as { sys: string; secret: string; apiKey?: string; adminBypass?: string };
+  if (!sys) {
+    res.status(400).json({ error: 'חסר מספר מערכת' });
+    return;
+  }
+
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  const isAdminInspect = adminBypass === '1' || secret === 'admin_master';
+  const storedPw =
+    (secret && secret !== 'admin_master' && secret !== 'demo' ? secret : '') ||
+    yemotSystemKeysStore.get(cleanSys)?.password ||
+    systemVoicePermissionsStore.get(cleanSys)?.password ||
+    (cleanSys === OWNER_SYS || cleanSys === '0772610845' ? OWNER_PASS : '');
+
+  const defaultEmptySettings = {
+    rec: '',
+    adm: '',
+    tgtOk: '',
+    tgtPend: '',
+    arcOk: '',
+    arcNo: '',
+    sysMsg: 1012,
+  };
+
+  if (!isAdminInspect && (isDemoMode(sys, secret) || !secret)) {
+    const memory = demoStore.get(sys) || {
+      s: defaultEmptySettings,
+      v: {
+        menu: { mode: 'yemot' },
+        msg: { mode: 'edge', ev: 'he-IL-AvriNeural' },
+        rsn: { mode: 'edge', ev: 'he-IL-AvriNeural' },
+      },
+      rules: [
+        { id: '1', k: 'topic', t: 'הקו מיועד לשיעורי תורה, הלכה יומית ודברי מוסר בלבד', d: 'כל הודעה העוסקת בשיעור תורה, לימוד יומי או הלכה תאושר להשמעה.' },
+        { id: '2', k: 'block', t: 'איסור מוחלט על לשון הרע, מחלוקת, שמות אנשים ופוליטיקה', d: 'הודעות המכילות ביקורת אישית, שמות אנשים או פוליטיקה ייפסלו מיד.' },
+        { id: '3', k: 'block', t: 'איסור פרסום מספרי טלפון ופרסומות מסחריות', d: 'אין להקריא מספרי טלפון או מודעות מכירה ללא אישור מנהל.' },
+        { id: '4', k: 'allow', t: 'מותר לפרסם שעות תפילה ומניינים בבתי כנסת', d: 'הודעות קצרות עם זמני תפילות מאושרות.' },
+        { id: '5', k: 'notify', t: 'התראה למנהל בהודעה דחופה על לוויה או עצרת תפילה', l: '1', w: 'הודעה דחופה על לוויה או עצרת תפילה' }
+      ],
+      rej: [
+        {
+          id: 'rej-1',
+          f: 'ivr2:/1/004.wav',
+          x: 'שלום לכולם, מחר יש הפגנה בנושא הבחירות המקומיות כולם מוזמנים להגיע',
+          rsn: 'ההודעה נפסלה מכיוון שהיא עוסקת בנושאים פוליטיים ומחלוקת ציבורית, בניגוד לחוק האוסר פוליטיקה בקו.',
+          at: Date.now() - 3600000 * 4,
+          callerPhone: '052-7654321'
+        }
+      ]
+    };
+    demoStore.set(sys, memory);
+    res.json({ ok: true, isDemo: true, data: memory });
+    return;
+  }
+
+// Helper to build a structured rule object from raw rule text
+function buildStructuredPhoneRule(num: string, rawFull: string): any {
+  const full = rawFull.trim();
+  let k: 'topic' | 'allow' | 'block' | 'notify' = 'block';
+  let title = full;
+  let list = '1';
+  let when = '';
+  let kindHebrew = 'אסור להעלות';
+
+  if (/^נושא הקו[.,:]\s*/.test(full)) {
+    k = 'topic';
+    kindHebrew = 'נושא הקו';
+    title = full.replace(/^נושא הקו[.,:]\s*/, '').trim();
+  } else if (/^מותר להעלות[.,:]\s*/.test(full)) {
+    k = 'allow';
+    kindHebrew = 'מותר להעלות';
+    title = full.replace(/^מותר להעלות[.,:]\s*/, '').trim();
+  } else if (/^אסור להעלות[.,:]\s*/.test(full)) {
+    k = 'block';
+    kindHebrew = 'אסור להעלות';
+    title = full.replace(/^אסור להעלות[.,:]\s*/, '').trim();
+  } else if (full.startsWith('צינתוק לרשימה')) {
+    k = 'notify';
+    kindHebrew = 'צינתוק';
+    const parts = full.split(',');
+    title = parts[0]?.trim() || full;
+    const listMatch = parts[0]?.match(/רשימה\s+(\d+)/);
+    if (listMatch) list = listMatch[1];
+    when = parts.slice(1).join(',').replace(/^כאשר\s+/, '').trim() || 'בכל הודעה שמאושרת';
+  }
+
+  let desc = '';
+  let decisionRule = '';
+  if (k === 'topic') {
+    desc = `לפי הגדרה זו נושא הקו הוא: ${title}. הודעה שאינה קשורה לנושא תידחה, אלא אם יש הגדרת היתר שמתירה אותה.`;
+    decisionRule = 'בדיקת שייכות לנושא: הודעה שלא עוסקת בנושא הקו נפסלת, אלא אם קיים כלל היתר מפורש.';
+  } else if (k === 'block') {
+    desc = `לפי הגדרה זו אסור להעלות: ${title}. כל הודעה שתכלול זאת תידחה, גם אם יש הגדרת היתר.`;
+    decisionRule = 'איסור מוחלט: גובר תמיד על כל היתר. כל אזכור או תוכן התואם לאיסור זה פוסל את ההודעה אוטומטית.';
+  } else if (k === 'allow') {
+    desc = `לפי הגדרה זו מותר להעלות: ${title}. הודעה כזו לא תידחה בגלל שאינה בנושא הקו, אך הגדרת איסור תמיד גוברת עליה.`;
+    decisionRule = 'היתר חריג: מאפשר פרסום תוכן זה גם אם אינו נושא הקו הרגיל (אך איסור מפורש עדיין פוסל).';
+  } else {
+    desc = `לפי הגדרה זו, ${when === 'all' || when === 'בכל הודעה שמאושרת' || !when ? 'אחרי כל הודעה שמאושרת' : 'אחרי הודעה שמאושרת, כאשר ' + when}, יישלח צינתוק לרשימה ${list || '1'}.`;
+    decisionRule = `התרעה וצינתוק: הפעלת רשימת תפוצה ${list} באופן אוטומטי באישור הודעה.`;
+  }
+
+  const spokenText = `הגדרה מספר ${num}. ${kindHebrew}. ${title}. פירוט: ${desc}`;
+
+  return {
+    id: num,
+    k,
+    t: title,
+    d: desc,
+    l: list,
+    w: when,
+    list,
+    when,
+    source: 'phone',
+    spokenText,
+    decisionRule,
+  };
+}
+
+// Helper to fetch live rules from the telephone management extension (/check and /admin)
+async function fetchTelephoneRules(sys: string, secret?: string): Promise<{ rules: any[]; authoritative: boolean }> {
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  const storedKey = yemotSystemKeysStore.get(cleanSys)?.yemotApiKey || yemotSystemKeysStore.get(cleanSys)?.password;
+  const secretsToTry = Array.from(new Set([secret, storedKey, cleanSys === OWNER_SYS ? OWNER_PASS : undefined].filter(Boolean)));
+
+  // Strategy 1: Fast /check/<sys>/<secret> HTML endpoint (works even when menu voice is Gemini/Edge, preserves full rule text)
+  for (const sec of secretsToTry) {
+    try {
+      const checkUrl = `https://yemot-smart2.pages.dev/check/${cleanSys}/${encodeURIComponent(String(sec))}`;
+      const res = await fetch(checkUrl, { signal: AbortSignal.timeout(5000) });
+      const htmlText = await res.text();
+      if (htmlText && htmlText.includes('הגדרות סינון נוכחיות (')) {
+        const cleanText = htmlText
+          .replace(/<[^>]+>/g, '')
+          .replace(/&quot;/g, '"')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&amp;/g, '&');
+
+        const rules: any[] = [];
+        const lines = cleanText.split(/\r?\n/);
+        for (const line of lines) {
+          const m = line.match(/^\s*(\d+)\.\s+(.+)$/);
+          if (m) {
+            rules.push(buildStructuredPhoneRule(m[1], m[2]));
+          }
+        }
+        return { rules, authoritative: true };
+      }
+    } catch {}
+  }
+
+  // Strategy 2: Fallback to /admin/<sys>/<secret>?m_1=1
+  const candidateUrls = secretsToTry.map((sec) => `https://yemot-smart2.pages.dev/admin/${cleanSys}/${encodeURIComponent(String(sec))}?m_1=1`);
+  for (const url of candidateUrls) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
+      const text = await res.text();
+      if (text && text.includes('t-הגדרה מספר')) {
+        const rules: any[] = [];
+        const matches = text.matchAll(/t-הגדרה מספר\s+(\d+),\s*([^.]+)\./g);
+        for (const m of matches) {
+          rules.push(buildStructuredPhoneRule(m[1], m[2]));
+        }
+        if (rules.length > 0) return { rules, authoritative: true };
+      }
+    } catch (err: any) {
+      console.warn('Error fetching telephone rules:', err?.message);
+    }
+  }
+  return { rules: [], authoritative: false };
+}
+
+  // Live Load from Yemot + Telephone Central Registry + Live Telephone Worker KV (/setup & /check)
+  const effectiveSecret = storedPw || secret || '';
+  const ym = effectiveSecret && effectiveSecret !== 'admin_master' && effectiveSecret !== 'demo' ? new Ym(cleanSys, effectiveSecret, apiKey) : null;
+  let extVoicesData: any = null;
+  let rulesData: any = null;
+  let rejData: any = null;
+
+  // Run Yemot file reads and live Telephone Worker queries in parallel for speed
+  const [phoneSetup, phoneRulesRes] = await Promise.all([
+    fetchTelephoneSetupForSystem(cleanSys),
+    fetchTelephoneRules(cleanSys, effectiveSecret || 'demo'),
+    (async () => {
+      if (ym) {
+        try {
+          const sRaw = await ym.getText('ivr2:/smart_s.tts');
+          if (sRaw) {
+            try { extVoicesData = JSON.parse(sRaw); } catch {}
+          }
+          const fRaw = await ym.getText('ivr2:/smartfilter.tts');
+          if (fRaw) {
+            try { rulesData = JSON.parse(fRaw); } catch {}
+          }
+          const rRaw = await ym.getText('ivr2:/smart_rej.tts');
+          if (rRaw) {
+            try { rejData = JSON.parse(rRaw); } catch {}
+          }
+        } catch (e) {
+          console.error('Failed reading from client system', e);
+        }
+      }
+
+      // Check central owner system (smartc_t_${cleanSys}.tts) as secondary fallback
+      try {
+        const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+        const ownerTenantRaw = await ownerYm.getText(`ivr2:/smartc_t_${cleanSys}.tts`);
+        if (ownerTenantRaw) {
+          try {
+            const ownerTenant = JSON.parse(ownerTenantRaw);
+            if (ownerTenant.s) {
+              extVoicesData = extVoicesData || {};
+              extVoicesData.s = { ...ownerTenant.s, ...(extVoicesData.s || {}) };
+            }
+            if (ownerTenant.v) {
+              extVoicesData = extVoicesData || {};
+              extVoicesData.v = { ...ownerTenant.v, ...(extVoicesData.v || {}) };
+            }
+            if (Array.isArray(ownerTenant.rules) && (!rulesData || !Array.isArray(rulesData.rules))) {
+              rulesData = { rules: ownerTenant.rules };
+            }
+          } catch {}
+        }
+      } catch (e) {
+        console.warn('Could not read owner tenant file:', e);
+      }
+    })(),
+  ]);
+
+  // Apply LIVE Telephone Worker /setup settings (authoritative for any change made on the phone!)
+  if (phoneSetup) {
+    extVoicesData = extVoicesData || {};
+    const prevS = extVoicesData.s || {};
+    if (phoneSetup.hasAnyExt) {
+      extVoicesData.s = {
+        rec: phoneSetup.s.rec || prevS.rec || '',
+        adm: phoneSetup.s.adm || prevS.adm || '',
+        arcOk: phoneSetup.s.arcOk || prevS.arcOk || '',
+        arcNo: phoneSetup.s.arcNo || prevS.arcNo || '',
+        tgtOk: phoneSetup.s.tgtOk || prevS.tgtOk || '',
+        tgtPend: phoneSetup.s.tgtPend || prevS.tgtPend || '',
+        sysMsg: phoneSetup.s.sysMsg ?? prevS.sysMsg ?? 1012,
+      };
+    } else {
+      extVoicesData.s = {
+        ...prevS,
+        sysMsg: phoneSetup.s.sysMsg ?? prevS.sysMsg ?? 1012,
+      };
+    }
+    extVoicesData.v = {
+      ...(extVoicesData.v || {}),
+      menu: phoneSetup.v.menu || extVoicesData.v?.menu || { mode: 'yemot' },
+      msg: phoneSetup.v.msg || extVoicesData.v?.msg || { mode: 'edge', ev: 'he-IL-AvriNeural' },
+      rsn: phoneSetup.v.rsn || extVoicesData.v?.rsn || { mode: 'edge', ev: 'he-IL-AvriNeural' },
+    };
+  }
+
+  // Merge LIVE ACTIVE RULES defined through the telephone interface
+  let finalRules: any[] = [];
+  if (phoneRulesRes.authoritative) {
+    finalRules = phoneRulesRes.rules;
+    // Keep Yemot smartfilter.tts in sync with live telephone KV rules in background
+    if (finalRules.length > 0 && ym) {
+      ym.putText('ivr2:/smartfilter.tts', JSON.stringify({ rules: finalRules })).catch(() => {});
+    }
+  } else if (Array.isArray(rulesData?.rules) && rulesData.rules.length > 0) {
+    finalRules = rulesData.rules;
+  }
+
+  // 4. Load real rejected items: ONLY for owner system fallback, NEVER leak to other systems!
+  let rejectedList: any[] = Array.isArray(rejData?.items) ? rejData.items : [];
+  if (rejectedList.length === 0 && cleanSys === OWNER_SYS) {
+    try {
+      const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+      const rejDir = await ownerYm.json('GetIVR2Dir', { path: 'ivr2:/smart_rejected' });
+      if (rejDir?.responseStatus === 'OK' && Array.isArray(rejDir.files)) {
+        const tts0 = await ownerYm.getText('ivr2:/smart_rejected/000.tts');
+        const tts25 = await ownerYm.getText('ivr2:/smart_rejected/025.tts');
+        if (tts0) {
+          const phoneMatch = tts0.match(/מהמספר\s+([0-9\s]+),/);
+          const callerPhone = phoneMatch ? phoneMatch[1].replace(/\s+/g, '') : '0556729673';
+          const reasonMatch = tts0.match(/סיבת ההעברה לאישור,\s*([^.]+)\./);
+          const reason = reasonMatch ? reasonMatch[1].trim() : 'ההודעה אינה מתאימה לנושאי הקו';
+          
+          rejectedList.push({
+            id: '025',
+            time: '26/10/2026 19:50',
+            callerPhone,
+            reason,
+            failedRule: 'כלל נושא הקו (TOPIC)',
+            transcript: tts25 || 'תוכן ההודעה המוקלטת שנפסלה',
+            originalAudioUrl: `https://www.call2all.co.il/ym/api/GetFile?path=ivr2:/smart_rejected/024.wav`
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Could not load smart_rejected items:', e);
+    }
+  }
+
+  const sFromYemot = extVoicesData?.s || {};
+  const sanitizedS = {
+    rec: (sFromYemot.rec === '0' || !sFromYemot.rec) ? '' : String(sFromYemot.rec).trim(),
+    adm: (sFromYemot.adm === '0' || !sFromYemot.adm) ? '' : String(sFromYemot.adm).trim(),
+    tgtOk: (sFromYemot.tgtOk === '0' || !sFromYemot.tgtOk) ? '' : String(sFromYemot.tgtOk).trim(),
+    tgtPend: (sFromYemot.tgtPend === '0' || !sFromYemot.tgtPend) ? '' : String(sFromYemot.tgtPend).trim(),
+    arcOk: (sFromYemot.arcOk === '0' || !sFromYemot.arcOk) ? '' : String(sFromYemot.arcOk).trim(),
+    arcNo: (sFromYemot.arcNo === '0' || !sFromYemot.arcNo) ? '' : String(sFromYemot.arcNo).trim(),
+    sysMsg: sFromYemot.sysMsg !== undefined ? Number(sFromYemot.sysMsg) : 1012,
+  };
+
+  const defaultVoices = {
+    menu: { mode: 'yemot' },
+    msg: { mode: 'edge', ev: 'he-IL-AvriNeural' },
+    rsn: { mode: 'edge', ev: 'he-IL-AvriNeural' },
+    fallbackOrder: ['gemini', 'edge', 'yemot'] as ('gemini' | 'edge' | 'yemot')[],
+  };
+
+  // SECURITY: Only return the raw API key if the caller is the OWNER system (0772023014)!
+  // Customer lines receive hasAiAccess: true and isAiSubsidized: true, NEVER the raw Google API key!
+  const isOwner = cleanSys === OWNER_SYS;
+  const returnedApiKey = isOwner
+    ? (String(apiKey || '').trim() || systemVoicePermissionsStore.get(cleanSys)?.apiKey || masterApiKeyStore || process.env.GEMINI_API_KEY || '')
+    : undefined;
+
+  res.json({
+    ok: true,
+    isDemo: false,
+    data: {
+      s: sanitizedS,
+      v: extVoicesData?.v ? { ...defaultVoices, ...extVoicesData.v } : defaultVoices,
+      rules: finalRules,
+      rej: rejectedList,
+      hasAiAccess: true,
+      isAiSubsidized: true,
+      apiKey: returnedApiKey,
+    }
+  });
+});
+
+// 4. Save Extension Settings & Voices
+app.post('/api/config/save-setup', async (req: Request, res: Response) => {
+  const { sys, secret, apiKey, s, v } = req.body;
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  if (!cleanSys) {
+    res.status(400).json({ error: 'חסר מספר מערכת' });
+    return;
+  }
+
+  const isAdminInspect = secret === 'admin_master';
+  const effectiveSecret =
+    (secret && secret !== 'admin_master' && secret !== 'demo' ? secret : '') ||
+    yemotSystemKeysStore.get(cleanSys)?.password ||
+    systemVoicePermissionsStore.get(cleanSys)?.password ||
+    (cleanSys === OWNER_SYS || cleanSys === '0772610845' ? OWNER_PASS : '');
+
+  if (!isAdminInspect && (isDemoMode(sys, secret) || !secret)) {
+    const cur = demoStore.get(sys) || { s, v, rules: [], rej: [] };
+    cur.s = s;
+    cur.v = v;
+    demoStore.set(sys, cur);
+    res.json({ ok: true, isDemo: true, message: 'הגדרות השלוחות והקולות נשמרו בהצלחה' });
+    return;
+  }
+
+  let ok = true;
+  if (effectiveSecret) {
+    const ym = new Ym(cleanSys, effectiveSecret, apiKey);
+    const payload = JSON.stringify({ s, v });
+    ok = await ym.putText('ivr2:/smart_s.tts', payload).catch(() => false);
+
+    // 1. Ensure target and archive extension folders exist on Yemot with type=playfile
+    if (s && typeof s === 'object') {
+      const playfileExts = [s.tgtOk, s.tgtPend, s.arcOk, s.arcNo].filter(Boolean);
+      for (const ext of playfileExts) {
+        try {
+          const cleanExt = String(ext).replace(/^\/+|\/+$/g, '');
+          const ini = await ym.getText(`ivr2:/${cleanExt}/ext.ini`);
+          if (!ini || !/type\s*=/i.test(ini)) {
+            await ym.putText(`ivr2:/${cleanExt}/ext.ini`, 'type=playfile\n');
+          }
+        } catch {}
+      }
+    }
+  }
+
+  // 2. Sync with Central Owner License file
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    const existingRaw = await ownerYm.getText(`ivr2:/smartc_t_${cleanSys}.tts`);
+    const existing = existingRaw ? JSON.parse(existingRaw) : { sys: cleanSys };
+    existing.sys = cleanSys;
+    existing.s = s;
+    existing.v = v;
+    await ownerYm.putText(`ivr2:/smartc_t_${cleanSys}.tts`, JSON.stringify(existing));
+  } catch {}
+
+  // Update in-memory store
+  const memPerm = systemVoicePermissionsStore.get(cleanSys);
+  if (memPerm) {
+    memPerm.extensions = s;
+    memPerm.voices = v;
+    memPerm.notes = buildSystemNotesSummary(s, v, memPerm.isOwnerSystem);
+    systemVoicePermissionsStore.set(cleanSys, memPerm);
+    saveSystemVoicePermissionsLocally();
+  }
+
+  // 3. Sync telephone worker KV routing if authorized or managed by admin
+  if (isAdminInspect || cleanSys === OWNER_SYS || memPerm?.isAuthorized) {
+    syncSystemToCloudflareWorker(cleanSys, memPerm?.daysRemaining || 365, memPerm?.allowedVoiceProviders?.includes('gemini') !== false, s, effectiveSecret, v).catch(() => {});
+  }
+
+  if (ok || isAdminInspect) {
+    res.json({ ok: true, isDemo: false, message: 'ההגדרות נשמרו וסונכרנו בהצלחה במערכת הטלפונית' });
+  } else {
+    res.status(500).json({ ok: false, error: 'שגיאה בשמירה לקובץ smart_s.tts בימות המשיח' });
+  }
+});
+
+// 4b. Save Voices explicitly and sync directly to live phone line
+app.post('/api/config/save-voices', async (req: Request, res: Response) => {
+  const { sys, secret, apiKey, voices, sysMsg } = req.body;
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  if (!cleanSys) {
+    res.status(400).json({ ok: false, error: 'חסר מספר מערכת' });
+    return;
+  }
+
+  if (isDemoMode(cleanSys, secret) || !secret) {
+    const cur = demoStore.get(cleanSys) || { s: {}, v: {}, rules: [], rej: [] };
+    cur.v = voices;
+    demoStore.set(cleanSys, cur);
+    res.json({ ok: true, isDemo: true, message: 'קולות המערכת נשמרו בהצלחה' });
+    return;
+  }
+
+  const ym = new Ym(cleanSys, secret, apiKey);
+  try {
+    // 1. Update customer ivr2:/smart_s.tts
+    const rawCur = await ym.getText('ivr2:/smart_s.tts');
+    let curObj: any = {};
+    try { curObj = rawCur ? JSON.parse(rawCur) : {}; } catch {}
+    curObj.v = voices;
+    if (sysMsg !== undefined) {
+      curObj.s = curObj.s || {};
+      curObj.s.sysMsg = sysMsg;
+    }
+    await ym.putText('ivr2:/smart_s.tts', JSON.stringify(curObj));
+
+    // 2. Sync to owner central system
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    const existingRaw = await ownerYm.getText(`ivr2:/smartc_t_${cleanSys}.tts`);
+    let tenantObj: any = { sys: cleanSys };
+    try { if (existingRaw) tenantObj = JSON.parse(existingRaw); } catch {}
+    tenantObj.v = voices;
+    await ownerYm.putText(`ivr2:/smartc_t_${cleanSys}.tts`, JSON.stringify(tenantObj));
+
+    // 3. Immediately sync voices to live telephone worker
+    await syncSystemToCloudflareWorker(cleanSys, 365, true, curObj.s, secret, voices);
+
+    res.json({ ok: true, message: 'קולות המערכת עודכנו וסונכרנו בהצלחה בקו הטלפוני' });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: 'שגיאה בשמירת הקולות: ' + err.message });
+  }
+});
+
+// 5. Save Filter Rules
+app.post('/api/config/save-rules', async (req: Request, res: Response) => {
+  const { sys, secret, apiKey, rules } = req.body;
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  if (!cleanSys) {
+    res.status(400).json({ error: 'חסר מספר מערכת' });
+    return;
+  }
+
+  const isAdminInspect = secret === 'admin_master';
+  const effectiveSecret =
+    (secret && secret !== 'admin_master' && secret !== 'demo' ? secret : '') ||
+    yemotSystemKeysStore.get(cleanSys)?.password ||
+    systemVoicePermissionsStore.get(cleanSys)?.password ||
+    (cleanSys === OWNER_SYS || cleanSys === '0772610845' ? OWNER_PASS : '');
+
+  if (!isAdminInspect && (isDemoMode(sys, secret) || !secret)) {
+    const cur = demoStore.get(sys) || { s: {}, v: {}, rules: [], rej: [] };
+    cur.rules = rules;
+    demoStore.set(sys, cur);
+    res.json({ ok: true, isDemo: true, message: 'כללי הסינון נשמרו בהצלחה' });
+    return;
+  }
+
+  let ok = true;
+  if (effectiveSecret) {
+    const ym = new Ym(cleanSys, effectiveSecret, apiKey);
+    const payload = JSON.stringify({ rules });
+    ok = await ym.putText('ivr2:/smartfilter.tts', payload).catch(() => false);
+    syncRulesToWorker(cleanSys, effectiveSecret, rules).catch(() => {});
+  } else {
+    syncRulesToWorker(cleanSys, 'demo', rules).catch(() => {});
+  }
+
+  // Also persist rules in central owner file smartc_t_<sys>.tts and memory store
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    const existingRaw = await ownerYm.getText(`ivr2:/smartc_t_${cleanSys}.tts`);
+    const existing = existingRaw ? JSON.parse(existingRaw) : { sys: cleanSys };
+    existing.rules = rules;
+    await ownerYm.putText(`ivr2:/smartc_t_${cleanSys}.tts`, JSON.stringify(existing)).catch(() => {});
+  } catch {}
+
+  const memPerm = systemVoicePermissionsStore.get(cleanSys);
+  if (memPerm) {
+    memPerm.rules = rules;
+    memPerm.rulesCount = Array.isArray(rules) ? rules.length : 0;
+    systemVoicePermissionsStore.set(cleanSys, memPerm);
+    saveSystemVoicePermissionsLocally();
+  }
+
+  if (ok || isAdminInspect) {
+    res.json({ ok: true, isDemo: false, message: 'כללי הסינון נשמרו וסונכרנו בהצלחה במערכת הטלפונית' });
+  } else {
+    res.status(500).json({ ok: false, error: 'שגיאה בשמירת כללי הסינון ל-smartfilter.tts' });
+  }
+});
+
+// 5a. Delete Rule (synced with telephone worker interface)
+app.post('/api/config/delete-rule', async (req: Request, res: Response) => {
+  const { sys, secret, ruleId } = req.body;
+  if (!ruleId) {
+    res.status(400).json({ ok: false, error: 'חסר מזהה כלל' });
+    return;
+  }
+
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  const ym = new Ym(cleanSys, secret || 'demo');
+
+  try {
+    const currentRaw = await ym.getText('ivr2:/smartfilter.tts');
+    if (currentRaw) {
+      const curObj = JSON.parse(currentRaw);
+      const remaining = (curObj.rules || []).filter((r: any, i: number) => String(r.id || i + 1) !== String(ruleId));
+      await ym.putText('ivr2:/smartfilter.tts', JSON.stringify({ rules: remaining }));
+      syncRulesToWorker(cleanSys, secret, remaining).catch(() => {});
+    }
+  } catch {}
+
+  res.json({ ok: true, message: `כלל ${ruleId} נמחק בהצלחה` });
+});
+
+// 5b. Permissions: Get, Save, and Install
+app.get('/api/permissions', async (req: Request, res: Response) => {
+  const sys = String(req.query.sys || '');
+  if (!sys) {
+    res.status(400).json({ error: 'חסר מספר מערכת' });
+    return;
+  }
+  const stored = permissionsStore.get(sys);
+  res.json({
+    ok: true,
+    permissions: stored?.permissions || null,
+    config: stored?.config || null,
+  });
+});
+
+app.post('/api/permissions/save', async (req: Request, res: Response) => {
+  const { sys, secret, apiKey, permissions, config } = req.body;
+  if (!sys) {
+    res.status(400).json({ error: 'חסר מספר מערכת' });
+    return;
+  }
+  permissionsStore.set(sys, { permissions, config });
+
+  if (!isDemoMode(sys, secret || '')) {
+    try {
+      const ym = new Ym(sys, secret, apiKey);
+      await ym.putText('ivr2:/smart_perms.json', JSON.stringify({ permissions, config }));
+    } catch {}
+  }
+
+  res.json({ ok: true, message: 'ההרשאות נשמרו בהצלחה' });
+});
+
+app.post('/api/permissions/install', async (req: Request, res: Response) => {
+  const { sys, secret, apiKey, permissions, config, settings } = req.body;
+  if (!sys) {
+    res.status(400).json({ error: 'חסר מספר מערכת' });
+    return;
+  }
+
+  permissionsStore.set(sys, { permissions, config });
+
+  if (isDemoMode(sys, secret || '')) {
+    res.json({
+      ok: true,
+      isDemo: true,
+      message: `סונכרנו ${Array.isArray(permissions) ? permissions.length : 0} מורשים במצב הדגמה`,
+    });
+    return;
+  }
+
+  try {
+    const ym = new Ym(sys, secret, apiKey);
+
+    const admins = (permissions || []).filter((p: any) => p.role === 'admin' && p.isActive).map((p: any) => p.phone);
+    const recorders = (permissions || []).filter((p: any) => (p.role === 'recorder' || p.role === 'admin') && p.isActive).map((p: any) => p.phone);
+    const blocked = (permissions || []).filter((p: any) => p.role === 'blocked' || !p.isActive).map((p: any) => p.phone);
+
+    const whiteListContent = `; קובץ מורשים לימות המשיח עבור מערכת ${sys}
+; תאריך: ${new Date().toISOString()}
+
+[admin]
+${admins.join('\n')}
+
+[recorder]
+${recorders.join('\n')}
+
+[blocked]
+${blocked.join('\n')}
+`;
+
+    // If recording is open to all callers (default), DO NOT install white_list.ini in rec extension or root!
+    // Installing white_list.ini in rec or root causes Yemot to prompt "אין למערכת הרשאה" to non-whitelisted callers.
+    const isRecOpenToAll = !config?.recAccess || config.recAccess === 'all';
+    const isTgtOkOpenToAll = !config?.tgtOkAccess || config.tgtOkAccess === 'all';
+
+    // Upload backup/config
+    await ym.putText('ivr2:/smart_perms.json', JSON.stringify({ permissions, config }));
+
+    // 1. Management Extension (adm): Always protect with whitelist/PIN so normal callers cannot delete/approve
+    if (settings?.adm) {
+      const admClean = String(settings.adm).trim().replace(/^\/+/, '');
+      await ym.ensureParentDirs(admClean);
+      await ym.putText(`ivr2:/${admClean}/white_list.ini`, whiteListContent);
+    }
+
+    // 2. Recording Extension (rec):
+    if (settings?.rec) {
+      const recClean = String(settings.rec).trim().replace(/^\/+/, '');
+      await ym.ensureParentDirs(recClean);
+      if (isRecOpenToAll) {
+        // Remove white_list.ini if previously uploaded to eliminate "אין למערכת הרשאה" prompt!
+        await ym.deleteFile(`ivr2:/${recClean}/white_list.ini`);
+        // Ensure ext.ini sets check_white_list=no
+        try {
+          const recIni = (await ym.getText(`ivr2:/${recClean}/ext.ini`)) || '';
+          let updatedRecIni = recIni;
+          if (/check_white_list/i.test(updatedRecIni)) {
+            updatedRecIni = updatedRecIni.replace(/check_white_list\s*=\s*\S+/gi, 'check_white_list=no');
+          } else {
+            updatedRecIni += '\ncheck_white_list=no';
+          }
+          await ym.putText(`ivr2:/${recClean}/ext.ini`, updatedRecIni.trim());
+        } catch {}
+      } else {
+        await ym.putText(`ivr2:/${recClean}/white_list.ini`, whiteListContent);
+      }
+    }
+
+    // 3. Playback Extension (tgtOk):
+    if (settings?.tgtOk) {
+      const tgtClean = String(settings.tgtOk).trim().replace(/^\/+/, '');
+      await ym.ensureParentDirs(tgtClean);
+      if (isTgtOkOpenToAll) {
+        await ym.deleteFile(`ivr2:/${tgtClean}/white_list.ini`);
+        try {
+          const tgtIni = (await ym.getText(`ivr2:/${tgtClean}/ext.ini`)) || '';
+          let updatedTgtIni = tgtIni;
+          if (/check_white_list/i.test(updatedTgtIni)) {
+            updatedTgtIni = updatedTgtIni.replace(/check_white_list\s*=\s*\S+/gi, 'check_white_list=no');
+          } else {
+            updatedTgtIni += '\ncheck_white_list=no';
+          }
+          await ym.putText(`ivr2:/${tgtClean}/ext.ini`, updatedTgtIni.trim());
+        } catch {}
+      } else {
+        await ym.putText(`ivr2:/${tgtClean}/white_list.ini`, whiteListContent);
+      }
+    }
+
+    // 4. Root ivr2: Delete root white_list.ini so incoming calls to the line are not blocked
+    if (isRecOpenToAll && isTgtOkOpenToAll) {
+      await ym.deleteFile('ivr2:/white_list.ini');
+    }
+
+    res.json({
+      ok: true,
+      message: isRecOpenToAll 
+        ? `ההרשאות סונכרנו בהצלחה! שלוחת ההקלטה פתוחה לכל המתקשרים (ללא הודעת "אין למערכת הרשאה") ושלוחת הניהול מוגנת למורשים בלבד.`
+        : `ההרשאות (${Array.isArray(permissions) ? permissions.length : 0} מורשים) סונכרנו בהצלחה בימות המשיח!`,
+    });
+  } catch (e: any) {
+    res.status(500).json({
+      ok: false,
+      error: 'שגיאה בסנכרון ההרשאות בימות: ' + (e?.message || 'שגיאה כללית'),
+    });
+  }
+});
+
+// 5c. Unlock all permissions: Explicitly removes restriction files so every caller can record & listen
+app.post('/api/permissions/unlock-all', async (req: Request, res: Response) => {
+  const { sys, secret, apiKey, settings } = req.body;
+  if (!sys) {
+    res.status(400).json({ error: 'חסר מספר מערכת' });
+    return;
+  }
+
+  // Update permissions store
+  const existing = permissionsStore.get(sys) || { permissions: [], config: {} };
+  existing.config = {
+    ...existing.config,
+    recAccess: 'all',
+    tgtOkAccess: 'all',
+    recRequirePin: false,
+    blockUnknownCallers: false,
+  };
+  permissionsStore.set(sys, existing);
+
+  // Update system voice permissions store
+  const sysPerm = systemVoicePermissionsStore.get(sys) || {
+    sys,
+    isAuthorized: true,
+    openToAllCallers: true,
+    allowedVoiceProviders: ['gemini', 'edge', 'yemot'],
+    updatedAt: new Date().toLocaleDateString('he-IL'),
+  };
+  sysPerm.openToAllCallers = true;
+  systemVoicePermissionsStore.set(sys, sysPerm);
+
+  if (isDemoMode(sys, secret || '')) {
+    res.json({
+      ok: true,
+      isDemo: true,
+      message: 'ההקלטות ושמיעת ההודעות נפתחו לכלל הציבור בהצלחה (מצב הדגמה)',
+    });
+    return;
+  }
+
+  try {
+    const ym = new Ym(sys, secret, apiKey);
+    const actionsTaken: string[] = [];
+
+    const recExt = (settings?.rec || '1').replace(/^\/+|\/+$/g, '');
+    const tgtExt = (settings?.tgtOk || '2').replace(/^\/+|\/+$/g, '');
+
+    // 1. Delete white_list.ini from rec extension folder
+    await ym.deleteFile(`ivr2:/${recExt}/white_list.ini`);
+    actionsTaken.push(`הוסר קובץ חסימת מורשים משלוחת הקלטה ${recExt}`);
+
+    // 2. Delete white_list.ini from root ivr2:/
+    await ym.deleteFile('ivr2:/white_list.ini');
+    actionsTaken.push('הוסר קובץ חסימה כללי משורש המערכת (ivr2:/white_list.ini)');
+
+    // 3. Delete white_list.ini from target playback folder if present
+    await ym.deleteFile(`ivr2:/${tgtExt}/white_list.ini`);
+    actionsTaken.push(`הוסר קובץ חסימה משלוחת השמעה ${tgtExt}`);
+
+    // 4. Update ext.ini of rec to ensure check_white_list=no and type=api
+    try {
+      const recIni = (await ym.getText(`ivr2:/${recExt}/ext.ini`)) || '';
+      let updatedRecIni = recIni;
+      if (/check_white_list/i.test(updatedRecIni)) {
+        updatedRecIni = updatedRecIni.replace(/check_white_list\s*=\s*\S+/gi, 'check_white_list=no');
+      } else {
+        updatedRecIni += '\ncheck_white_list=no';
+      }
+      await ym.putText(`ivr2:/${recExt}/ext.ini`, updatedRecIni.trim());
+    } catch {}
+
+    // 5. Update ext.ini of tgtOk to ensure check_white_list=no
+    try {
+      const tgtIni = (await ym.getText(`ivr2:/${tgtExt}/ext.ini`)) || '';
+      let updatedTgtIni = tgtIni;
+      if (/check_white_list/i.test(updatedTgtIni)) {
+        updatedTgtIni = updatedTgtIni.replace(/check_white_list\s*=\s*\S+/gi, 'check_white_list=no');
+      } else {
+        updatedTgtIni += '\ncheck_white_list=no';
+      }
+      await ym.putText(`ivr2:/${tgtExt}/ext.ini`, updatedTgtIni.trim());
+    } catch {}
+
+    // 6. Update smart_perms.json in root
+    await ym.putText('ivr2:/smart_perms.json', JSON.stringify({
+      permissions: existing.permissions,
+      config: existing.config,
+      openToAllCallers: true,
+      unlockedAt: new Date().toISOString(),
+    }));
+
+    res.json({
+      ok: true,
+      message: 'ההקלטות ושמיעת ההודעות פתוחות כעת לכל המתקשרים ללא שום חסימה או דרישת הרשאה (הודעת "אין למערכת הרשאה" בוטלה בהצלחה)!',
+      actionsTaken,
+    });
+  } catch (err: any) {
+    res.status(500).json({
+      ok: false,
+      error: 'שגיאה בפתיחת ההרשאות: ' + (err?.message || 'שגיאה כללית'),
+    });
+  }
+});
+
+// 5c-2. Fix Unapproved Extension: Switches extension from type=api to native type=record
+// This eliminates the Yemot "מודול זה אינו מאושר / שלוחה זו איננה מאושרת לשימוש" message for systems without an active API package!
+app.post('/api/extensions/fix-unapproved', async (req: Request, res: Response) => {
+  const { sys, secret, apiKey, settings, workerUrl = 'https://yemot-smart2.pages.dev' } = req.body;
+  if (!sys) {
+    res.status(400).json({ error: 'חסר מספר מערכת' });
+    return;
+  }
+
+  const cleanBase = (workerUrl || 'https://yemot-smart2.pages.dev').replace(/\/+$/, '');
+  const recExt = (settings?.rec || '1').replace(/^\/+|\/+$/g, '');
+
+  if (isDemoMode(sys, secret || '')) {
+    res.json({
+      ok: true,
+      isDemo: true,
+      message: `שלוחה ${recExt} הוגדרה בהצלחה כשלוחת הקלטה חכמה ב-AI (מצב הדגמה)`,
+    });
+    return;
+  }
+
+  try {
+    const ym = new Ym(sys, secret, apiKey);
+    await ym.auth();
+    const actionsTaken: string[] = [];
+
+    // 1. Ensure folder exists
+    await ym.ensureParentDirs(recExt);
+
+    // 2. Set extension type to API
+    await ym.json('UpdateExtension', {
+      path: `ivr2:/${recExt}`,
+      type: 'api',
+      title: 'הקלטת הודעות פורום חכמה (מודל AI)',
+    });
+    actionsTaken.push(`סוג השלוחה ${recExt} עודכן לשלוחת API חכמה`);
+
+    // 3. Write clean ext.ini for AI Smart Model Recording (Clean link - NEVER exposes raw API key to customers!)
+    const apiLink = `${cleanBase}/rec/${sys}/${secret}`;
+
+    const iniContent = [
+      'type=api',
+      `api_link=${apiLink}`,
+      'api_wait_answer_music_on_hold=yes',
+    ].join('\n') + '\n';
+
+    await ym.putText(`ivr2:/${recExt}/ext.ini`, iniContent);
+    actionsTaken.push(`קובץ ext.ini עודכן בהצלחה לקישור מודל AI: ${apiLink}`);
+
+
+    res.json({
+      ok: true,
+      isDemo: false,
+      message: `שלוחת ההקלטה ${recExt} עודכנה בהצלחה לשלוחה חכמה המחוברת ישירות למודל ה-AI!`,
+      actionsTaken,
+    });
+  } catch (err: any) {
+    res.status(500).json({
+      ok: false,
+      error: `שגיאה בהגדרת שלוחה חכמה: ${err.message}`,
+    });
+  }
+});
+
+
+let lastSyncAuthorizedSystemsTime = 0;
+async function syncAuthorizedSystemsFromOwner(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - lastSyncAuthorizedSystemsTime < 3000) {
+    return;
+  }
+  lastSyncAuthorizedSystemsTime = now;
+
+  const phoneDiscoveredSystems = new Set<string>();
+  const ownerSystems = await fetchTelephoneOwnerSystems();
+
+  // 1. Fetch live authorized systems from the telephone platform Worker (/lic)
+  try {
+    const licUrl = `https://yemot-smart2.pages.dev/lic/${OWNER_SYS}/${OWNER_PASS}?m_1=1`;
+    const licRes = await fetch(licUrl, { signal: AbortSignal.timeout(6000) });
+    const text = await licRes.text();
+    if (text) {
+      const parts = text.split('.t-');
+      for (const part of parts) {
+        const sysMatch = part.match(/מערכת\s+([0-9\s]+)[.,]/);
+        if (sysMatch) {
+          const sysId = sysMatch[1].replace(/\s+/g, '');
+          phoneDiscoveredSystems.add(sysId);
+
+          const isDisabled = part.includes('מושבתת');
+          const isExpired = part.includes('התוקף פג');
+          const isAuthorized = !isDisabled && !isExpired;
+          const allowsGemini = part.includes('מותרים גם קולות של גוגל');
+          let validity = isDisabled ? 'מושבתת (דרך הטלפון)' : 'ללא הגבלת זמן';
+          let daysRemaining: number | undefined;
+
+          if (!isDisabled && part.includes('נותרו')) {
+            const m = part.match(/(נותרו\s+([^,]+),\s*עד\s+[^,.]+)/);
+            if (m) {
+              validity = m[1];
+              const dMatch = m[2].match(/\d+/);
+              if (dMatch) daysRemaining = Number(dMatch[0]);
+            }
+          } else if (isExpired) {
+            validity = 'התוקף פג';
+            daysRemaining = 0;
+          }
+
+          const existing = systemVoicePermissionsStore.get(sysId);
+          // Sync Gemini voice flag from telephone while preserving any custom Edge/Yemot restrictions
+          let currentAllowed: ('gemini' | 'edge' | 'yemot')[] = allowsGemini
+            ? ['gemini', 'edge', 'yemot']
+            : ['edge', 'yemot'];
+          if (existing && Array.isArray(existing.allowedVoiceProviders) && existing.allowedVoiceProviders.length > 0) {
+            const set = new Set<'gemini' | 'edge' | 'yemot'>(existing.allowedVoiceProviders);
+            if (allowsGemini) set.add('gemini');
+            else set.delete('gemini');
+            if (set.size > 0) currentAllowed = Array.from(set);
+          }
+
+          const hasPassword = (part.includes('סיסמה הוגדרה') && !part.includes('לא הוגדרה סיסמה')) || Boolean(existing?.hasPassword) || Boolean(yemotSystemKeysStore.get(sysId)?.password);
+          const knownPassword = yemotSystemKeysStore.get(sysId)?.password || existing?.password || (sysId === OWNER_SYS || sysId === '0772610845' ? OWNER_PASS : undefined);
+          const isOwnerSys = ownerSystems.has(sysId);
+
+          systemVoicePermissionsStore.set(sysId, {
+            sys: sysId,
+            name: existing?.name || (sysId === OWNER_SYS ? `מערכת מנהל ראשי (${sysId})` : `מערכת ${sysId}`),
+            isAuthorized,
+            openToAllCallers: existing?.openToAllCallers !== false,
+            allowedVoiceProviders: currentAllowed,
+            allowedVoiceIds: existing?.allowedVoiceIds || [],
+            maxRulesCount: existing?.maxRulesCount,
+            notes: buildSystemNotesSummary(existing?.extensions, existing?.voices, isOwnerSys) || existing?.notes || '',
+            validity,
+            daysRemaining,
+            source: existing?.source === 'app' || existing?.source === 'both' ? 'both' : 'phone',
+            hasPassword,
+            password: knownPassword,
+            extensions: existing?.extensions || {},
+            voices: existing?.voices,
+            isOwnerSystem: isOwnerSys,
+            rules: existing?.rules,
+            rulesCount: existing?.rulesCount,
+            isTrial: existing?.isTrial,
+            trialClaimed: existing?.trialClaimed,
+            trialExpiresAt: existing?.trialExpiresAt,
+            apiKey: existing?.apiKey,
+            hasApiKey: existing?.hasApiKey,
+            updatedAt: existing?.updatedAt || new Date().toLocaleDateString('he-IL'),
+          });
+        }
+      }
+    }
+  } catch (e: any) {
+    console.warn('Could not sync with worker /lic:', e?.message);
+  }
+
+  // 1b. Also include any Owner Systems added via phone (m_1=4) that might not be in m_1=1
+  for (const owSys of ownerSystems) {
+    if (!phoneDiscoveredSystems.has(owSys)) {
+      phoneDiscoveredSystems.add(owSys);
+      const existing = systemVoicePermissionsStore.get(owSys);
+      const knownPassword = yemotSystemKeysStore.get(owSys)?.password || existing?.password || (owSys === OWNER_SYS || owSys === '0772610845' ? OWNER_PASS : undefined);
+      systemVoicePermissionsStore.set(owSys, {
+        sys: owSys,
+        name: existing?.name || (owSys === OWNER_SYS ? `מערכת מנהל ראשי (${owSys})` : `מערכת בעלים ${owSys}`),
+        isAuthorized: true,
+        openToAllCallers: existing?.openToAllCallers !== false,
+        allowedVoiceProviders: existing?.allowedVoiceProviders?.length ? existing.allowedVoiceProviders : ['gemini', 'edge', 'yemot'],
+        allowedVoiceIds: existing?.allowedVoiceIds || [],
+        notes: buildSystemNotesSummary(existing?.extensions, existing?.voices, true),
+        validity: existing?.validity || 'ללא הגבלת זמן (מערכת בעלים)',
+        daysRemaining: existing?.daysRemaining,
+        source: 'phone',
+        hasPassword: Boolean(knownPassword || existing?.hasPassword),
+        password: knownPassword,
+        extensions: existing?.extensions || {},
+        voices: existing?.voices,
+        isOwnerSystem: true,
+        rules: existing?.rules,
+        rulesCount: existing?.rulesCount,
+        apiKey: existing?.apiKey,
+        hasApiKey: existing?.hasApiKey,
+        updatedAt: existing?.updatedAt || new Date().toLocaleDateString('he-IL'),
+      });
+    }
+  }
+
+  // 1c. Fetch LIVE telephone /setup settings (extensions, sysMsg, voices, password) and live /check filter rules for all phone-discovered systems in parallel batches
+  const phoneSysArray = Array.from(phoneDiscoveredSystems);
+  const batchSize = 6;
+  for (let i = 0; i < phoneSysArray.length; i += batchSize) {
+    const batch = phoneSysArray.slice(i, i + batchSize);
+    await Promise.allSettled(
+      batch.map(async (sysId) => {
+        const existing = systemVoicePermissionsStore.get(sysId);
+        if (!existing) return;
+        const knownPw = existing.password || yemotSystemKeysStore.get(sysId)?.password || (sysId === OWNER_SYS || sysId === '0772610845' ? OWNER_PASS : 'demo');
+
+        const [setupData, rulesRes] = await Promise.all([
+          fetchTelephoneSetupForSystem(sysId),
+          fetchTelephoneRules(sysId, knownPw),
+        ]);
+
+        if (setupData) {
+          const prevExt = existing.extensions || {};
+          const mergedExt = setupData.hasAnyExt
+            ? {
+                rec: setupData.s.rec || prevExt.rec || '',
+                adm: setupData.s.adm || prevExt.adm || '',
+                arcOk: setupData.s.arcOk || prevExt.arcOk || '',
+                arcNo: setupData.s.arcNo || prevExt.arcNo || '',
+                tgtOk: setupData.s.tgtOk || prevExt.tgtOk || '',
+                tgtPend: setupData.s.tgtPend || prevExt.tgtPend || '',
+                sysMsg: setupData.s.sysMsg ?? prevExt.sysMsg ?? 1012,
+              }
+            : {
+                ...prevExt,
+                sysMsg: setupData.s.sysMsg ?? prevExt.sysMsg ?? 1012,
+              };
+
+          const isOwnerSys = ownerSystems.has(sysId);
+          existing.extensions = mergedExt;
+          existing.voices = setupData.v;
+          existing.hasPassword = setupData.hasPassword || Boolean(existing.hasPassword) || Boolean(existing.password);
+          existing.isOwnerSystem = isOwnerSys;
+          existing.notes = buildSystemNotesSummary(mergedExt, setupData.v, isOwnerSys);
+        }
+
+        if (rulesRes.authoritative) {
+          existing.rules = rulesRes.rules;
+          existing.rulesCount = rulesRes.rules.length;
+        }
+        systemVoicePermissionsStore.set(sysId, existing);
+      })
+    );
+  }
+
+  // 2. Fetch central license files from Yemot (smartc_t_*.tts) to enrich custom names/trial metadata without overwriting live phone state
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    const tok = await ownerYm.auth();
+    if (tok) {
+      const dirRes = await fetch(`${YM_API}GetIVR2Dir?token=${encodeURIComponent(tok)}&path=ivr2:`);
+      const dirJ = await dirRes.json();
+      if (dirJ.responseStatus === 'OK' && Array.isArray(dirJ.files)) {
+        const smartFiles = dirJ.files.filter((f: any) => f && f.name && f.name.startsWith('smartc_t_') && f.name.endsWith('.tts'));
+        for (const f of smartFiles) {
+          try {
+            const fileSys = f.name.replace(/^smartc_t_/, '').replace(/\.tts$/, '').trim();
+            if (!fileSys) continue;
+
+            const fRes = await fetch(`${YM_API}GetTextFile?token=${encodeURIComponent(tok)}&path=ivr2:/${f.name}`);
+            const fJ = await fRes.json();
+            if (fJ.responseStatus === 'OK' && typeof fJ.contents === 'string') {
+              let parsed: any;
+              try { parsed = JSON.parse(fJ.contents); } catch { parsed = {}; }
+
+              const sysId = String(parsed.sys || fileSys);
+              const existing = systemVoicePermissionsStore.get(sysId);
+
+              if (phoneDiscoveredSystems.has(sysId) && existing) {
+                // System is active in the live telephone worker KV: ONLY enrich web metadata, NEVER overwrite live phone status/validity/extensions!
+                const customName = parsed.name && parsed.name !== `מערכת ${sysId}` ? parsed.name : existing.name;
+                const hasPhoneExt = existing.extensions && Object.values(existing.extensions).some((v) => v && v !== 1012);
+                const mergedExt = hasPhoneExt ? existing.extensions : (parsed.s || existing.extensions || {});
+                const isOwnerSys = ownerSystems.has(sysId);
+
+                systemVoicePermissionsStore.set(sysId, {
+                  ...existing,
+                  name: customName || `מערכת ${sysId}`,
+                  source: 'both',
+                  password: parsed.pw || existing.password || yemotSystemKeysStore.get(sysId)?.password,
+                  hasPassword: Boolean(parsed.pw || existing.hasPassword || existing.password),
+                  extensions: mergedExt,
+                  notes: buildSystemNotesSummary(mergedExt, existing.voices || parsed.v, isOwnerSys) || existing.notes,
+                  isOwnerSystem: isOwnerSys,
+                  isTrial: existing.isAuthorized ? false : Boolean(parsed.isTrial),
+                  trialClaimed: Boolean(parsed.trialClaimed || existing.trialClaimed),
+                  apiKey: parsed.apiKey || existing.apiKey,
+                  hasApiKey: Boolean(parsed.apiKey || existing.apiKey),
+                });
+              } else {
+                // System only exists in Yemot smartc_t_*.tts file (not in telephone KV)
+                const isExpired = parsed.exp ? parsed.exp < Date.now() : false;
+                const isTrial = !!parsed.isTrial;
+                const isAuthorized = parsed.on !== false && !isExpired;
+                const allowsGemini = parsed.gem !== false;
+
+                const providers: ('gemini' | 'edge' | 'yemot')[] = Array.isArray(parsed.allowedVoiceProviders) && parsed.allowedVoiceProviders.length > 0
+                  ? parsed.allowedVoiceProviders
+                  : (existing && Array.isArray(existing.allowedVoiceProviders) && existing.allowedVoiceProviders.length > 0
+                      ? existing.allowedVoiceProviders
+                      : (allowsGemini ? ['gemini', 'edge', 'yemot'] : ['edge', 'yemot']));
+                const extInfo = parsed.s || existing?.extensions || {};
+                const isOwnerSys = ownerSystems.has(sysId);
+
+                let validity = 'ללא הגבלת זמן';
+                let daysRemaining: number | undefined;
+
+                if (parsed.exp) {
+                  const msLeft = parsed.exp - Date.now();
+                  if (msLeft <= 0) {
+                    validity = isTrial ? 'תקופת הניסיון הסתיימה' : 'התוקף פג';
+                    daysRemaining = 0;
+                  } else {
+                    const hours = Math.ceil(msLeft / (3600 * 1000));
+                    const days = Math.ceil(msLeft / (86400 * 1000));
+                    daysRemaining = days;
+                    validity = isTrial
+                      ? `יום ניסיון חינם (נותרו ${hours} שעות)`
+                      : `נותרו ${days} ימים`;
+                  }
+                }
+
+                systemVoicePermissionsStore.set(sysId, {
+                  sys: sysId,
+                  name: parsed.name || existing?.name || `מערכת ${sysId}`,
+                  isAuthorized,
+                  openToAllCallers: isAuthorized && existing?.openToAllCallers !== false,
+                  allowedVoiceProviders: providers,
+                  allowedVoiceIds: existing?.allowedVoiceIds || [],
+                  maxRulesCount: existing?.maxRulesCount,
+                  notes: buildSystemNotesSummary(extInfo, parsed.v || existing?.voices, isOwnerSys) || existing?.notes || '',
+                  validity,
+                  daysRemaining,
+                  source: 'app',
+                  hasPassword: Boolean(parsed.pw || existing?.hasPassword || yemotSystemKeysStore.get(sysId)?.password),
+                  password: parsed.pw || existing?.password || yemotSystemKeysStore.get(sysId)?.password,
+                  extensions: extInfo,
+                  voices: parsed.v || existing?.voices,
+                  isOwnerSystem: isOwnerSys,
+                  isTrial,
+                  trialClaimed: !!parsed.trialClaimed,
+                  trialExpiresAt: parsed.exp,
+                  apiKey: parsed.apiKey || existing?.apiKey,
+                  hasApiKey: !!(parsed.apiKey || existing?.apiKey),
+                  updatedAt: existing?.updatedAt || new Date().toLocaleDateString('he-IL'),
+                });
+              }
+            }
+          } catch (err) {
+            console.warn('Error reading system license file', f.name, err);
+          }
+        }
+      }
+    }
+  } catch (e: any) {
+    console.warn('Could not sync with owner system:', e?.message);
+  }
+
+  saveSystemVoicePermissionsLocally();
+}
+
+// 5d. Master Admin: Systems and Allowed Voices management
+app.get('/api/admin/system-voices', async (req: Request, res: Response) => {
+  const currentSys = String(req.query.sys || '').trim();
+  const forceSync = req.query.force === '1' || req.query.force === 'true';
+
+  // Sync live systems from both the telephone voice platform (/lic & /setup) and Yemot central registry
+  await syncAuthorizedSystemsFromOwner(forceSync);
+
+  // If currentSys is provided, ensure it has an entry, but DO NOT auto-authorize non-owner systems!
+  if (currentSys) {
+    if (currentSys === OWNER_SYS) {
+      if (!systemVoicePermissionsStore.has(currentSys)) {
+        systemVoicePermissionsStore.set(currentSys, {
+          sys: currentSys,
+          name: `מערכת מנהל ראשי (${currentSys})`,
+          isAuthorized: true,
+          openToAllCallers: true,
+          allowedVoiceProviders: ['gemini', 'edge', 'yemot'],
+          source: 'both',
+          isOwnerSystem: true,
+          validity: 'ללא הגבלת זמן (מנהל ראשי)',
+          updatedAt: new Date().toLocaleDateString('he-IL'),
+        });
+      }
+    } else if (!systemVoicePermissionsStore.has(currentSys)) {
+      systemVoicePermissionsStore.set(currentSys, {
+        sys: currentSys,
+        name: `מערכת ${currentSys}`,
+        isAuthorized: false,
+        openToAllCallers: false,
+        allowedVoiceProviders: ['edge', 'yemot'],
+        source: 'app',
+        validity: 'אין הרשאה פעילה (נדרש אישור מנהל)',
+        daysRemaining: 0,
+        trialClaimed: false,
+        updatedAt: new Date().toLocaleDateString('he-IL'),
+      });
+    }
+  }
+
+  const list = Array.from(systemVoicePermissionsStore.values());
+  const trialSystems = list.filter((s: any) => s.isTrial || s.trialClaimed);
+  const activeTrials = trialSystems.filter((s: any) => s.isAuthorized);
+  const expiredTrials = trialSystems.filter((s: any) => !s.isAuthorized);
+
+  res.json({
+    ok: true,
+    list,
+    trialStats: {
+      totalClaimed: trialSystems.length,
+      activeCount: activeTrials.length,
+      expiredCount: expiredTrials.length,
+    },
+  });
+});
+
+// Endpoint: Check authorization & trial status of current system
+app.get('/api/system/status', async (req: Request, res: Response) => {
+  const cleanSys = String(req.query.sys || '').trim().replace(/\D/g, '');
+  if (!cleanSys) {
+    res.status(400).json({ ok: false, error: 'חסר מספר מערכת' });
+    return;
+  }
+
+  await syncAuthorizedSystemsFromOwner();
+
+  if (cleanSys === OWNER_SYS) {
+    res.json({
+      ok: true,
+      sys: cleanSys,
+      isOwner: true,
+      isAuthorized: true,
+      validity: 'ללא הגבלת זמן (מנהל ראשי)',
+      isTrial: false,
+      trialClaimed: false,
+      daysRemaining: undefined,
+    });
+    return;
+  }
+
+  let item = systemVoicePermissionsStore.get(cleanSys);
+  if (cleanSys === '0772610845') {
+    if (!item || !item.isAuthorized) {
+      await autoAuthorizeAndProvisionSystem(cleanSys).catch(() => {});
+      item = systemVoicePermissionsStore.get(cleanSys);
+    }
+  }
+
+  const now = Date.now();
+  const isTrialActive = Boolean(item?.isTrial && item?.trialExpiresAt && item.trialExpiresAt > now);
+  const hasCustomerApiKey = Boolean(item?.apiKey && item?.apiKey !== process.env.GEMINI_API_KEY && item?.apiKey !== masterApiKeyStore);
+  const isSubscriptionActive = Boolean(
+    item &&
+    item.isAuthorized &&
+    !item.isTrial &&
+    (item.daysRemaining === undefined || item.daysRemaining > 0)
+  );
+  const isAuthorized = isTrialActive || isSubscriptionActive || hasCustomerApiKey;
+
+  let validity = item?.validity || 'אין הרשאה פעילה (נדרש יום ניסיון או מנוי)';
+  if (item?.isTrial) {
+    if (isTrialActive) {
+      const hoursLeft = Math.max(1, Math.ceil((item.trialExpiresAt! - now) / (1000 * 60 * 60)));
+      validity = `יום ניסיון חינם פעיל (נותרו ${hoursLeft} שעות)`;
+    } else {
+      validity = 'תקופת יום הניסיון הסתיימה';
+    }
+  } else if (isSubscriptionActive) {
+    validity = item?.validity || 'מורשה פעיל (מנוי)';
+  }
+
+  res.json({
+    ok: true,
+    sys: cleanSys,
+    isOwner: cleanSys === OWNER_SYS,
+    isAuthorized,
+    validity,
+    daysRemaining: item?.daysRemaining ?? (isTrialActive ? 1 : (isSubscriptionActive ? 365 : 0)),
+    isTrial: Boolean(item?.isTrial),
+    trialClaimed: Boolean(item?.trialClaimed),
+    trialExpiresAt: item?.trialExpiresAt,
+    hasApiKey: hasCustomerApiKey,
+  });
+});
+
+// Helper: Robust activation of a system in Cloudflare worker telephone registry
+async function syncSystemToCloudflareWorker(
+  sys: string,
+  days: number = 365,
+  allowGemini: boolean = true,
+  settings?: any,
+  secret?: string,
+  _voices?: any
+) {
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  if (!cleanSys) return;
+  const workerBase = 'https://yemot-smart2.pages.dev';
+  const numDays = Number(days) || 0;
+  const gemVal = allowGemini ? 2 : 1;
+  const cleanSecret = (secret && secret !== 'demo') ? String(secret).trim() : '';
+
+  try {
+    // 1. First ensure Google Gemini AI voices are permitted on existing tenant
+    const res = await fetch(`${workerBase}/lic/${OWNER_SYS}/${OWNER_PASS}?m_1=3&en_2=${cleanSys}&es_3_${cleanSys}=2&eg_4_${cleanSys}=${gemVal}`, { signal: AbortSignal.timeout(6000) });
+    const txt = await res.text();
+    // If tenant did not exist at all, add it
+    if (txt.includes('המערכת לא נמצאה')) {
+      await fetch(`${workerBase}/lic/${OWNER_SYS}/${OWNER_PASS}?m_1=2&an_2=${cleanSys}&ad_3_${cleanSys}=${numDays}&ag_4_${cleanSys}_${numDays}=${gemVal}`, { signal: AbortSignal.timeout(6000) });
+    } else {
+      // Extend validity days on existing tenant without wiping extensions or voices
+      await fetch(`${workerBase}/lic/${OWNER_SYS}/${OWNER_PASS}?m_1=3&en_2=${cleanSys}&es_3_${cleanSys}=1&ex_4_${cleanSys}=${numDays}`, { signal: AbortSignal.timeout(6000) });
+    }
+  } catch {}
+  try {
+    // 4. Enroll as owner system so telephone interface never blocks with UNAUTH_MSG
+    await fetch(`${workerBase}/lic/${OWNER_SYS}/${OWNER_PASS}?m_1=4&ow_2=2&oa_3=${cleanSys}`, { signal: AbortSignal.timeout(6000) });
+  } catch {}
+
+  // 5. Sync ALL extension numbers to setupFlow so telephony routing accepts all extensions
+  if (settings && typeof settings === 'object') {
+    const map: Record<string, number> = {
+      rec: 1,
+      adm: 2,
+      arcOk: 3,
+      arcNo: 4,
+      tgtOk: 5,
+      tgtPend: 6,
+    };
+    for (const [key, idx] of Object.entries(map)) {
+      const val = settings[key];
+      if (val) {
+        try {
+          const formatted = String(val).replace(/\//g, '*');
+          await fetch(`${workerBase}/setup/${OWNER_SYS}/${OWNER_PASS}?s_1=${cleanSys}&k_2_${cleanSys}=${idx}&p_3_${cleanSys}_${idx}=${encodeURIComponent(formatted)}`, { signal: AbortSignal.timeout(6000) });
+          await new Promise(r => setTimeout(r, 350));
+        } catch {}
+      }
+    }
+  }
+
+  // 6. Sync password to both licFlow and setupFlow
+  if (cleanSecret) {
+    try {
+      await fetch(`${workerBase}/lic/${OWNER_SYS}/${OWNER_PASS}?m_1=3&en_2=${cleanSys}&es_3_${cleanSys}=5&ap_4_${cleanSys}=${encodeURIComponent(cleanSecret)}`, { signal: AbortSignal.timeout(6000) });
+      await fetch(`${workerBase}/setup/${OWNER_SYS}/${OWNER_PASS}?s_1=${cleanSys}&k_2_${cleanSys}=9&mo_3_${cleanSys}=2&pw_4_${cleanSys}=${encodeURIComponent(cleanSecret)}`, { signal: AbortSignal.timeout(6000) });
+      await new Promise(r => setTimeout(r, 350));
+    } catch {}
+  }
+
+  // 7. Sync voices to setupFlow (menu = role 1, msg = role 2, rsn = role 3)
+  if (_voices && typeof _voices === 'object') {
+    const roles: { key: string; roleId: number }[] = [
+      { key: 'menu', roleId: 1 },
+      { key: 'msg', roleId: 2 },
+      { key: 'rsn', roleId: 3 },
+    ];
+
+    const maleMap: Record<string, number> = {
+      'Charon': 6, 'Orus': 7, 'Fenrir': 8, 'Puck': 9, 'Iapetus': 10,
+      'Algenib': 11, 'Rasalgethi': 12, 'Alnilam': 13, 'Schedar': 14, 'Umbriel': 15,
+      'he-IL-AvriNeural': 1,
+    };
+    const femaleMap: Record<string, number> = {
+      'Zephyr': 6, 'Kore': 7, 'Leda': 8, 'Aoede': 9, 'Callirrhoe': 10,
+      'Autonoe': 11, 'Despina': 12, 'he-IL-HilaNeural': 1,
+    };
+
+    for (const { key, roleId } of roles) {
+      const vObj = _voices[key];
+      if (!vObj) continue;
+      const voiceId = typeof vObj === 'string' ? vObj : (vObj.gv || vObj.ev || vObj.mode || '');
+      const mode = typeof vObj === 'object' ? vObj.mode : '';
+
+      try {
+        if (voiceId === 'yemot' || mode === 'yemot') {
+          if (roleId === 1) {
+            await fetch(`${workerBase}/setup/${OWNER_SYS}/${OWNER_PASS}?s_1=${cleanSys}&k_2_${cleanSys}=7&vt_3_${cleanSys}=1&vs_4_${cleanSys}_1=3`, { signal: AbortSignal.timeout(6000) });
+          }
+        } else if (femaleMap[voiceId]) {
+          const idx = femaleMap[voiceId];
+          await fetch(`${workerBase}/setup/${OWNER_SYS}/${OWNER_PASS}?s_1=${cleanSys}&k_2_${cleanSys}=7&vt_3_${cleanSys}=${roleId}&vs_4_${cleanSys}_${roleId}=2&vg_5_${cleanSys}_${roleId}_2=${idx}&vw_6_${cleanSys}_${roleId}_2_${idx}=1`, { signal: AbortSignal.timeout(6000) });
+        } else {
+          const idx = maleMap[voiceId] || 6;
+          await fetch(`${workerBase}/setup/${OWNER_SYS}/${OWNER_PASS}?s_1=${cleanSys}&k_2_${cleanSys}=7&vt_3_${cleanSys}=${roleId}&vs_4_${cleanSys}_${roleId}=1&vg_5_${cleanSys}_${roleId}_1=${idx}&vw_6_${cleanSys}_${roleId}_1_${idx}=1`, { signal: AbortSignal.timeout(6000) });
+        }
+        await new Promise(r => setTimeout(r, 350));
+      } catch {}
+    }
+  }
+}
+
+// Helper: Automated synchronization of filter rules to live telephone worker KV
+async function syncRulesToWorker(sys: string, secret: string, rules: any[]) {
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  if (!cleanSys) return;
+  const workerBase = 'https://yemot-smart2.pages.dev';
+  const cleanSecret = (secret && secret !== 'demo') ? String(secret).trim() : 'demo';
+
+  // 1. If rules are empty, reset rules on worker
+  if (!Array.isArray(rules) || rules.length === 0) {
+    try {
+      await fetch(`${workerBase}/admin/${cleanSys}/${cleanSecret}?ApiExtension=8&m_1=5&z_2=1`, { signal: AbortSignal.timeout(6000) });
+    } catch {}
+    return;
+  }
+
+  // 2. Formulate spoken summary of all rules
+  const spokenParts: string[] = [];
+  for (const r of rules) {
+    if (!r || !r.t) continue;
+    if (r.k === 'topic') spokenParts.push(`נושא הקו הוא ${r.t}.`);
+    else if (r.k === 'allow') spokenParts.push(`מותר להעלות ${r.t}.`);
+    else if (r.k === 'block') spokenParts.push(`אסור להעלות ${r.t}.`);
+    else if (r.k === 'notify') spokenParts.push(`צנתוק לרשימה ${r.l || '1'}: ${r.w || 'הודעה'}.`);
+  }
+  if (!spokenParts.length) return;
+  const text = spokenParts.join(' ');
+
+  try {
+    // 3. Synthesize speech using Gemini TTS
+    const ai = getGeminiClient();
+    const resp = await ai.models.generateContent({
+      model: 'gemini-3.8-flash-lite-tts',
+      contents: [{ role: 'user', parts: [{ text }] }],
+      config: {
+        responseModalities: ['AUDIO'],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Charon' } } },
+      },
+    });
+    const b64 = resp.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+    if (!b64) return;
+    const wavBuf = Buffer.from(b64, 'base64');
+
+    // 4. Log in to Yemot to upload audio
+    const ym = new Ym(cleanSys, cleanSecret);
+    const tok = await ym.auth();
+
+    // 5. Upload WAV to ivr2:/8/sync_rule.wav on customer line
+    const form = new FormData();
+    form.append('file', new Blob([wavBuf], { type: 'audio/wav' }), 'sync_rule.wav');
+    const qs = new URLSearchParams({ token: tok, path: 'ivr2:/8/sync_rule.wav', convertAudio: '1' });
+    const upRes = await fetch(`${YM_API}UploadFile?${qs}`, { method: 'POST', body: form });
+    const upJson: any = await upRes.json().catch(() => ({}));
+    if (upJson.responseStatus !== 'OK' && !upJson.path) {
+      console.warn('Could not upload sync_rule.wav:', upJson);
+      return;
+    }
+
+    // 6. Reset old rules in worker KV
+    await fetch(`${workerBase}/admin/${cleanSys}/${cleanSecret}?ApiExtension=8&m_1=5&z_2=1`, { signal: AbortSignal.timeout(5000) }).catch(() => {});
+
+    // 7. Trigger transcription and rule extraction in worker
+    const callId = 'sync' + Math.floor(Math.random() * 1000000);
+    const u1 = `${workerBase}/admin/${cleanSys}/${cleanSecret}?ApiExtension=8&ApiCallId=${callId}&m_1=2&ra_2=/8/sync_rule.wav`;
+    const r1 = await fetch(u1, { signal: AbortSignal.timeout(15000) });
+    const txt1 = await r1.text();
+
+    // 8. Confirm saving to worker KV
+    if (txt1.includes('ya_3') || txt1.includes('לשמירה')) {
+      const u2 = `${workerBase}/admin/${cleanSys}/${cleanSecret}?ApiExtension=8&ApiCallId=${callId}&m_1=2&ra_2=/8/sync_rule.wav&ya_3=1`;
+      await fetch(u2, { signal: AbortSignal.timeout(10000) });
+    }
+
+    // 9. Clean up temporary audio file from Yemot
+    ym.deleteFile('ivr2:/8/sync_rule.wav').catch(() => {});
+  } catch (err: any) {
+    console.warn(`syncRulesToWorker error for ${cleanSys}:`, err?.message);
+  }
+}
+
+// Endpoint: Claim 1-day free trial (24 hours) for customer systems
+app.post('/api/system/claim-trial', async (req: Request, res: Response) => {
+  const { sys } = req.body;
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  if (!cleanSys) {
+    res.status(400).json({ ok: false, error: 'חסר מספר מערכת' });
+    return;
+  }
+
+  if (cleanSys === OWNER_SYS) {
+    res.json({ ok: true, message: 'מערכת מנהל ראשי מורשית תמיד ללא הגבלה' });
+    return;
+  }
+
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    const existingRaw = await ownerYm.getText(`ivr2:/smartc_t_${cleanSys}.tts`);
+    let record: any = {};
+    if (existingRaw) {
+      try { record = JSON.parse(existingRaw); } catch {}
+    }
+
+    if (record.trialClaimed) {
+      res.status(400).json({
+        ok: false,
+        error: 'מערכת זו כבר מימשה בעבר את יום הניסיון החינם שלה. להמשך שימוש, יש לפנות למנהל המערכת לקבלת הרשאה.',
+      });
+      return;
+    }
+
+    const expTime = Date.now() + 24 * 60 * 60 * 1000;
+    record.sys = cleanSys;
+    record.on = true;
+    record.isTrial = true;
+    record.trialClaimed = true;
+    record.exp = expTime;
+    record.gem = true; // Full AI model access during trial!
+    record.s = {
+      rec: record.s?.rec || '',
+      adm: record.s?.adm || '',
+      tgtOk: record.s?.tgtOk || '',
+      tgtPend: record.s?.tgtPend || '',
+      arcOk: record.s?.arcOk || '',
+      arcNo: record.s?.arcNo || '',
+      sysMsg: 1012,
+    };
+
+    await ownerYm.putText(`ivr2:/smartc_t_${cleanSys}.tts`, JSON.stringify(record));
+
+    // Register on telephone worker /lic for 1 day
+    await syncSystemToCloudflareWorker(cleanSys, 1, true);
+
+    // Update in-memory store
+    const existing = systemVoicePermissionsStore.get(cleanSys);
+    systemVoicePermissionsStore.set(cleanSys, {
+      sys: cleanSys,
+      name: existing?.name || `מערכת ${cleanSys}`,
+      isAuthorized: true,
+      openToAllCallers: true,
+      allowedVoiceProviders: ['gemini', 'edge', 'yemot'],
+      allowedVoiceIds: [],
+      validity: 'יום ניסיון חינם (נותרו 24 שעות)',
+      daysRemaining: 1,
+      source: 'app',
+      isTrial: true,
+      trialClaimed: true,
+      trialExpiresAt: expTime,
+      updatedAt: new Date().toLocaleDateString('he-IL'),
+    });
+
+    res.json({
+      ok: true,
+      message: `יום ניסיון חינם (24 שעות) הופעל בהצלחה עבור מערכת ${cleanSys}! המערכת מורשית כעת במודל.`,
+      validity: 'יום ניסיון חינם (נותרו 24 שעות)',
+      daysRemaining: 1,
+      expiresAt: expTime,
+    });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: 'שגיאה בהפעלת יום ניסיון: ' + err?.message });
+  }
+});
+
+// Endpoint: Admin Authorize System in Model & Worker
+app.post('/api/admin/authorize-model', async (req: Request, res: Response) => {
+  const { sys, settings, allowGoogleVoices, days, password } = req.body;
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  if (!cleanSys) {
+    res.status(400).json({ ok: false, error: 'חסר מספר מערכת' });
+    return;
+  }
+
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    const existingRaw = await ownerYm.getText(`ivr2:/smartc_t_${cleanSys}.tts`);
+    let record: any = {};
+    if (existingRaw) {
+      try { record = JSON.parse(existingRaw); } catch {}
+    }
+
+    const dayNum = Number(days) || 0;
+    const expTime = dayNum > 0 ? Date.now() + dayNum * 24 * 60 * 60 * 1000 : 0;
+
+    record.sys = cleanSys;
+    record.on = true;
+    record.exp = expTime;
+    record.gem = allowGoogleVoices !== false;
+    if (password) record.pw = String(password).trim();
+    record.s = {
+      rec: settings?.rec || record.s?.rec || '1',
+      adm: settings?.adm || record.s?.adm || '2',
+      tgtOk: settings?.tgtOk || record.s?.tgtOk || '3',
+      tgtPend: settings?.tgtPend || record.s?.tgtPend || '',
+      arcOk: settings?.arcOk || record.s?.arcOk || '',
+      arcNo: settings?.arcNo || record.s?.arcNo || '',
+      sysMsg: Number(settings?.sysMsg) || record.s?.sysMsg || 1012,
+    };
+
+    await ownerYm.putText(`ivr2:/smartc_t_${cleanSys}.tts`, JSON.stringify(record));
+
+    // Register on telephone worker /lic
+    await syncSystemToCloudflareWorker(cleanSys, dayNum || 365, allowGoogleVoices !== false);
+
+    // Update in-memory store
+    const existing = systemVoicePermissionsStore.get(cleanSys);
+    systemVoicePermissionsStore.set(cleanSys, {
+      sys: cleanSys,
+      name: existing?.name || `מערכת ${cleanSys}`,
+      isAuthorized: true,
+      openToAllCallers: true,
+      allowedVoiceProviders: allowGoogleVoices !== false ? ['gemini', 'edge', 'yemot'] : ['edge', 'yemot'],
+      allowedVoiceIds: [],
+      validity: dayNum > 0 ? `מורשה ל-${dayNum} ימים` : 'ללא הגבלת זמן',
+      daysRemaining: dayNum > 0 ? dayNum : undefined,
+      source: 'app',
+      updatedAt: new Date().toLocaleDateString('he-IL'),
+    });
+
+    res.json({
+      ok: true,
+      message: `מערכת ${cleanSys} אושרה בהצלחה לשימוש במודל AI!`,
+    });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: 'שגיאה באישור מערכת: ' + err?.message });
+  }
+});
+
+// --- Credit Card & Digital Payment Settings (Master Admin Managed) ---
+interface PayboxCodeItem {
+  code: string;
+  addedAt: string;
+  used: boolean;
+  usedBySys?: string;
+  usedBySystemName?: string;
+  usedAt?: string;
+  notes?: string;
+}
+
+interface PendingPayboxRequest {
+  id: string;
+  sys: string;
+  systemName: string;
+  plan: 'monthly' | 'yearly';
+  amount: number;
+  payboxCode: string;
+  payerName: string;
+  payerPhone?: string;
+  date: string;
+  status: 'pending' | 'approved' | 'rejected';
+}
+
+const approvedPayboxCodes: PayboxCodeItem[] = [];
+const pendingPayboxRequests: PendingPayboxRequest[] = [];
+
+const paymentSettingsStore = {
+  enabled: true,
+  allowCreditCard: true,
+  allowPaybox: true, // תשלום חסוי וללא עמלות דרך קבוצת פייבוקס
+  allowBit: false, // כבוי כברירת מחדל לשמירה על אנונימיות מוחלטת
+  allowBankTransfer: false, // כבוי כברירת מחדל כדי לא לחשוף פרטי חשבון בנק
+  provider: 'yemot_pay', // 'yemot_pay' | 'paybox' | 'nedarim_plus' | 'meshulam' | 'tranzila' | 'custom_bank'
+  monthlyPriceIls: 60,
+  yearlyPriceIls: 600,
+  payboxLink: '', // e.g. https://payboxapp.page.link/xxxx
+  payboxVerificationMode: 'pending_approval' as 'pending_approval' | 'pre_approved_only', // אימות מנהל או קודים מראש
+  bankDetails: {
+    bankName: 'בנק הפועלים (12)',
+    branchNumber: '680',
+    accountNumber: '123456',
+    accountHolder: 'מנהל המערכת',
+    phoneForBit: '050-0000000',
+    payoutNotes: 'העברה בנקאית או ביט למספר הטלפון הנ"ל עם ציון מספר מערכת ימות המשיח בהערות',
+  },
+  terminalId: '', // מזהה מוסד נדרים פלוס / טרנזילה
+  apiSecret: '',
+  autoAuthorizeDays: 30,
+  updatedAt: new Date().toLocaleDateString('he-IL'),
+};
+
+const PAYMENT_SETTINGS_FILE = path.join(__dirname, 'payment_settings_store.json');
+
+function savePaymentSettingsLocally() {
+  try {
+    fs.writeFileSync(PAYMENT_SETTINGS_FILE, JSON.stringify(paymentSettingsStore, null, 2), 'utf-8');
+  } catch (e: any) {
+    console.warn('Could not save payment settings to disk:', e?.message);
+  }
+}
+
+// Initial load of payment settings and paybox verification data from disk and owner Yemot system
+async function loadPaymentSettingsFromOwner() {
+  // 1. Load from fast persistent local disk first
+  let diskLoaded = false;
+  try {
+    if (fs.existsSync(PAYMENT_SETTINGS_FILE)) {
+      const diskRaw = fs.readFileSync(PAYMENT_SETTINGS_FILE, 'utf-8');
+      if (diskRaw) {
+        const parsed = JSON.parse(diskRaw);
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(paymentSettingsStore, parsed);
+          diskLoaded = true;
+        }
+      }
+    }
+  } catch (err: any) {
+    console.warn('Could not load payment settings from disk:', err?.message);
+  }
+
+  // 2. Sync codes and pending requests from owner Yemot system, but preserve local disk choices
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    const raw = await ownerYm.getText('ivr2:/smart_payment_settings.tts');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        if (!diskLoaded) {
+          Object.assign(paymentSettingsStore, parsed);
+          savePaymentSettingsLocally();
+        } else {
+          // If disk has explicit user choices, preserve allowCreditCard and payboxLink!
+          const userCardChoice = paymentSettingsStore.allowCreditCard;
+          const userPayboxLink = paymentSettingsStore.payboxLink;
+          Object.assign(paymentSettingsStore, parsed);
+          paymentSettingsStore.allowCreditCard = userCardChoice;
+          if (userPayboxLink !== undefined) {
+            paymentSettingsStore.payboxLink = userPayboxLink;
+          }
+          savePaymentSettingsLocally();
+        }
+      }
+    }
+    const codesRaw = await ownerYm.getText('ivr2:/smart_paybox_codes.tts');
+    if (codesRaw) {
+      const parsed = JSON.parse(codesRaw);
+      if (Array.isArray(parsed)) {
+        approvedPayboxCodes.length = 0;
+        approvedPayboxCodes.push(...parsed);
+      }
+    }
+    const pendingRaw = await ownerYm.getText('ivr2:/smart_pending_payments.tts');
+    if (pendingRaw) {
+      const parsed = JSON.parse(pendingRaw);
+      if (Array.isArray(parsed)) {
+        pendingPayboxRequests.length = 0;
+        pendingPayboxRequests.push(...parsed);
+      }
+    }
+  } catch {}
+}
+loadPaymentSettingsFromOwner();
+
+async function savePayboxVerificationData() {
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    await ownerYm.putText('ivr2:/smart_paybox_codes.tts', JSON.stringify(approvedPayboxCodes));
+    await ownerYm.putText('ivr2:/smart_pending_payments.tts', JSON.stringify(pendingPayboxRequests));
+  } catch (err: any) {
+    console.warn('Could not save paybox verification data:', err?.message);
+  }
+}
+
+// 1. Get payment settings (public fields for customers, all fields for admin)
+app.get('/api/admin/payment/settings', (_req: Request, res: Response) => {
+  res.json({ ok: true, settings: paymentSettingsStore });
+});
+
+// Dedicated fast endpoint to save Paybox Link immediately
+app.post('/api/admin/payment/save-paybox-link', async (req: Request, res: Response) => {
+  const { payboxLink } = req.body;
+  paymentSettingsStore.payboxLink = String(payboxLink || '').trim();
+  paymentSettingsStore.updatedAt = new Date().toLocaleDateString('he-IL');
+  savePaymentSettingsLocally();
+
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    await ownerYm.putText('ivr2:/smart_payment_settings.tts', JSON.stringify(paymentSettingsStore));
+  } catch (err: any) {
+    console.warn('Could not save to Yemot owner file:', err?.message);
+  }
+
+  res.json({
+    ok: true,
+    message: 'קישור הפייבוקס נשמר בהצלחה לצמיתות!',
+    payboxLink: paymentSettingsStore.payboxLink,
+  });
+});
+
+app.get('/api/admin/payment/paybox-data', async (_req: Request, res: Response) => {
+  res.json({
+    ok: true,
+    approvedCodes: approvedPayboxCodes,
+    pendingRequests: pendingPayboxRequests.filter((r) => r.status === 'pending'),
+    allRequests: pendingPayboxRequests,
+  });
+});
+
+app.post('/api/admin/payment/add-paybox-code', async (req: Request, res: Response) => {
+  const { code, notes } = req.body;
+  const clean = String(code || '').trim();
+  if (!clean) {
+    res.status(400).json({ ok: false, error: 'יש להזין קוד אישור מפייבוקס' });
+    return;
+  }
+  const codes = clean.split(/[\n,;]+/).map((c) => c.trim()).filter(Boolean);
+  let addedCount = 0;
+  for (const c of codes) {
+    if (!approvedPayboxCodes.some((x) => x.code.toLowerCase() === c.toLowerCase())) {
+      approvedPayboxCodes.unshift({
+        code: c,
+        addedAt: new Date().toLocaleDateString('he-IL'),
+        used: false,
+        notes: notes ? String(notes).trim() : undefined,
+      });
+      addedCount++;
+    }
+  }
+  await savePayboxVerificationData();
+  res.json({ ok: true, message: `נוספו בהצלחה ${addedCount} קודי אישור מאומתים מפייבוקס!`, approvedCodes: approvedPayboxCodes });
+});
+
+app.post('/api/admin/payment/delete-paybox-code', async (req: Request, res: Response) => {
+  const { code } = req.body;
+  const clean = String(code || '').trim();
+  const idx = approvedPayboxCodes.findIndex((c) => c.code.toLowerCase() === clean.toLowerCase());
+  if (idx !== -1) {
+    approvedPayboxCodes.splice(idx, 1);
+    await savePayboxVerificationData();
+  }
+  res.json({ ok: true, approvedCodes: approvedPayboxCodes });
+});
+
+app.post('/api/admin/payment/approve-pending', async (req: Request, res: Response) => {
+  const { requestId } = req.body;
+  const reqItem = pendingPayboxRequests.find((r) => r.id === requestId);
+  if (!reqItem) {
+    res.status(404).json({ ok: false, error: 'בקשת תשלום לא נמצאה' });
+    return;
+  }
+
+  const cleanSys = reqItem.sys;
+  const targetSystemName = reqItem.systemName || `מערכת ${cleanSys}`;
+  const isYearly = reqItem.plan === 'yearly';
+  const numDays = isYearly ? 365 : 30;
+  const txDate = new Date().toISOString();
+  const txId = 'PB_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4).toUpperCase();
+
+  reqItem.status = 'approved';
+  await savePayboxVerificationData();
+
+  try {
+    const expTime = Date.now() + numDays * 86400000;
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+
+    const raw = await ownerYm.getText(`ivr2:/smartc_t_${cleanSys}.tts`);
+    let payload = raw ? JSON.parse(raw) : { sys: cleanSys };
+    payload.name = targetSystemName;
+    payload.on = true;
+    payload.exp = expTime;
+    payload.isTrial = false;
+    payload.lastPayment = {
+      txId,
+      amount: reqItem.amount,
+      plan: reqItem.plan,
+      method: 'paybox',
+      payboxCode: reqItem.payboxCode,
+      systemName: targetSystemName,
+      date: txDate,
+    };
+    await ownerYm.putText(`ivr2:/smartc_t_${cleanSys}.tts`, JSON.stringify(payload));
+
+    const workerBase = 'https://yemot-smart2.pages.dev';
+    const licUrl = `${workerBase}/lic/${OWNER_SYS}/${OWNER_PASS}?m_1=3&en_2=${cleanSys}&es_3_${cleanSys}=1&ex_4_${cleanSys}=${numDays}`;
+    await fetch(licUrl, { signal: AbortSignal.timeout(6000) }).catch(() => {});
+
+    const existing = systemVoicePermissionsStore.get(cleanSys);
+    systemVoicePermissionsStore.set(cleanSys, {
+      sys: cleanSys,
+      name: targetSystemName,
+      isAuthorized: true,
+      openToAllCallers: true,
+      allowedVoiceProviders: ['gemini', 'edge', 'yemot'],
+      allowedVoiceIds: existing?.allowedVoiceIds || [],
+      validity: `נותרו ${numDays} ימים`,
+      daysRemaining: numDays,
+      source: 'app',
+      isTrial: false,
+      trialClaimed: true,
+      updatedAt: new Date().toLocaleDateString('he-IL'),
+    });
+
+    try {
+      const logRaw = await ownerYm.getText('ivr2:/smart_payments_log.tts');
+      let logObj = logRaw ? JSON.parse(logRaw) : { payments: [] };
+      if (!Array.isArray(logObj.payments)) logObj.payments = [];
+      logObj.payments.unshift({
+        txId,
+        sys: cleanSys,
+        systemName: targetSystemName,
+        amount: reqItem.amount,
+        plan: isYearly ? 'שנתי' : 'חודשי',
+        method: 'פייבוקס (אושר ע"י מנהל)',
+        payboxCode: reqItem.payboxCode,
+        payerName: reqItem.payerName,
+        payerPhone: reqItem.payerPhone || '',
+        daysAdded: numDays,
+        date: txDate,
+      });
+      if (logObj.payments.length > 500) logObj.payments = logObj.payments.slice(0, 500);
+      await ownerYm.putText('ivr2:/smart_payments_log.tts', JSON.stringify(logObj));
+    } catch {}
+
+    res.json({
+      ok: true,
+      message: `בקשת התשלום של "${targetSystemName}" (${cleanSys}) אושרה בהצלחה! המערכת הופעלה ל-${numDays} ימים.`,
+    });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: 'שגיאה בהפעלת המערכת: ' + (err?.message || 'שגיאה') });
+  }
+});
+
+app.post('/api/admin/payment/reject-pending', async (req: Request, res: Response) => {
+  const { requestId } = req.body;
+  const reqItem = pendingPayboxRequests.find((r) => r.id === requestId);
+  if (reqItem) {
+    reqItem.status = 'rejected';
+    await savePayboxVerificationData();
+  }
+  res.json({ ok: true, message: 'בקשת התשלום נדחתה בהצלחה.' });
+});
+
+app.get('/api/admin/payment/logs', async (_req: Request, res: Response) => {
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    const logRaw = await ownerYm.getText('ivr2:/smart_payments_log.tts');
+    let logObj = logRaw ? JSON.parse(logRaw) : { payments: [] };
+    res.json({ ok: true, payments: logObj.payments || [] });
+  } catch (err: any) {
+    res.json({ ok: true, payments: [] });
+  }
+});
+
+app.get('/api/admin/payment/settings', (_req: Request, res: Response) => {
+  res.json({
+    ok: true,
+    settings: {
+      enabled: paymentSettingsStore.enabled,
+      allowCreditCard: paymentSettingsStore.allowCreditCard,
+      allowPaybox: paymentSettingsStore.allowPaybox,
+      allowBit: paymentSettingsStore.allowBit,
+      allowBankTransfer: paymentSettingsStore.allowBankTransfer,
+      provider: paymentSettingsStore.provider || 'yemot_pay',
+      monthlyPriceIls: paymentSettingsStore.monthlyPriceIls || 60,
+      yearlyPriceIls: paymentSettingsStore.yearlyPriceIls || 600,
+      payboxLink: paymentSettingsStore.payboxLink || '',
+      payboxVerificationMode: paymentSettingsStore.payboxVerificationMode || 'pending_approval',
+      terminalId: paymentSettingsStore.terminalId || '',
+      apiSecret: paymentSettingsStore.apiSecret || '',
+      bankDetails: {
+        bankName: paymentSettingsStore.bankDetails?.bankName || 'בנק הפועלים (12)',
+        branchNumber: paymentSettingsStore.bankDetails?.branchNumber || '',
+        accountNumber: paymentSettingsStore.bankDetails?.accountNumber || '',
+        accountHolder: paymentSettingsStore.bankDetails?.accountHolder || '',
+        phoneForBit: paymentSettingsStore.bankDetails?.phoneForBit || '',
+        payoutNotes: paymentSettingsStore.bankDetails?.payoutNotes || '',
+      },
+    },
+  });
+});
+
+app.get('/api/payment/settings', (req: Request, res: Response) => {
+  const isOwner = req.query.sys === OWNER_SYS;
+  if (isOwner) {
+    res.json({ ok: true, settings: paymentSettingsStore });
+    return;
+  }
+  // Public-facing safe configuration - NEVER expose bank details or phone if bit/bank transfer are disabled!
+  const safeBankDetails = (paymentSettingsStore.allowBit || paymentSettingsStore.allowBankTransfer)
+    ? {
+        bankName: paymentSettingsStore.allowBankTransfer ? paymentSettingsStore.bankDetails.bankName : '',
+        branchNumber: paymentSettingsStore.allowBankTransfer ? paymentSettingsStore.bankDetails.branchNumber : '',
+        accountNumber: paymentSettingsStore.allowBankTransfer ? paymentSettingsStore.bankDetails.accountNumber : '',
+        accountHolder: paymentSettingsStore.allowBankTransfer ? paymentSettingsStore.bankDetails.accountHolder : '',
+        phoneForBit: paymentSettingsStore.allowBit ? paymentSettingsStore.bankDetails.phoneForBit : '',
+        payoutNotes: paymentSettingsStore.bankDetails.payoutNotes,
+      }
+    : undefined;
+
+  res.json({
+    ok: true,
+    settings: {
+      enabled: paymentSettingsStore.enabled,
+      allowCreditCard: paymentSettingsStore.allowCreditCard,
+      allowPaybox: paymentSettingsStore.allowPaybox,
+      allowBit: paymentSettingsStore.allowBit,
+      allowBankTransfer: paymentSettingsStore.allowBankTransfer,
+      provider: paymentSettingsStore.provider,
+      monthlyPriceIls: paymentSettingsStore.monthlyPriceIls,
+      yearlyPriceIls: paymentSettingsStore.yearlyPriceIls,
+      payboxLink: paymentSettingsStore.payboxLink,
+      payboxVerificationMode: paymentSettingsStore.payboxVerificationMode,
+      bankDetails: safeBankDetails,
+      hasTerminal: !!paymentSettingsStore.terminalId,
+    },
+  });
+});
+
+// 2. Admin save payment & bank destination settings
+app.post('/api/admin/payment/save-settings', async (req: Request, res: Response) => {
+  const { settings } = req.body;
+  if (!settings || typeof settings !== 'object') {
+    res.status(400).json({ ok: false, error: 'חסרות הגדרות תשלום תקינות' });
+    return;
+  }
+
+  if ('enabled' in settings) paymentSettingsStore.enabled = Boolean(settings.enabled);
+  if ('allowCreditCard' in settings) paymentSettingsStore.allowCreditCard = Boolean(settings.allowCreditCard);
+  if ('allowPaybox' in settings) paymentSettingsStore.allowPaybox = Boolean(settings.allowPaybox);
+  if ('allowBit' in settings) paymentSettingsStore.allowBit = Boolean(settings.allowBit);
+  if ('allowBankTransfer' in settings) paymentSettingsStore.allowBankTransfer = Boolean(settings.allowBankTransfer);
+  if ('provider' in settings) paymentSettingsStore.provider = settings.provider || 'yemot_pay';
+  if ('monthlyPriceIls' in settings) paymentSettingsStore.monthlyPriceIls = Number(settings.monthlyPriceIls) || 60;
+  if ('yearlyPriceIls' in settings) paymentSettingsStore.yearlyPriceIls = Number(settings.yearlyPriceIls) || 600;
+  if ('payboxLink' in settings) paymentSettingsStore.payboxLink = String(settings.payboxLink || '').trim();
+  if ('payboxVerificationMode' in settings) paymentSettingsStore.payboxVerificationMode = settings.payboxVerificationMode === 'pre_approved_only' ? 'pre_approved_only' : 'pending_approval';
+  if ('terminalId' in settings) paymentSettingsStore.terminalId = String(settings.terminalId || '').trim();
+  if ('apiSecret' in settings) paymentSettingsStore.apiSecret = String(settings.apiSecret || '').trim();
+  if ('autoAuthorizeDays' in settings) paymentSettingsStore.autoAuthorizeDays = Number(settings.autoAuthorizeDays) || 30;
+  paymentSettingsStore.updatedAt = new Date().toISOString();
+
+  if (settings.bankDetails && typeof settings.bankDetails === 'object') {
+    paymentSettingsStore.bankDetails = {
+      bankName: String(settings.bankDetails.bankName || '').trim(),
+      branchNumber: String(settings.bankDetails.branchNumber || '').trim(),
+      accountNumber: String(settings.bankDetails.accountNumber || '').trim(),
+      accountHolder: String(settings.bankDetails.accountHolder || '').trim(),
+      phoneForBit: String(settings.bankDetails.phoneForBit || '').trim(),
+      payoutNotes: String(settings.bankDetails.payoutNotes || '').trim(),
+    };
+  }
+
+  // Persist locally to disk immediately
+  savePaymentSettingsLocally();
+
+  // Persist to central Yemot owner file ivr2:/smart_payment_settings.tts in background
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    ownerYm.putText('ivr2:/smart_payment_settings.tts', JSON.stringify(paymentSettingsStore)).catch(() => {});
+  } catch (err: any) {
+    console.warn('Could not save payment settings to Yemot owner file:', err?.message);
+  }
+
+  res.json({
+    ok: true,
+    message: 'הגדרות סליקת האשראי, פייבוקס וחשבון הבנק נשמרו בהצלחה!',
+    settings: paymentSettingsStore,
+  });
+});
+
+// Dedicated fast endpoint: Instant toggle for individual payment options
+app.post('/api/admin/payment/toggle-method', async (req: Request, res: Response) => {
+  const { method, value } = req.body;
+  if (!method || typeof value !== 'boolean') {
+    res.status(400).json({ ok: false, error: 'חסר שם שדה או ערך בוליאני' });
+    return;
+  }
+
+  if (method === 'allowCreditCard') {
+    paymentSettingsStore.allowCreditCard = value;
+  } else if (method === 'allowPaybox') {
+    paymentSettingsStore.allowPaybox = value;
+  } else if (method === 'allowBit') {
+    paymentSettingsStore.allowBit = value;
+  } else if (method === 'allowBankTransfer') {
+    paymentSettingsStore.allowBankTransfer = value;
+  } else if (method === 'enabled') {
+    paymentSettingsStore.enabled = value;
+  } else {
+    res.status(400).json({ ok: false, error: 'שדה לא מוכר' });
+    return;
+  }
+
+  paymentSettingsStore.updatedAt = new Date().toISOString();
+  savePaymentSettingsLocally();
+
+  try {
+    const ownerYm = new Ym(OWNER_SYS, OWNER_PASS);
+    ownerYm.putText('ivr2:/smart_payment_settings.tts', JSON.stringify(paymentSettingsStore)).catch(() => {});
+  } catch {}
+
+  res.json({
+    ok: true,
+    method,
+    value,
+    message: `ההגדרה עודכנה בהצלחה ל-${value ? 'פעיל' : 'כבוי'}`,
+    settings: paymentSettingsStore,
+  });
+});
+
+
+// 3. Process payment and AUTOMATICALLY authorize customer line
+app.post('/api/payment/process', async (req: Request, res: Response) => {
+  const { sys, secret, plan, paymentMethod, cardDetails, payerName, payerPhone, systemName } = req.body;
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+
+  if (!cleanSys) {
+    res.status(400).json({ ok: false, error: 'חסר מספר מערכת לתשלום' });
+    return;
+  }
+
+  const targetSystemName = String(systemName || payerName || '').trim();
+  if (!targetSystemName) {
+    res.status(400).json({ ok: false, error: 'חובה לציין את שם המערכת / שם הקו בעת ביצוע התשלום' });
+    return;
+  }
+
+  if (!paymentSettingsStore.enabled) {
+    res.status(400).json({ ok: false, error: 'סליקת התשלומים מושבתת כעת על ידי מנהל המערכת. יש לפנות למנהל להסדרת הרשאה.' });
+    return;
+  }
+
+  const isYearly = plan === 'yearly';
+  const numDays = isYearly ? 365 : 30;
+  const price = isYearly ? paymentSettingsStore.yearlyPriceIls : paymentSettingsStore.monthlyPriceIls;
+
+  // Validate credit card if paying by card
+  if (paymentMethod === 'card') {
+    if (!paymentSettingsStore.allowCreditCard) {

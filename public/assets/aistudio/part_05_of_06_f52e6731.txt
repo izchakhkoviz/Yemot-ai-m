@@ -1,0 +1,2707 @@
+                    <Zap className={`w-4 h-4 text-amber-300 ${isAuthorizingModel ? 'animate-spin' : ''}`} />
+                    <span>{isAuthorizingModel ? 'יוצר הרשאה ומאשר במודל...' : 'צור והפעל הרשאה למערכת במודל'}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+          </div>
+
+        </div>
+      )}
+
+      {/* TAB 2: 1-Click Unlock All Callers ("אין למערכת הרשאה" resolution) */}
+      {subTab === 'unlock-line' && (
+        <div className="space-y-5 animate-in fade-in">
+          
+          <div className="bg-gradient-to-r from-emerald-950/50 via-slate-900 to-teal-950/40 border border-emerald-500/40 rounded-3xl p-6 shadow-2xl space-y-5">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-600/30 border border-emerald-500/50 flex items-center justify-center text-emerald-300 shrink-0 shadow-lg shadow-emerald-600/20">
+                <Unlock className="w-6 h-6 text-emerald-400" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-lg font-black text-white">
+                  פתיחת הקלטות ושמיעת הודעות לכלל הציבור (ביטול שגיאת "אין למערכת הרשאה")
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
+                  אם מתקשרים מקישים להקלטה או שמיעה והמערכת אומרת להם קולית <strong>"אין למערכת הרשאה"</strong> או <strong>"אין לך הרשאה לשלוחה זו"</strong>, פעולה זו מסירה מיידית את כל קבצי ההגבלה (white_list.ini) משלוחת ההקלטה ({settings.rec || '1'}), משלוחת ההשמעה ({settings.tgtOk || '2'}) ומשורש המערכת.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-slate-950/80 rounded-2xl border border-slate-800 space-y-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div>
+                  <span className="font-bold text-sm text-white block">
+                    מצב השלוחות במערכת {system.sys}:
+                  </span>
+                  <span className="text-xs text-emerald-400 mt-0.5 block">
+                    הקלטה: פתוחה לכל המתקשרים • שמיעה: פתוחה לכל הציבור • ניהול (שלוחה {settings.adm || '8'}): מוגנת למנהלים בלבד
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleUnlockAllCallers}
+                  disabled={isUnlockingAll}
+                  className="w-full sm:w-auto px-5 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black rounded-xl text-xs shadow-xl shadow-emerald-600/30 flex items-center justify-center gap-2 cursor-pointer transition-all"
+                >
+                  <Unlock className={`w-4 h-4 ${isUnlockingAll ? 'animate-spin' : ''}`} />
+                  <span>{isUnlockingAll ? 'מבטל חסימות בימות המשיח...' : 'פתח הקלטות והשמעה לכולם בימות המשיח (הסר חסימות הרשאה)'}</span>
+                </button>
+              </div>
+
+              {unlockReport && (
+                <div className="p-3.5 bg-emerald-950/60 border border-emerald-500/50 rounded-xl space-y-2 animate-in fade-in">
+                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-300">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <span>{unlockReport.message}</span>
+                  </div>
+                  {unlockReport.actions && unlockReport.actions.length > 0 && (
+                    <ul className="text-[11px] text-emerald-200/90 list-disc list-inside space-y-0.5 pr-2">
+                      {unlockReport.actions.map((act, idx) => (
+                        <li key={idx}>{act}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950/50 border border-slate-800">
+                <span className="font-bold text-slate-200 block mb-1">1. שלוחת הקלטה ({settings.rec || '1'})</span>
+                <span className="text-slate-400 text-[11px]">נשארת ללא קובץ white_list.ini, כך שכל מתקשר מכל טלפון מקליט חופשי.</span>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950/50 border border-slate-800">
+                <span className="font-bold text-slate-200 block mb-1">2. שלוחת השמעה ({settings.tgtOk || '2'})</span>
+                <span className="text-slate-400 text-[11px]">פתוחה להאזנה חופשית לכלל הציבור להודעות המאושרות.</span>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950/50 border border-slate-800">
+                <span className="font-bold text-slate-200 block mb-1">3. שלוחת ניהול ({settings.adm || '8'})</span>
+                <span className="text-slate-400 text-[11px]">מוגנת ברשימת טלפוני המנהלים או סיסמה קולית לבחירתך.</span>
+              </div>
+            </div>
+
+            {/* Direct Fix for "מודול זה אינו מאושר / שלוחה איננה מאושרת" */}
+            <div className="mt-4 p-4 rounded-2xl bg-amber-950/40 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-bold text-white block">
+                  שומע "לשימוש בשירות פנו למנהל המערכת, שלוחה זו איננה מאושרת"?
+                </span>
+                <span className="text-[11px] text-amber-200/90 mt-0.5 block">
+                  משנה את שלוחת ההקלטה למודול מובנה (type=record) שאינו תלוי ברישיון API של ימות המשיח.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleFixUnapproved}
+                disabled={isFixingUnapproved}
+                className="w-full sm:w-auto px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shadow-md shadow-amber-500/20"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isFixingUnapproved ? 'animate-spin' : ''}`} />
+                <span>{isFixingUnapproved ? 'מגדיר...' : 'הגדר הקלטה מובנית ללא צורך ב-API'}</span>
+              </button>
+            </div>
+
+            {fixSuccessMsg && (
+              <div className="mt-3 p-3 bg-emerald-950/60 border border-emerald-500/50 rounded-xl text-xs text-emerald-200 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>{fixSuccessMsg}</span>
+              </div>
+            )}
+
+          </div>
+
+        </div>
+      )}
+
+      {/* TAB 3: Caller Whitelist & Extension 8 Managers */}
+      {subTab === 'caller-whitelist' && (
+        <div className="space-y-5 animate-in fade-in">
+          
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-5">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <ShieldAlert className="w-5 h-5 text-indigo-400" />
+                  <span>מורשי טלפוניה ומנהלי שלוחה 8 (שלוחת הניהול הקולית)</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  הגדר מספרי טלפון של מנהלים המורשים להיכנס לשלוחה {settings.adm || '8'} לאישור/דחיית הודעות וחסימת מספרים מטרידים.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={handleInstallPermissionsToYemot}
+                  disabled={isInstalling}
+                  className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 text-white font-bold rounded-xl text-xs shadow-lg shadow-indigo-600/30 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isInstalling ? 'animate-spin' : ''}`} />
+                  <span>{isInstalling ? 'מסנכרן בימות...' : 'סנכרן מורשים בימות'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowCodePreview(true)}
+                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-xs border border-slate-700 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>קובץ white_list.ini</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-xs border border-slate-700 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>ייצא CSV</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Success alert */}
+            {installSuccess && (
+              <div className="p-3 bg-emerald-950/40 border border-emerald-500/40 rounded-xl text-xs text-emerald-200 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>{installSuccess}</span>
+                </div>
+                <button onClick={() => setInstallSuccess(null)} className="text-emerald-400 hover:text-white">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {/* Filter and Add Bar */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2 flex-1">
+                <div className="relative flex-1">
+                  <input
+                    type="text"
+                    placeholder="חפש לפי מספר טלפון או שם..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-600 pl-9 focus:outline-none focus:border-indigo-500"
+                  />
+                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5 pointer-events-none" />
+                </div>
+
+                <select
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value as any)}
+                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500"
+                >
+                  <option value="all">כל התפקידים</option>
+                  <option value="admin">מנהלי שלוחה 8</option>
+                  <option value="recorder">מורשי הקלטה</option>
+                  <option value="blocked">חסומים</option>
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(true)}
+                  className="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>הוסף מספר</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowBulkModal(true)}
+                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-xs border border-slate-700 flex items-center gap-1 cursor-pointer"
+                >
+                  <span>ייבוא מרוכז</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Caller List Table */}
+            <div className="overflow-x-auto rounded-2xl border border-slate-800">
+              <table className="w-full text-right text-xs">
+                <thead className="bg-slate-950/80 text-slate-400 border-b border-slate-800">
+                  <tr>
+                    <th className="py-2.5 px-3 font-semibold">מספר טלפון</th>
+                    <th className="py-2.5 px-3 font-semibold">שם / תיאור</th>
+                    <th className="py-2.5 px-3 font-semibold">תפקיד</th>
+                    <th className="py-2.5 px-3 font-semibold">סטטוס</th>
+                    <th className="py-2.5 px-3 font-semibold text-center">פעולות</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {filteredPermissions.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-500 text-xs">
+                        לא נמצאו רשומות מורשים מתאימות
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredPermissions.map((item) => (
+                      <tr key={item.id} className="hover:bg-slate-800/30 transition-colors">
+                        <td className="py-2.5 px-3 font-mono font-bold text-white text-left" dir="ltr">
+                          {item.phone}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-200">
+                          {item.name}
+                          {item.notes && <span className="text-[10px] text-slate-500 block">{item.notes}</span>}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <select
+                            value={item.role}
+                            onChange={(e) => handleChangeCallerRole(item.id, e.target.value as PermissionRole)}
+                            className="bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-300"
+                          >
+                            <option value="admin">מנהל (שלוחה 8)</option>
+                            <option value="recorder">מורשה הקלטה</option>
+                            <option value="listener">מורשה האזנה</option>
+                            <option value="blocked">חסום</option>
+                          </select>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCallerActive(item.id)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                              item.isActive
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                : 'bg-slate-800 text-slate-500 border-slate-700'
+                            }`}
+                          >
+                            {item.isActive ? 'פעיל' : 'מושהה'}
+                          </button>
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCaller(item.id)}
+                            className="p-1 text-slate-500 hover:text-rose-400 rounded transition-colors cursor-pointer"
+                            title="מחק"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+
+        </div>
+      )}
+
+      {/* TAB 4: Payment, Credit Card & Bank Account Destination Settings */}
+      {subTab === 'payment-settings' && (
+        <div className="space-y-6 animate-in fade-in" dir="rtl">
+          
+          {/* Header Card */}
+          <div className="bg-gradient-to-r from-amber-950/60 via-slate-900 to-indigo-950/60 border border-amber-500/40 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-amber-600/30 border border-amber-500/50 flex items-center justify-center text-amber-300 shadow-lg shadow-amber-600/20 shrink-0">
+                  <CreditCard className="w-6 h-6 text-amber-400" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-lg font-black text-white">
+                      הגדרות סליקת אשראי, ביט וחשבון בנק לקבלת הכספים
+                    </h3>
+                    <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold border ${
+                      paymentConfig.enabled 
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' 
+                        : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                    }`}>
+                      {paymentConfig.enabled ? 'סליקה פעילה באפליקציה' : 'סליקה מושבתת כעת'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-300 mt-1 max-w-3xl leading-relaxed">
+                    כאשר למנהל קו מסתיימת תקופת הניסיון חינם (24 שעות), מופיע לו חלון תשלום מאובטח. מיד עם ביצוע התשלום, <strong>המערכת מאושרת אוטומטית ל-30 ימים או לשנה שלמה</strong>. כאן אתה קובע לאיזה חשבון בנק ייכנסו הכספים, ואילו אפשרויות תשלום יהיו פתוחות.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleSavePaymentSettings()}
+                disabled={isSavingPaymentSettings}
+                className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black rounded-xl text-xs shadow-xl shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all shrink-0 disabled:opacity-50"
+              >
+                <CheckCircle2 className={`w-4 h-4 ${isSavingPaymentSettings ? 'animate-spin' : ''}`} />
+                <span>{isSavingPaymentSettings ? 'שומר הגדרות...' : 'שמור הגדרות סליקה ובנק'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Feedback messages */}
+          {paymentSettingsMessage && (
+            <div className="p-4 bg-emerald-950/60 border border-emerald-500/50 rounded-2xl text-xs text-emerald-200 flex items-center gap-2.5 shadow-lg animate-in fade-in">
+              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+              <span>{paymentSettingsMessage}</span>
+            </div>
+          )}
+
+          {paymentSettingsError && (
+            <div className="p-4 bg-rose-950/60 border border-rose-500/50 rounded-2xl text-xs text-rose-200 flex items-center justify-between gap-2.5 shadow-lg animate-in fade-in">
+              <div className="flex items-center gap-2.5">
+                <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                <span>{paymentSettingsError}</span>
+              </div>
+              <button onClick={() => setPaymentSettingsError(null)} className="text-rose-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* PayBox Action Messages */}
+          {payboxActionMsg && (
+            <div className="p-4 bg-emerald-950/70 border border-emerald-500/60 rounded-2xl text-xs text-emerald-200 flex items-center justify-between gap-2.5 shadow-lg animate-in fade-in">
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                <span className="font-bold">{payboxActionMsg}</span>
+              </div>
+              <button onClick={() => setPayboxActionMsg(null)} className="text-emerald-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {payboxActionError && (
+            <div className="p-4 bg-rose-950/70 border border-rose-500/60 rounded-2xl text-xs text-rose-200 flex items-center justify-between gap-2.5 shadow-lg animate-in fade-in">
+              <div className="flex items-center gap-2.5">
+                <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                <span className="font-bold">{payboxActionError}</span>
+              </div>
+              <button onClick={() => setPayboxActionError(null)} className="text-rose-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* 0. PAYBOX PENDING VERIFICATION QUEUE (Strict anti-fraud protection) */}
+          {(() => {
+            const pendingList = (pendingRequests || []).filter(r => r && r.status === 'pending');
+            return (
+              <div className={`rounded-3xl p-5 shadow-2xl transition-all border ${
+                pendingList.length > 0 
+                  ? 'bg-gradient-to-r from-amber-950/50 via-slate-900 to-rose-950/40 border-amber-500/60 shadow-amber-500/10' 
+                  : 'bg-slate-900/90 border-slate-800'
+              }`}>
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <ShieldAlert className={`w-5 h-5 ${pendingList.length > 0 ? 'text-amber-400 animate-pulse' : 'text-slate-400'}`} />
+                    <div>
+                      <h4 className="text-sm font-black text-white flex items-center gap-2">
+                        <span>תור בקשות פייבוקס לאימות והפעלת קווים</span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
+                          pendingList.length > 0 
+                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 animate-pulse' 
+                            : 'bg-slate-800 text-slate-400 border-slate-700'
+                        }`}>
+                          {pendingList.length > 0 ? `🚨 ${pendingList.length} בקשות ממתינות לאימותך` : 'אין בקשות ממתינות'}
+                        </span>
+                      </h4>
+                      <p className="text-[11px] text-slate-400">
+                        הגנה מחמירה מפני קודים אקראיים: כאשר מנוי מקליד קוד מפייבוקס, הקו אינו מופעל אוטומטית אלא מועבר לכאן לבדיקתך ואישורך בלחיצה אחת
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => fetchPayboxData()}
+                    disabled={isLoadingPayboxData}
+                    className="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl flex items-center gap-1.5 border border-slate-700 transition-colors cursor-pointer shrink-0"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoadingPayboxData ? 'animate-spin' : ''}`} />
+                    <span>רענן תור</span>
+                  </button>
+                </div>
+
+                {pendingList.length === 0 ? (
+                  <div className="pt-4 text-center py-4">
+                    <CheckCircle2 className="w-7 h-7 text-emerald-400/60 mx-auto mb-1.5" />
+                    <p className="text-xs text-slate-300 font-medium">
+                      כל הבקשות אומתו! אין כרגע לקוחות הממתינים לאישור תשלום.
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      לקוחות שמזינים קוד שאינו מוכר במאגר יופיעו כאן מיידית לאישורך, מבלי לקבל הרשאה ללא תשלום.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3 pt-4">
+                    {pendingList.map((req) => (
+                      <div 
+                        key={req.id} 
+                        className="p-4 bg-slate-950/80 border border-amber-500/40 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-lg hover:border-amber-400/60 transition-all"
+                      >
+                        <div className="space-y-1.5 min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-white text-sm bg-slate-900 border border-slate-700 px-2 py-0.5 rounded-lg font-mono">
+                              קו: {req.sys}
+                            </span>
+                            <span className="text-xs font-bold text-amber-200">
+                              {req.systemName || 'שם מערכת לא צוין'}
+                            </span>
+                            <span className="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-bold">
+                              {req.plan === 'yearly' ? 'מסלול שנתי (365 ימים)' : 'מסלול חודשי (30 ימים)'}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-3 text-xs text-slate-300 flex-wrap pt-0.5">
+                            <div className="flex items-center gap-1.5 bg-amber-950/30 border border-amber-500/40 px-2.5 py-1 rounded-xl">
+                              <span className="text-slate-400 text-[11px]">קוד אישור שהוזן:</span>
+                              <span className="font-mono text-amber-300 font-black text-sm select-all">
+                                {req.payboxCode}
+                              </span>
+                            </div>
+
+                            <span className="text-slate-400 text-[11px] flex items-center gap-1">
+                              <Clock className="w-3 h-3 text-slate-500" />
+                              <span>{req.requestedAt}</span>
+                            </span>
+
+                            {(req.payerName || req.payerPhone) && (
+                              <span className="text-slate-400 text-[11px]">
+                                {req.payerName ? `מאת: ${req.payerName}` : ''} {req.payerPhone ? `(${req.payerPhone})` : ''}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 w-full md:w-auto shrink-0 pt-2 md:pt-0">
+                          <button
+                            type="button"
+                            disabled={processingPendingId === req.id}
+                            onClick={() => handleApprovePending(req.id, req.sys, req.systemName)}
+                            className="flex-1 md:flex-none px-4 py-2 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-black rounded-xl text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
+                          >
+                            <CheckCircle2 className={`w-4 h-4 ${processingPendingId === req.id ? 'animate-spin' : ''}`} />
+                            <span>אשר תשלום והפעל קו</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={processingPendingId === req.id}
+                            onClick={() => handleRejectPending(req.id, req.sys)}
+                            className="px-3 py-2 bg-slate-900 hover:bg-rose-950/50 text-rose-400 hover:text-rose-300 border border-rose-500/30 hover:border-rose-500/60 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+                            title="דחה בקשה"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* Configuration Form */}
+          <form onSubmit={handleSavePaymentSettings} className="space-y-6">
+
+            {/* 1. Toggle Payment Methods Card */}
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <CreditCard className="w-5 h-5 text-indigo-400" />
+                  <h4 className="text-sm font-bold text-white">אפשרויות והפעלת אמצעי תשלום</h4>
+                </div>
+                {toggleFeedback && (
+                  <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full animate-in fade-in">
+                    {toggleFeedback}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                
+                {/* Master Switch */}
+                <div className={`p-4 rounded-2xl border transition-all ${
+                  paymentConfig.enabled ? 'bg-amber-950/20 border-amber-500/40' : 'bg-slate-950 border-slate-800'
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white">אפשרות תשלום באפליקציה</span>
+                    <input
+                      type="checkbox"
+                      checked={paymentConfig.enabled}
+                      onChange={(e) => handleTogglePaymentMethod('enabled', e.target.checked)}
+                      className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
+                    כאשר מסומן, מנהלי קווים יכולים לשלם באפליקציה כשתקופת הניסיון מסתיימת.
+                  </p>
+                </div>
+
+                {/* PayBox Switch (0 NIS Setup, Anonymous) */}
+                <div className={`p-4 rounded-2xl border transition-all ${
+                  paymentConfig.allowPaybox ? 'bg-amber-950/30 border-amber-500/50 shadow-md shadow-amber-500/10' : 'bg-slate-950 border-slate-800'
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                      <span>קבוצת פייבוקס (PayBox - מומלץ: 0 ₪ הקמה וחסוי 100%)</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={paymentConfig.allowPaybox}
+                      onChange={(e) => handleTogglePaymentMethod('allowPaybox', e.target.checked)}
+                      className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
+                    תשלום בכרטיס אשראי דרך קישור קבוצה חסוי של פייבוקס - ללא דמי הקמת מסוף וללא חשיפת פרטיך האישיים!
+                  </p>
+                </div>
+
+                {/* Credit Card Switch */}
+                <div className={`p-4 rounded-2xl border transition-all ${
+                  paymentConfig.allowCreditCard ? 'bg-indigo-950/20 border-indigo-500/40' : 'bg-slate-950 border-slate-800'
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <CreditCard className="w-3.5 h-3.5 text-indigo-400" />
+                      <span>כרטיס אשראי ישיר (טופס סליקה)</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={paymentConfig.allowCreditCard}
+                      onChange={(e) => handleTogglePaymentMethod('allowCreditCard', e.target.checked)}
+                      className="w-4 h-4 accent-indigo-500 rounded cursor-pointer"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
+                    סליקת כרטיסי אשראי ישראליים ובינלאומיים (ויזה, מסטרקארד, ישראכרט) עם אימות מיידי.
+                  </p>
+                </div>
+
+                {/* Bit Switch */}
+                <div className={`p-4 rounded-2xl border transition-all ${
+                  paymentConfig.allowBit ? 'bg-cyan-950/20 border-cyan-500/40' : 'bg-slate-950 border-slate-800'
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <Smartphone className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>אפליקציית ביט (Bit)</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={paymentConfig.allowBit}
+                      onChange={(e) => handleTogglePaymentMethod('allowBit', e.target.checked)}
+                      className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
+                    הצגת מספר הטלפון שלך להעברה מהירה באפליקציית ביט.
+                  </p>
+                </div>
+
+                {/* Bank Transfer Switch */}
+                <div className={`p-4 rounded-2xl border transition-all ${
+                  paymentConfig.allowBankTransfer ? 'bg-emerald-950/20 border-emerald-500/40' : 'bg-slate-950 border-slate-800'
+                }`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>העברה בנקאית ישירה</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={paymentConfig.allowBankTransfer}
+                      onChange={(e) => handleTogglePaymentMethod('allowBankTransfer', e.target.checked)}
+                      className="w-4 h-4 accent-emerald-500 rounded cursor-pointer"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
+                    הצגת פרטי חשבון הבנק שלך להעברה בנקאית רגילה או זה"ב.
+                  </p>
+                </div>
+
+              </div>
+
+              {/* Anonymity & Privacy Assurance Banner */}
+              <div className="p-3.5 bg-slate-950 border border-indigo-500/30 rounded-2xl flex items-start gap-3 mt-3">
+                <Lock className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
+                <div className="space-y-0.5 text-xs text-slate-300">
+                  <span className="font-bold text-white block">שמירה על אנונימיות מוחלטת מול מנהלי הקווים:</span>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    כאשר משתמשים בפייבוקס או בסליקת אשראי ישירה (וביט/העברה בנקאית כבויים), <strong>אף לקוח אינו יכול לראות את מספר הטלפון שלך, את שמך הפרטי או את פרטי חשבון הבנק שלך!</strong> הכסף מועבר ישירות לחשבונך מאחורי הקלעים ללא כל חשיפה.
+                  </p>
+                </div>
+              </div>
+
+            </div>
+
+            {/* 2. Pricing & Plans Card */}
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+              <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+                <Banknote className="w-5 h-5 text-amber-400" />
+                <h4 className="text-sm font-bold text-white">מחירון המנוי שיוצג למנהלי הקווים</h4>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                  <label className="block text-xs font-bold text-slate-200 mb-1.5">
+                    מחיר מנוי חודשי (₪ ל-30 ימים):
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={paymentConfig.monthlyPriceIls}
+                      placeholder="הזן מחיר חודשי"
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '');
+                        setPaymentConfig({ ...paymentConfig, monthlyPriceIls: val });
+                      }}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white font-mono text-base font-bold pl-12"
+                    />
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">
+                      ₪ / חודש
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-slate-400 mt-1 block">
+                    המחיר הסטנדרטי להפעלת מערכת לחודש ימים מלא (30 ימי תוקף).
+                  </span>
+                </div>
+
+                <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                  <label className="block text-xs font-bold text-slate-200 mb-1.5">
+                    מחיר מנוי שנתי מוזל (₪ ל-365 ימים):
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={paymentConfig.yearlyPriceIls}
+                      placeholder="הזן מחיר שנתי"
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '');
+                        setPaymentConfig({ ...paymentConfig, yearlyPriceIls: val });
+                      }}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white font-mono text-base font-bold pl-12"
+                    />
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">
+                      ₪ / שנה
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-slate-400 mt-1 block">
+                    מחיר שנתי מוזל המעניק 12 חודשי שימוש רצופים (מומלץ 600 ₪ = 50 ₪ לחודש).
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Bank Account Destination Card (לאיזה חשבון בנק ייכנס הכסף) */}
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+              <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+                <Building2 className="w-5 h-5 text-emerald-400" />
+                <div>
+                  <h4 className="text-sm font-bold text-white">פרטי חשבון בנק לקבלת הכספים</h4>
+                  <p className="text-[11px] text-slate-400">פרטי החשבון שאליו יופקדו הכספים מסליקת האשראי, העברות בנקאיות והעברות בביט</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">שם הבנק / קוד בנק:</label>
+                  <input
+                    type="text"
+                    placeholder="למשל: בנק הפועלים (12) או לאומי (10)"
+                    value={paymentConfig.bankDetails?.bankName || ''}
+                    onChange={(e) => setPaymentConfig({
+                      ...paymentConfig,
+                      bankDetails: { ...(paymentConfig.bankDetails || { bankName: '', branchNumber: '', accountNumber: '', accountHolder: '', phoneForBit: '', payoutNotes: '' }), bankName: e.target.value }
+                    })}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">מספר סניף:</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    placeholder="למשל: 610"
+                    value={paymentConfig.bankDetails?.branchNumber || ''}
+                    onChange={(e) => setPaymentConfig({
+                      ...paymentConfig,
+                      bankDetails: { ...(paymentConfig.bankDetails || { bankName: '', branchNumber: '', accountNumber: '', accountHolder: '', phoneForBit: '', payoutNotes: '' }), branchNumber: e.target.value }
+                    })}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-mono text-left"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">מספר חשבון בנק:</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    placeholder="למשל: 123456"
+                    value={paymentConfig.bankDetails?.accountNumber || ''}
+                    onChange={(e) => setPaymentConfig({
+                      ...paymentConfig,
+                      bankDetails: { ...(paymentConfig.bankDetails || { bankName: '', branchNumber: '', accountNumber: '', accountHolder: '', phoneForBit: '', payoutNotes: '' }), accountNumber: e.target.value }
+                    })}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-mono text-left"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">שם המוטב / בעל החשבון:</label>
+                  <input
+                    type="text"
+                    placeholder="שם העסק / שמך המלא"
+                    value={paymentConfig.bankDetails?.accountHolder || ''}
+                    onChange={(e) => setPaymentConfig({
+                      ...paymentConfig,
+                      bankDetails: { ...(paymentConfig.bankDetails || { bankName: '', branchNumber: '', accountNumber: '', accountHolder: '', phoneForBit: '', payoutNotes: '' }), accountHolder: e.target.value }
+                    })}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">מספר טלפון לקבלת כספים בביט (Bit):</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    placeholder="050-1234567"
+                    value={paymentConfig.bankDetails?.phoneForBit || ''}
+                    onChange={(e) => setPaymentConfig({
+                      ...paymentConfig,
+                      bankDetails: { ...(paymentConfig.bankDetails || { bankName: '', branchNumber: '', accountNumber: '', accountHolder: '', phoneForBit: '', payoutNotes: '' }), phoneForBit: e.target.value }
+                    })}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-mono text-left"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">הערות להעברה / הנחיה למפקיד:</label>
+                  <input
+                    type="text"
+                    placeholder="למשל: יש לציין מספר מערכת בהערת ההעברה"
+                    value={paymentConfig.bankDetails?.payoutNotes || ''}
+                    onChange={(e) => setPaymentConfig({
+                      ...paymentConfig,
+                      bankDetails: { ...(paymentConfig.bankDetails || { bankName: '', branchNumber: '', accountNumber: '', accountHolder: '', phoneForBit: '', payoutNotes: '' }), payoutNotes: e.target.value }
+                    })}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white"
+                  />
+                </div>
+
+              </div>
+            </div>
+
+            {/* 3b. PayBox Group Configuration (0 NIS Setup, Anonymous) */}
+            <div className="bg-slate-900 border border-amber-500/30 rounded-3xl p-5 shadow-xl space-y-4">
+              <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+                <Sparkles className="w-5 h-5 text-amber-400" />
+                <div>
+                  <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                    <span>חיבור קבוצת פייבוקס (PayBox)</span>
+                    <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-bold">
+                      0 ₪ הקמה | 100% חסוי | כרטיסי אשראי
+                    </span>
+                  </h4>
+                  <p className="text-[11px] text-slate-400">
+                    הפתרון המושלם לסליקה מיידית וחינמית לחלוטין ללא דמי הקמת מסוף וללא חשיפת פרטיך האישיים למנהלי הקווים
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-200 mb-1.5">
+                  קישור לקבוצת הפייבוקס שלך (PayBox Share Link):
+                </label>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <div className="relative flex-1">
+                    <input
+                      type="url"
+                      dir="ltr"
+                      placeholder="https://payboxapp.page.link/..."
+                      value={paymentConfig.payboxLink}
+                      onChange={(e) => setPaymentConfig({ ...paymentConfig, payboxLink: e.target.value })}
+                      onBlur={() => handleSavePayboxLink()}
+                      className="w-full bg-slate-950 border border-amber-500/40 rounded-xl px-4 py-2.5 text-xs text-amber-200 font-mono text-left focus:outline-none focus:border-amber-400 placeholder:text-slate-600"
+                    />
+                    <Sparkles className="w-4 h-4 text-amber-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isSavingPayboxLink}
+                    onClick={() => handleSavePayboxLink()}
+                    className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-md shadow-amber-500/20 shrink-0 disabled:opacity-50"
+                  >
+                    <Save className={`w-3.5 h-3.5 ${isSavingPayboxLink ? 'animate-spin' : ''}`} />
+                    <span>{isSavingPayboxLink ? 'שומר...' : 'שמור קישור'}</span>
+                  </button>
+                </div>
+                
+                {payboxLinkSavedFeedback ? (
+                  <span className="text-[11px] text-emerald-400 font-bold flex items-center gap-1 mt-1.5 animate-in fade-in">
+                    <Check className="w-3.5 h-3.5" />
+                    <span>{payboxLinkSavedFeedback}</span>
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-slate-400 mt-1 block">
+                    הקישור נשמר לצמיתות ונשאר קבוע גם לאחר סגירה ופתיחה. הלקוח לוחץ עליו ומשלם ישירות לקבוצה.
+                  </span>
+                )}
+              </div>
+
+              {/* PayBox Verification Mode Settings */}
+              <div className="p-4 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-3">
+                <label className="block text-xs font-bold text-slate-200">
+                  מדיניות אבטחה ואימות קודי אישור:
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-all ${
+                    paymentConfig.payboxVerificationMode !== 'pre_approved_only'
+                      ? 'bg-amber-950/30 border-amber-500/50 text-white'
+                      : 'bg-slate-900 border-slate-800 text-slate-400'
+                  }`}>
+                    <input
+                      type="radio"
+                      name="payboxMode"
+                      checked={paymentConfig.payboxVerificationMode !== 'pre_approved_only'}
+                      onChange={() => setPaymentConfig({ ...paymentConfig, payboxVerificationMode: 'pending_approval' })}
+                      className="mt-0.5 accent-amber-500"
+                    />
+                    <div className="text-xs">
+                      <span className="font-bold block text-amber-300">תור אישור מנהל (מומלץ)</span>
+                      <span className="text-[11px] text-slate-300 block mt-0.5">
+                        קוד שמוזן במאגר מאושר מיד 24/7. קוד לא מוכר מועבר לתור אישורך <strong>והקו אינו נפתח</strong> עד שאתה בודק ומאשר בלחיצה אחת.
+                      </span>
+                    </div>
+                  </label>
+
+                  <label className={`p-3 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-all ${
+                    paymentConfig.payboxVerificationMode === 'pre_approved_only'
+                      ? 'bg-amber-950/30 border-amber-500/50 text-white'
+                      : 'bg-slate-900 border-slate-800 text-slate-400'
+                  }`}>
+                    <input
+                      type="radio"
+                      name="payboxMode"
+                      checked={paymentConfig.payboxVerificationMode === 'pre_approved_only'}
+                      onChange={() => setPaymentConfig({ ...paymentConfig, payboxVerificationMode: 'pre_approved_only' })}
+                      className="mt-0.5 accent-amber-500"
+                    />
+                    <div className="text-xs">
+                      <span className="font-bold block text-amber-300">מאגר קודים בלבד (מחמיר)</span>
+                      <span className="text-[11px] text-slate-300 block mt-0.5">
+                        הלקוח חייב להקליד קוד שנמצא מראש במאגר המאושר. כל קוד אחר נדחה אוטומטית על הסף.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              {/* Pre-Approved Codes Pool Manager */}
+              <div className="p-4 bg-slate-950/90 border border-amber-500/30 rounded-2xl space-y-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+                  <div className="flex items-center gap-2">
+                    <Key className="w-4 h-4 text-amber-400" />
+                    <div>
+                      <h5 className="text-xs font-bold text-white flex items-center gap-2">
+                        <span>מאגר קודי אישור מאומתים מפייבוקס (לאישור אוטומטי 24/7)</span>
+                        <span className="text-[10px] bg-slate-800 text-amber-300 px-2 py-0.5 rounded-full font-mono border border-slate-700">
+                          {approvedCodes.length} קודים
+                        </span>
+                      </h5>
+                      <p className="text-[11px] text-slate-400">
+                        כשאתה מקבל תשלום בפייבוקס, רשום כאן את מספר האישור/אסמכתא. כשהלקוח יקליד אותו, הקו שלו יופעל אוטומטית מיידית ללא המתנה!
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Add new pre-approved code input */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                  <input
+                    type="text"
+                    dir="ltr"
+                    placeholder="מספר אישור/אסמכתא מפייבוקס (למשל: 489201 או PAY-123)"
+                    value={newPayboxCodeInput}
+                    onChange={(e) => setNewPayboxCodeInput(e.target.value)}
+                    className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-mono text-left focus:border-amber-400 placeholder:text-slate-600"
+                  />
+                  <input
+                    type="text"
+                    placeholder="הערה (אופציונלי, למשל: שולם ע״י יוסי 60 ₪)"
+                    value={newPayboxCodeNotes}
+                    onChange={(e) => setNewPayboxCodeNotes(e.target.value)}
+                    className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:border-amber-400 placeholder:text-slate-600"
+                  />
+                  <button
+                    type="button"
+                    disabled={isAddingCode || !newPayboxCodeInput.trim()}
+                    onClick={handleAddPayboxCode}
+                    className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 shrink-0 shadow-md shadow-amber-500/10"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{isAddingCode ? 'מוסיף...' : 'הוסף קוד מאושר'}</span>
+                  </button>
+                </div>
+
+                {/* Codes List Table */}
+                {(!approvedCodes || approvedCodes.length === 0) ? (
+                  <div className="text-center py-4 bg-slate-900/50 rounded-xl border border-slate-800/80">
+                    <p className="text-xs text-slate-400">
+                      אין כרגע קודים במאגר. כל קוד שתקבל בהתראות פייבוקס תוכל להוסיף כאן, או לאשר ישירות מתור הבקשות למעלה.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-800">
+                    <table className="w-full text-right text-xs">
+                      <thead className="bg-slate-900 text-slate-400 text-[11px] sticky top-0 border-b border-slate-800">
+                        <tr>
+                          <th className="p-2.5 font-bold">קוד אסמכתא</th>
+                          <th className="p-2.5 font-bold">תאריך</th>
+                          <th className="p-2.5 font-bold">הערה</th>
+                          <th className="p-2.5 font-bold">סטטוס</th>
+                          <th className="p-2.5 font-bold text-center">פעולות</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800 bg-slate-950/60">
+                        {(approvedCodes || []).map((item) => (
+                          <tr key={item.code} className="hover:bg-slate-900/40">
+                            <td className="p-2.5 font-mono font-bold text-amber-300">
+                              {item.code}
+                            </td>
+                            <td className="p-2.5 text-slate-400 text-[11px]">
+                              {item.addedAt}
+                            </td>
+                            <td className="p-2.5 text-slate-300 text-[11px]">
+                              {item.notes || '-'}
+                            </td>
+                            <td className="p-2.5">
+                              {item.isUsed ? (
+                                <span className="inline-flex items-center gap-1 text-[10px] bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded-full font-bold">
+                                  <Check className="w-3 h-3" />
+                                  <span>נוצל בקו {item.usedBySystem}</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
+                                  <span>פעיל לשימוש</span>
+                                </span>
+                              )}
+                            </td>
+                            <td className="p-2.5 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePayboxCode(item.code)}
+                                className="text-slate-500 hover:text-rose-400 p-1 rounded transition-colors cursor-pointer"
+                                title="מחק קוד"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Step-by-Step Hebrew Guide */}
+              <div className="p-4 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-3">
+                <h5 className="text-xs font-bold text-amber-300 flex items-center gap-2">
+                  <Smartphone className="w-4 h-4 text-amber-400" />
+                  <span>מדריך צעד-אחר-צעד: איך להקים את הקבוצה בפייבוקס תוך 2 דקות</span>
+                </h5>
+                <ol className="text-xs text-slate-300 space-y-2 list-decimal list-inside pr-1 leading-relaxed">
+                  <li>
+                    <strong className="text-white">הורדה ופתיחה:</strong> פתח את אפליקציית <span className="text-amber-300 font-bold">PayBox</span> בטלפון (זמינה בחינם ב-Google Play / App Store).
+                  </li>
+                  <li>
+                    <strong className="text-white">יצירת קבוצה:</strong> לחץ על כפתור <strong>"קבוצה חדשה"</strong> (או "איסוף כספים").
+                  </li>
+                  <li>
+                    <strong className="text-white">שם הקבוצה:</strong> תן לקבוצה שם כללי ומקצועי (למשל: <code className="text-amber-200 bg-slate-900 px-1.5 py-0.5 rounded font-mono">מנוי מערכת חכמה - ימות המשיח</code>). כך הלקוחות רואים רק את שם הקבוצה ולא את שמך הפרטי!
+                  </li>
+                  <li>
+                    <strong className="text-white">הגדרת פרטיות ואנונימיות:</strong> בהגדרות הקבוצה, סמן ב-V <strong>"הסתרת רשימת המשתתפים"</strong>. כך אף לקוח לא רואה מי שילם, ולא רואה את מספר הטלפון או פרטי החשבון שלך!
+                  </li>
+                  <li>
+                    <strong className="text-white">העתקת הקישור:</strong> לחץ על כפתור <strong>"שיתוף קבוצה"</strong> או <strong>"העתק קישור"</strong>, והדבק את הקישור שנוצר בתיבה שלמעלה.
+                  </li>
+                  <li>
+                    <strong className="text-white">משיכת הכסף לבנק:</strong> כל לקוח שמשלם באשראי מזכה את יתרת הפייבוקס שלך. מתי שתרצה, לחץ בפייבוקס על <strong>"משיכת כספים לחשבון בנק"</strong> – והכסף מועבר ישירות לחשבון הבנק שלך בחינם (0 ₪ עמלת העברה)!
+                  </li>
+                </ol>
+              </div>
+            </div>
+
+            {/* 4. Clearing Gateway / Provider Configuration */}
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+              <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+                <ShieldCheck className="w-5 h-5 text-indigo-400" />
+                <div>
+                  <h4 className="text-sm font-bold text-white">מסוף סליקת אשראי מאובטח (PCI-DSS)</h4>
+                  <p className="text-[11px] text-slate-400">חיבור לספק סליקה אלקטרוני להעברת כספים ישירות לחשבון הבנק המוגדר למעלה</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">ספק סליקה:</label>
+                  <select
+                    value={paymentConfig.provider}
+                    onChange={(e) => setPaymentConfig({ ...paymentConfig, provider: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white"
+                  >
+                    <option value="yemot_pay">ימות המשיח - סליקה מובנית (Yemot Pay / שלוחת אשראי)</option>
+                    <option value="paybox">פייבוקס (PayBox - קבוצת איסוף חסויה ללא עמלות הקמה)</option>
+                    <option value="nedarim_plus">נדרים פלוס (Nedarim Plus - שותף רשמי של ימות המשיח)</option>
+                    <option value="tranzila">טרנזילה (Tranzila)</option>
+                    <option value="meshulam">משולם (Meshulam / Grow)</option>
+                    <option value="cardcom">קארדקום (Cardcom)</option>
+                    <option value="manual_bank">העברה בנקאית ישירה / ביט בלבד (ללא חברת אשראי)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                    {paymentConfig.provider === 'yemot_pay'
+                      ? 'מספר מערכת ימות המשיח / שלוחת סליקה:'
+                      : 'מספר מסוף / מזהה מוסד (Terminal ID):'}
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    placeholder={paymentConfig.provider === 'yemot_pay' ? 'למשל: 0772023014 או שלוחה 9' : 'למשל: 123456'}
+                    value={paymentConfig.terminalId}
+                    onChange={(e) => setPaymentConfig({ ...paymentConfig, terminalId: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-mono text-left"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                    {paymentConfig.provider === 'yemot_pay'
+                      ? 'מפתח API / סיסמת שלוחת סליקה בימות:'
+                      : 'מפתח API סודי (Secret Token):'}
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="••••••••••••••••"
+                    value={paymentConfig.apiSecret}
+                    onChange={(e) => setPaymentConfig({ ...paymentConfig, apiSecret: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white font-mono text-left"
+                  />
+                </div>
+
+              </div>
+
+              {/* Explanatory Guide on Yemot Clearing & Bank Deposit */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                
+                <div className="p-3.5 bg-purple-950/25 border border-purple-500/30 rounded-2xl text-xs space-y-1.5">
+                  <span className="font-bold text-purple-300 flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-purple-400" />
+                    <span>איך עובדת סליקה דרך ימות המשיח?</span>
+                  </span>
+                  <p className="text-slate-300 leading-relaxed text-[11px]">
+                    חברת ימות המשיח מספקת שירות סליקה רשמי המקושר ישירות לחשבון המערכת שלך (בשיתוף נדרים פלוס וטרנזילה).
+                    כל מה שנדרש זה לבקש משירות הלקוחות של ימות המשיח לפתוח לך מסוף סליקה לחשבונך.
+                    הם מגדירים את הזיכוי ישירות לחשבון הבנק שהזנת למעלה בסעיף 3, וכל התקבולים מועברים אוטומטית לחשבונך!
+                  </p>
+                </div>
+
+                <div className="p-3.5 bg-emerald-950/25 border border-emerald-500/30 rounded-2xl text-xs space-y-1.5">
+                  <span className="font-bold text-emerald-300 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>האם אפשר רק לשים פרטי בנק בלי חברת אשראי?</span>
+                  </span>
+                  <p className="text-slate-300 leading-relaxed text-[11px]">
+                    <strong>כן בהחלט!</strong> אם אין לך עדיין מסוף אשראי, סמן למעלה <em>"העברה בנקאית ישירה"</em> או <em>"אפליקציית ביט"</em>.
+                    הלקוחות יראו את פרטי הבנק ומספר הביט שלך, ויעבירו לך ישירות מחשבונם לחשבונך ללא צורך במסוף סליקה וללא עמלות.
+                  </p>
+                </div>
+
+              </div>
+
+              <div className="p-3.5 bg-indigo-950/30 border border-indigo-500/30 rounded-2xl flex items-start gap-3">
+                <Lock className="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" />
+                <p className="text-xs text-indigo-200 leading-relaxed">
+                  <strong>אבטחה והרשאה מיידית:</strong> כרטיסי האשראי מעובדים בהצפנה מלאה. עם השלמת התשלום, המערכת מתחברת אוטומטית לקובץ ההרשאות המרכזי בימות המשיח ומאשרת את קו הלקוח ל-30 ימים או לשנה ללא צורך בהתערבות ידנית מצדך.
+                </p>
+              </div>
+            </div>
+
+            {/* Bottom Save Action */}
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="submit"
+                disabled={isSavingPaymentSettings}
+                className="px-6 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black rounded-xl text-xs shadow-xl shadow-amber-500/20 flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
+              >
+                <CheckCircle2 className={`w-4 h-4 ${isSavingPaymentSettings ? 'animate-spin' : ''}`} />
+                <span>{isSavingPaymentSettings ? 'שומר שינויים...' : 'שמור את כל הגדרות הסליקה וחשבון הבנק'}</span>
+              </button>
+            </div>
+
+          </form>
+
+          {/* 5. Payments & Registered Systems Log */}
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <Banknote className="w-5 h-5 text-emerald-400" />
+                <div>
+                  <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                    <span>יומן עסקאות ותשלומים שהתקבלו</span>
+                    <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full font-mono">
+                      {paymentLogs.length} תשלומים
+                    </span>
+                  </h4>
+                  <p className="text-[11px] text-slate-400">
+                    רשימת כל המערכות ששילמו מנוי עם שם המערכת שנמסר בהרשמה ותוקף ההרשאה
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={fetchPaymentSettings}
+                className="text-xs text-indigo-400 hover:text-indigo-300 font-bold transition-colors cursor-pointer"
+              >
+                רענן יומן
+              </button>
+            </div>
+
+            {(!paymentLogs || paymentLogs.length === 0) ? (
+              <div className="p-6 text-center text-xs text-slate-500 bg-slate-950/60 rounded-2xl border border-slate-800">
+                טרם התקבלו תשלומים במערכת.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-2xl border border-slate-800">
+                <table className="w-full text-right text-xs">
+                  <thead className="bg-slate-950 text-slate-400 font-semibold border-b border-slate-800">
+                    <tr>
+                      <th className="py-2.5 px-3">תאריך</th>
+                      <th className="py-2.5 px-3">מספר מערכת</th>
+                      <th className="py-2.5 px-3">שם המערכת (שנמסר בהרשמה)</th>
+                      <th className="py-2.5 px-3">סכום</th>
+                      <th className="py-2.5 px-3">מסלול</th>
+                      <th className="py-2.5 px-3">אמצעי תשלום</th>
+                      <th className="py-2.5 px-3">מזהה אישור</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60 font-mono">
+                    {(paymentLogs || []).map((pay: any, idx: number) => (
+                      <tr key={pay.txId || idx} className="hover:bg-slate-800/40 text-slate-300">
+                        <td className="py-2.5 px-3 text-[11px] text-slate-400 whitespace-nowrap">
+                          {pay.date ? new Date(pay.date).toLocaleDateString('he-IL') : '-'}
+                        </td>
+                        <td className="py-2.5 px-3 font-bold text-white">
+                          {pay.sys}
+                        </td>
+                        <td className="py-2.5 px-3 text-amber-300 font-sans font-bold">
+                          {pay.systemName || pay.payerName || `מערכת ${pay.sys}`}
+                        </td>
+                        <td className="py-2.5 px-3 text-emerald-400 font-bold">
+                          {pay.amount} ₪
+                        </td>
+                        <td className="py-2.5 px-3 font-sans">
+                          {pay.plan || 'חודשי'}
+                        </td>
+                        <td className="py-2.5 px-3 font-sans text-slate-300">
+                          {pay.method || 'אשראי'}
+                        </td>
+                        <td className="py-2.5 px-3 text-[10px] text-slate-400">
+                          {pay.payboxCode || pay.txId}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+        </div>
+      )}
+
+      {/* Add Single Phone Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 overflow-y-auto p-2.5 sm:p-4 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-start sm:justify-center animate-in fade-in" dir="rtl">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl p-4 sm:p-6 space-y-4 my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
+              <h4 className="font-bold text-sm text-white">הוספת מספר טלפון למורשים</h4>
+              <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-white p-1 rounded-lg">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddSingle} className="space-y-3 overflow-y-auto flex-1 overscroll-contain">
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">מספר טלפון:</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="0501234567"
+                  value={newPhone}
+                  onChange={(e) => setNewPhone(e.target.value.replace(/\D/g, ''))}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-mono text-left"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">שם / תיאור:</label>
+                <input
+                  type="text"
+                  placeholder="למשל: מנהל תוכן / מוקדן"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">תפקיד במערכת:</label>
+                <select
+                  value={newRole}
+                  onChange={(e) => setNewRole(e.target.value as PermissionRole)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                >
+                  <option value="admin">מנהל מערכת (גישה לשלוחה 8)</option>
+                  <option value="recorder">מורשה הקלטה (שלוחה 1)</option>
+                  <option value="listener">מורשה האזנה (שלוחה 2)</option>
+                  <option value="blocked">חסום (רשימה שחורה)</option>
+                </select>
+              </div>
+
+              <div className="pt-2 flex gap-2">
+                <button
+                  type="submit"
+                  className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs cursor-pointer"
+                >
+                  הוסף לרשימה
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs cursor-pointer"
+                >
+                  ביטול
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Add Modal */}
+      {showBulkModal && (
+        <div className="fixed inset-0 z-50 overflow-y-auto p-2.5 sm:p-4 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-start sm:justify-center animate-in fade-in" dir="rtl">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-md overflow-hidden shadow-2xl p-4 sm:p-6 space-y-4 my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
+              <h4 className="font-bold text-sm text-white">ייבוא מספרי טלפון מרוכז</h4>
+              <button onClick={() => setShowBulkModal(false)} className="text-slate-400 hover:text-white p-1 rounded-lg">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 overflow-y-auto flex-1 overscroll-contain">
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">הדבק רשימת מספרים (מופרדים בפסיק או שורה חדשה):</label>
+                <textarea
+                  rows={5}
+                  dir="ltr"
+                  placeholder="0501234567&#10;0527654321&#10;0548889999"
+                  value={bulkText}
+                  onChange={(e) => setBulkText(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-300 mb-1">הגדר תפקיד עבור כל המספרים שייובאו:</label>
+                <select
+                  value={bulkRole}
+                  onChange={(e) => setBulkRole(e.target.value as PermissionRole)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                >
+                  <option value="admin">מנהלי מערכת (שלוחה 8)</option>
+                  <option value="recorder">מורשי הקלטה</option>
+                  <option value="listener">מורשי האזנה</option>
+                  <option value="blocked">חסומים</option>
+                </select>
+              </div>
+
+              <div className="pt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleBulkAdd}
+                  className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs cursor-pointer"
+                >
+                  ייבא מספרים
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowBulkModal(false)}
+                  className="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs cursor-pointer"
+                >
+                  ביטול
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Code Preview Modal */}
+      {showCodePreview && (
+        <div className="fixed inset-0 z-50 overflow-y-auto p-2.5 sm:p-4 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-start sm:justify-center animate-in fade-in" dir="rtl">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl p-4 sm:p-6 space-y-4 my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
+              <h4 className="font-bold text-sm text-white">תצוגת קובץ white_list.ini של ימות המשיח</h4>
+              <button onClick={() => setShowCodePreview(false)} className="text-slate-400 hover:text-white p-1 rounded-lg">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto flex-1 space-y-3 overscroll-contain">
+              <pre className="bg-slate-950 p-4 rounded-xl border border-slate-800 text-[11px] text-indigo-300 font-mono text-left max-h-72 overflow-y-auto whitespace-pre-wrap" dir="ltr">
+                {generateWhiteListIni()}
+              </pre>
+            </div>
+
+            <div className="flex gap-2 pt-2 border-t border-slate-800 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(generateWhiteListIni());
+                  setCopiedKey('ini');
+                  setTimeout(() => setCopiedKey(null), 2000);
+                }}
+                className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>{copiedKey === 'ini' ? 'הועתק ללוח!' : 'העתק תוכן קובץ'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCodePreview(false)}
+                className="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs cursor-pointer"
+              >
+                סגור
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Modal: Set Validity */}
+      {validityDialog.isOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in" dir="rtl">
+          <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-indigo-400" />
+                <span>עריכת תוקף למערכת {validityDialog.sys}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setValidityDialog({ isOpen: false, sys: '', days: 0 })}
+                className="text-slate-400 hover:text-white p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-400">
+              הזן את מספר הימים לתוקף ההרשאה במערכת (הזן 0 להרשאה קבועה ללא הגבלת זמן):
+            </p>
+
+            <div className="grid grid-cols-4 gap-1.5">
+              {[
+                { label: 'קבוע (0)', val: 0 },
+                { label: '30 יום', val: 30 },
+                { label: '90 יום', val: 90 },
+                { label: 'שנה', val: 365 },
+              ].map(opt => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  onClick={() => setValidityDialog(prev => ({ ...prev, days: opt.val }))}
+                  className={`py-1.5 px-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
+                    validityDialog.days === opt.val
+                      ? 'bg-indigo-600 border-indigo-400 text-white shadow-sm'
+                      : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                מספר ימים ידני:
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={validityDialog.days}
+                onChange={e => setValidityDialog(prev => ({ ...prev, days: Math.max(0, parseInt(e.target.value || '0', 10)) }))}
+                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-mono text-center focus:outline-none focus:border-indigo-500"
+              />
+              <span className="text-[10px] text-slate-500 mt-1 block text-center">
+                {validityDialog.days === 0 ? 'המערכת תאושר ללא הגבלת זמן' : `המערכת תאושר ל-${validityDialog.days} ימים`}
+              </span>
+            </div>
+
+            <div className="flex gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={handleConfirmSetValidity}
+                className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer"
+              >
+                שמור תוקף במודל
+              </button>
+              <button
+                type="button"
+                onClick={() => setValidityDialog({ isOpen: false, sys: '', days: 0 })}
+                className="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-xs cursor-pointer"
+              >
+                ביטול
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Modal: Delete Confirmation */}
+      {deleteDialog.isOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in" dir="rtl">
+          <div className="bg-slate-900 border border-rose-500/40 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-rose-300 flex items-center gap-2">
+                <Trash2 className="w-4 h-4 text-rose-400" />
+                <span>מחיקת מערכת {deleteDialog.sys}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setDeleteDialog({ isOpen: false, sys: '' })}
+                className="text-slate-400 hover:text-white p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-300 leading-relaxed">
+              האם אתה בטוח שברצונך למחוק ולבטל את הרישוי למערכת <span className="font-mono font-bold text-rose-300">{deleteDialog.sys}</span>?
+            </p>
+            <p className="text-[11px] text-slate-400 bg-rose-500/10 border border-rose-500/20 p-2.5 rounded-xl leading-relaxed">
+              פעולה זו תסיר את המערכת לחלוטין מהפלטפורמה הקולית, תמחק את רישומי המודל, ותבטל את שיוכה למערכת הראשית.
+            </p>
+
+            <div className="flex gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                className="flex-1 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer shadow"
+              >
+                מחק עכשיו והסר רישוי
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeleteDialog({ isOpen: false, sys: '' })}
+                className="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-xs cursor-pointer"
+              >
+                ביטול
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Modal: Set Password */}
+      {passwordDialog.isOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in" dir="rtl">
+          <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-indigo-400" />
+                <span>הגדרת סיסמה למערכת {passwordDialog.sys}</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPasswordDialog({ isOpen: false, sys: '', password: '' })}
+                className="text-slate-400 hover:text-white p-1 rounded-lg"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-400">
+              הזן את סיסמת הניהול החדשה בימות המשיח עבור מערכת זו (או השאר ריק למחיקת הסיסמה):
+            </p>
+
+            <div>
+              <input
+                type="text"
+                dir="ltr"
+                placeholder="הזן סיסמה חדשה..."
+                value={passwordDialog.password}
+                onChange={e => setPasswordDialog(prev => ({ ...prev, password: e.target.value }))}
+                className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-mono text-center focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={handleConfirmSetPassword}
+                className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer"
+              >
+                שמור סיסמה
+              </button>
+              <button
+                type="button"
+                onClick={() => setPasswordDialog({ isOpen: false, sys: '', password: '' })}
+                className="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-xs cursor-pointer"
+              >
+                ביטול
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Modal: Edit Telephone Setup (Extensions, Voices, Password & Filter Rules) */}
+      {setupDialog.isOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in overflow-y-auto" dir="rtl">
+          <div className="bg-slate-900 border border-indigo-500/40 rounded-2xl w-full max-w-2xl p-5 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <Sliders className="w-5 h-5 text-indigo-400" />
+                <div>
+                  <h3 className="text-base font-bold text-white">
+                    ניהול מלא של מערכת {setupDialog.sys} (שלוחות, קולות, סיסמה והגדרות סינון)
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    צפייה ועריכה של כל נתוני המערכת ממש כמו מנהל המערכת בעצמו — מסתנכרן ישירות עם הטלפון וימות המשיח
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {onManageSystemAsAdmin && setupDialog.sys !== system.sys && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSetupDialog(prev => ({ ...prev, isOpen: false }));
+                      onManageSystemAsAdmin(setupDialog.sys, setupDialog.password);
+                    }}
+                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer"
+                  >
+                    פתח בממשק הראשי המלא
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSetupDialog(prev => ({ ...prev, isOpen: false }))}
+                  className="text-slate-400 hover:text-white p-1 rounded-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Password field */}
+            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+              <div>
+                <span className="font-bold text-white block">סיסמת ניהול המערכת בימות המשיח (לאימות וקישור שלוחות):</span>
+                <span className="text-[11px] text-slate-400">הסיסמה המשמשת את שרת הטלפוניה והאתר להתחברות לקו זה</span>
+              </div>
+              <input
+                type="text"
+                dir="ltr"
+                placeholder="הזן או עדכן סיסמת מערכת..."
+                value={setupDialog.password}
+                onChange={e => setSetupDialog(prev => ({ ...prev, password: e.target.value }))}
+                className="w-full sm:w-48 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-emerald-300 font-mono text-center focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">1. שלוחת הקלטה (rec):</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="למשל: 1 או 0/1"
+                  value={setupDialog.rec}
+                  onChange={e => setSetupDialog(prev => ({ ...prev, rec: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-center focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">2. שלוחת ניהול (adm):</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="למשל: 8 או 0/8"
+                  value={setupDialog.adm}
+                  onChange={e => setSetupDialog(prev => ({ ...prev, adm: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-center focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">3. יעד מאושרות (tgtOk):</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="למשל: 2"
+                  value={setupDialog.tgtOk}
+                  onChange={e => setSetupDialog(prev => ({ ...prev, tgtOk: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-center focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">4. יעד ממתינות (tgtPend):</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="למשל: 3"
+                  value={setupDialog.tgtPend}
+                  onChange={e => setSetupDialog(prev => ({ ...prev, tgtPend: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-center focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">5. ארכיון מאושרות (arcOk):</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="למשל: 4"
+                  value={setupDialog.arcOk}
+                  onChange={e => setSetupDialog(prev => ({ ...prev, arcOk: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-center focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">6. ארכיון דחויות (arcNo):</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="למשל: 5"
+                  value={setupDialog.arcNo}
+                  onChange={e => setSetupDialog(prev => ({ ...prev, arcNo: e.target.value }))}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-center focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+              {[
+                { label: 'קול תפריט (menu)', key: 'menuVoice' as const },
+                { label: 'קול הודעות (msg)', key: 'msgVoice' as const },
+                { label: 'קול הסבר פסילה (rsn)', key: 'rsnVoice' as const },
+              ].map((vField) => (
+                <div key={vField.key}>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">{vField.label}:</label>
+                  <select
+                    value={setupDialog[vField.key]}
+                    onChange={e => setSetupDialog(prev => ({ ...prev, [vField.key]: e.target.value }))}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white text-xs focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="Gilad">גלעד (ימות המשיח)</option>
+                    <option value="Avri">אברי (Edge Neural)</option>
+                    <option value="Hila">הילה (Edge Neural)</option>
+                    <option value="Charon">כרון (Gemini AI)</option>
+                    <option value="Fenrir">פנריר (Gemini AI)</option>
+                    <option value="Orus">אורוס (Gemini AI)</option>
+                    <option value="Achird">אכירד (Gemini AI)</option>
+                    <option value="Aoede">אאודה (Gemini AI)</option>
+                    <option value="Leda">לדה (Gemini AI)</option>
+                  </select>
+                </div>
+              ))}
+            </div>
+
+            {/* Filter Rules Editor Section */}
+            <div className="p-3.5 bg-slate-950/90 border border-purple-500/30 rounded-2xl space-y-3 text-xs">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span className="font-bold text-purple-300 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-purple-400" />
+                  <span>הגדרות וכללי הסינון של מערכת {setupDialog.sys} ({setupDialog.rules.length} כללים):</span>
+                </span>
+              </div>
+
+              {setupDialog.rules.length === 0 ? (
+                <p className="text-slate-500 text-[11px] py-2 text-center">
+                  לא הוגדרו עדיין כללי סינון למערכת זו. ניתן להוסיף כלל חדש למטה.
+                </p>
+              ) : (
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  {setupDialog.rules.map((r, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900 border border-slate-800">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <select
+                          value={r.k}
+                          onChange={(e) => {
+                            const next = [...setupDialog.rules];
+                            next[idx] = { ...next[idx], k: e.target.value as any };
+                            setSetupDialog(prev => ({ ...prev, rules: next }));
+                          }}
+                          className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-indigo-300 font-bold shrink-0"
+                        >
+                          <option value="topic">נושא הקו</option>
+                          <option value="allow">מותר להעלות</option>
+                          <option value="block">אסור להעלות</option>
+                          <option value="notify">צינתוק</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={r.t}
+                          onChange={(e) => {
+                            const next = [...setupDialog.rules];
+                            next[idx] = { ...next[idx], t: e.target.value };
+                            setSetupDialog(prev => ({ ...prev, rules: next }));
+                          }}
+                          className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-xs text-white"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSetupDialog(prev => ({
+                            ...prev,
+                            rules: prev.rules.filter((_, i) => i !== idx),
+                          }));
+                        }}
+                        className="p-1 text-slate-500 hover:text-rose-400 cursor-pointer shrink-0"
+                        title="מחק כלל זה"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Add new rule inline */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1 border-t border-slate-800/80">
+                <select
+                  value={setupDialog.newRuleKind}
+                  onChange={(e) => setSetupDialog(prev => ({ ...prev, newRuleKind: e.target.value as any }))}
+                  className="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white"
+                >
+                  <option value="topic">נושא הקו</option>
+                  <option value="allow">מותר להעלות</option>
+                  <option value="block">אסור להעלות</option>
+                  <option value="notify">צינתוק</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="הקלד כלל סינון חדש להוספה..."
+                  value={setupDialog.newRuleText}
+                  onChange={(e) => setSetupDialog(prev => ({ ...prev, newRuleText: e.target.value }))}
+                  className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!setupDialog.newRuleText.trim()) return;
+                    setSetupDialog(prev => ({
+                      ...prev,
+                      rules: [
+                        ...prev.rules,
+                        {
+                          id: String(prev.rules.length + 1),
+                          k: prev.newRuleKind,
+                          t: prev.newRuleText.trim(),
+                        },
+                      ],
+                      newRuleText: '',
+                    }));
+                  }}
+                  className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>הוסף כלל</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={setupDialog.sysMsg}
+                  onChange={e => setSetupDialog(prev => ({ ...prev, sysMsg: e.target.checked }))}
+                  className="w-4 h-4 rounded text-indigo-600 bg-slate-950 border-slate-700"
+                />
+                <span>הפעל הודעת מערכת (M1012) בעת כניסה לשלוחת ההקלטה בקו</span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer text-xs text-emerald-300">
+                <input
+                  type="checkbox"
+                  checked={setupDialog.installExtensions}
+                  onChange={e => setSetupDialog(prev => ({ ...prev, installExtensions: e.target.checked }))}
+                  className="w-4 h-4 rounded text-emerald-600 bg-slate-950 border-slate-700"
+                />
+                <span>התקן והגדר עכשיו גם את קבצי השלוחות בימות המשיח (למערכות עם סיסמה מוגדרת)</span>
+              </label>
+            </div>
+
+            <div className="flex gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                disabled={setupDialog.isSaving}
+                onClick={handleConfirmSaveSetup}
+                className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer"
+              >
+                {setupDialog.isSaving ? 'שומר ומסנכרן מול הטלפון...' : 'שמור שלוחות, קולות, סיסמה וסינון בטלפון ובאתר'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSetupDialog(prev => ({ ...prev, isOpen: false }))}
+                className="py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-xs cursor-pointer"
+              >
+                ביטול
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};
+
+
+=== FILE: ./src/components/tabs/SmartExtensionInfoTab.tsx ===
+import React, { useState } from 'react';
+import { 
+  FileText, 
+  Copy, 
+  Check, 
+  Server, 
+  PhoneCall, 
+  Code2, 
+  ShieldCheck, 
+  Terminal, 
+  HelpCircle,
+  ExternalLink,
+  Cpu,
+  Layers,
+  Key,
+  CheckCircle2,
+  Sparkles
+} from 'lucide-react';
+import { SystemData } from '../../types';
+import { DEFAULT_WORKER_URL } from '../../constants';
+
+interface SmartExtensionInfoTabProps {
+  system: SystemData;
+}
+
+export const SmartExtensionInfoTab: React.FC<SmartExtensionInfoTabProps> = ({
+  system,
+}) => {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const cleanBase = (system.workerUrl || DEFAULT_WORKER_URL).replace(/\/+$/, '');
+  const sys = system.sys;
+  const pw = system.pw || 'סיסמה';
+  const apiKey = system.apiKey;
+
+  const copyToClipboard = (text: string, key: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
+
+  const buildApiLink = (endpoint: string) => {
+    return apiKey
+      ? `${cleanBase}/${endpoint}/${sys}/${pw}/${apiKey}`
+      : `${cleanBase}/${endpoint}/${sys}/${pw}`;
+  };
+
+  const buildExtIni = (endpoint: string, title: string) => {
+    return `# ${title}
+type=api
+api_link=${buildApiLink(endpoint)}
+api_wait_answer_music_on_hold=yes
+`;
+  };
+
+  const recApiLink = buildApiLink('rec');
+  const adminApiLink = buildApiLink('admin');
+  const recExtIni = buildExtIni('rec', 'שלוחת הקלטה חכמה');
+  const adminExtIni = buildExtIni('admin', 'שלוחת ניהול סינון טלפונית');
+
+  return (
+    <div className="space-y-6 text-right">
+      
+      {/* Top Banner */}
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-2">
+          <div className="flex items-center gap-2">
+            <Server className="w-5 h-5 text-indigo-400" />
+            <h2 className="text-xl font-bold text-white">פרטי השלוחה החכמה בקיצור</h2>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            {apiKey ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono">
+                <Key className="w-3.5 h-3.5" />
+                <span>מופעל עם מפתח API אישי למערכת</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>מאומת באמצעות סיסמה בלבד (ללא מפתח)</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        <p className="text-xs text-slate-400 max-w-3xl leading-relaxed">
+          כאן מרוכזים כל פרטי החיבור של השלוחה החכמה למערכת ימות המשיח מספר <strong className="text-slate-200 font-mono">{sys}</strong>.
+          ההגדרות כוללות את כתובת ה-Worker של המערכת ואת כל פרמטרי ה-Music on Hold הנחוצים לקובץ <code className="text-indigo-300 font-mono">ext.ini</code>.
+        </p>
+
+        {/* System & Worker Info Tag */}
+        <div className="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap items-center gap-4 text-xs font-mono text-slate-400">
+          <div>
+            <span className="text-slate-500 font-sans ml-1">שרת Worker:</span>
+            <span className="text-indigo-300">{cleanBase}</span>
+          </div>
+          {apiKey && (
+            <div className="max-w-md truncate">
+              <span className="text-slate-500 font-sans ml-1">מפתח API:</span>
+              <span className="text-amber-300">{apiKey}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* API Endpoints Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        
+        {/* Recording Extension API Link */}
+        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-white">
+              שלוחת הקלטה {system.s.rec && system.s.rec !== '0' ? `(שלוחה ${system.s.rec})` : '(טרם הוגדרה)'}
+            </span>
+            <span className="text-[10px] bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-mono">
+              /rec/
+            </span>
+          </div>
+
+          <p className="text-[11px] text-slate-400">
+            הקוד המדויק להדבקה בקובץ <code className="text-indigo-300 font-mono">ext.ini</code> בשלוחת ההקלטה:
+          </p>
+
+          <div className="relative bg-slate-950 p-3 rounded-xl border border-slate-800/80 font-mono text-xs text-emerald-400 text-left whitespace-pre overflow-x-auto" dir="ltr">
+            {recExtIni}
+            <button
+              onClick={() => copyToClipboard(recExtIni, 'rec-ini')}
+              className="absolute right-2 top-2 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-sans flex items-center gap-1 transition-colors border border-slate-700"
+            >
+              {copiedKey === 'rec-ini' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedKey === 'rec-ini' ? 'הועתק!' : 'העתק ext.ini'}</span>
+            </button>
+          </div>
+
+          <div>
+            <span className="text-[10px] text-slate-400 block mb-1">כתובת ה-api_link בלבד:</span>
+            <div className="relative bg-slate-950/70 border border-slate-800/80 rounded-lg p-2 font-mono text-[11px] text-indigo-300 break-all pl-14 text-left" dir="ltr">
+              {recApiLink}
+              <button
+                onClick={() => copyToClipboard(recApiLink, 'rec-link')}
+                className="absolute right-1.5 top-1.5 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-sans flex items-center gap-1 transition-colors"
+              >
+                {copiedKey === 'rec-link' ? <Check className="w-2.5 h-2.5 text-emerald-400" /> : <Copy className="w-2.5 h-2.5" />}
+                <span>העתק</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Filter Management Extension API Link */}
+        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-white">
+              שלוחת ניהול סינון טלפונית {system.s.adm && system.s.adm !== '0' ? `(שלוחה ${system.s.adm})` : '(טרם הוגדרה)'}
+            </span>
+            <span className="text-[10px] bg-purple-500/15 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-mono">
+              /admin/
+            </span>
+          </div>
+
+          <p className="text-[11px] text-slate-400">
+            הקוד המדויק להדבקה בקובץ <code className="text-purple-300 font-mono">ext.ini</code> בשלוחת ניהול הסינון:
+          </p>
+
+          <div className="relative bg-slate-950 p-3 rounded-xl border border-slate-800/80 font-mono text-xs text-emerald-400 text-left whitespace-pre overflow-x-auto" dir="ltr">
+            {adminExtIni}
+            <button
+              onClick={() => copyToClipboard(adminExtIni, 'adm-ini')}
+              className="absolute right-2 top-2 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-sans flex items-center gap-1 transition-colors border border-slate-700"
+            >
+              {copiedKey === 'adm-ini' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedKey === 'adm-ini' ? 'הועתק!' : 'העתק ext.ini'}</span>
+            </button>
+          </div>
+
+          <div>
+            <span className="text-[10px] text-slate-400 block mb-1">כתובת ה-api_link בלבד:</span>
+            <div className="relative bg-slate-950/70 border border-slate-800/80 rounded-lg p-2 font-mono text-[11px] text-purple-300 break-all pl-14 text-left" dir="ltr">
+              {adminApiLink}
+              <button
+                onClick={() => copyToClipboard(adminApiLink, 'adm-link')}
+                className="absolute right-1.5 top-1.5 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-sans flex items-center gap-1 transition-colors"
+              >
+                {copiedKey === 'adm-link' ? <Check className="w-2.5 h-2.5 text-emerald-400" /> : <Copy className="w-2.5 h-2.5" />}
+                <span>העתק</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Target Extensions Summary */}
+      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <Layers className="w-4 h-4 text-indigo-400" />
+          <h3 className="text-xs font-bold text-white">סטטוס שלוחות היעד במערכת</h3>
+        </div>
+        <p className="text-[11px] text-slate-400">
+          שלוחות אלו מוגדרות כשלוחות השמעה (playfile) בימות המשיח, אליהן מועברים הקבצים שאושרו או הועברו לביקורת. אם שלוחה מוגדרת כ-<strong>0</strong>, היא אינה פעילה ולא תותקן.
+        </p>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+          <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
+            <span className="text-[10px] text-slate-500 block mb-0.5">שלוחת השמעה ראשית (אושר)</span>
+            <span className="text-sm font-mono font-bold text-emerald-400">
+              {system.s.tgtOk === '0' || !system.s.tgtOk ? '0 (לא מוגדרת)' : `שלוחה ${system.s.tgtOk}`}
+            </span>
+          </div>
+
+          <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
+            <span className="text-[10px] text-slate-500 block mb-0.5">שלוחת המתנה לאישור</span>
+            <span className="text-sm font-mono font-bold text-amber-400">
+              {system.s.tgtPend === '0' || !system.s.tgtPend ? '0 (לא מוגדרת)' : `שלוחה ${system.s.tgtPend}`}
+            </span>
+          </div>
+
+          <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
+            <span className="text-[10px] text-slate-500 block mb-0.5">שלוחת ארכיון הודעות שאושרו</span>
+            <span className="text-sm font-mono font-bold text-cyan-400">
+              {system.s.arcOk === '0' || !system.s.arcOk ? '0 (לא מוגדרת)' : `שלוחה ${system.s.arcOk}`}
+            </span>
+          </div>
+
+          <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
+            <span className="text-[10px] text-slate-500 block mb-0.5">שלוחת ארכיון הודעות שנפסלו</span>
+            <span className="text-sm font-mono font-bold text-rose-400">
+              {system.s.arcNo === '0' || !system.s.arcNo ? '0 (לא מוגדרת)' : `שלוחה ${system.s.arcNo}`}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Phone Menu Keypad Guide */}
+      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+        <div className="flex items-center gap-2">
+          <PhoneCall className="w-5 h-5 text-indigo-400" />
+          <h3 className="text-sm font-bold text-white">מקשי הטלפון בשלוחת ניהול הסינון (שלוחה {system.s.adm && system.s.adm !== '0' ? system.s.adm : '8'})</h3>
+        </div>
+        <p className="text-xs text-slate-400 leading-relaxed">
+          כשאתה מתקשר לשלוחת הניהול הטלפונית במערכת, אלו המקשים הזמינים בתפריט הקולי:
+        </p>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <span className="w-6 h-6 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold flex items-center justify-center mb-1">1</span>
+            <span className="font-semibold text-white block">שמיעת הכללים</span>
+            <span className="text-[11px] text-slate-400">הקראת רשימת הכללים</span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <span className="w-6 h-6 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold flex items-center justify-center mb-1">2</span>
+            <span className="font-semibold text-white block">הקלטת כלל חדש</span>
+            <span className="text-[11px] text-slate-400">אמירת הוראה חופשית</span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <span className="w-6 h-6 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold flex items-center justify-center mb-1">3</span>
+            <span className="font-semibold text-white block">מחיקת כלל</span>
+            <span className="text-[11px] text-slate-400">הקשת מספר כלל למחיקה</span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <span className="w-6 h-6 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold flex items-center justify-center mb-1">4</span>
+            <span className="font-semibold text-white block">שינוי כלל</span>
+            <span className="text-[11px] text-slate-400">הקלטת נוסח חדש לכלל</span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <span className="w-6 h-6 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold flex items-center justify-center mb-1">7</span>
+            <span className="font-semibold text-white block">הסבר מפורט</span>
+            <span className="text-[11px] text-slate-400">הסבר ה-AI על כלל ספציפי</span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <span className="w-6 h-6 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold flex items-center justify-center mb-1">8</span>
+            <span className="font-semibold text-white block">סיכום הסינון</span>
+            <span className="text-[11px] text-slate-400">השמעת סיכום כולל של הקו</span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <span className="w-6 h-6 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold flex items-center justify-center mb-1">5</span>
+            <span className="font-semibold text-white block">איפוס הגדרות</span>
+            <span className="text-[11px] text-slate-400">איפוס כל הכללים</span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <span className="w-6 h-6 rounded-lg bg-indigo-600/20 text-indigo-400 font-bold flex items-center justify-center mb-1">9</span>
+            <span className="font-semibold text-white block">יציאה וסיום</span>
+            <span className="text-[11px] text-slate-400">ניתוק השיחה</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  );
+};
+
+
+=== FILE: ./src/components/tabs/VoicesTab.tsx ===
+import React, { useState, useEffect } from 'react';
+import { 
+  Volume2, 
+  Mic2, 
+  Sparkles, 
+  Play, 
+  Square, 
+  Radio, 
+  Check, 
+  User, 
+  Users, 
+  BellRing,
+  HelpCircle,
+  Sliders,
+  ArrowUp,
+  ArrowDown,
+  ShieldCheck,
+  RefreshCw
+} from 'lucide-react';
+import { SystemVoices, VoiceConfig, VoiceMode, VoiceRole } from '../../types';
+import { GEMINI_VOICES, EDGE_VOICES } from '../../constants';
+
+const PROVIDER_INFO: Record<VoiceMode, {
+  title: string;
+  desc: string;
+  badgeClass: string;
+  icon: any;
+  iconBg: string;
+  iconColor: string;
+  borderColor: string;
+  sampleVoiceId: string;
+  sampleText: string;
+}> = {
+  gemini: {
+    title: 'Google Gemini AI Studio HD',
+    desc: 'קולות בינה מלאכותית עשירים, רהוטים וטבעיים במיוחד',
+    badgeClass: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+    icon: Sparkles,
+    iconBg: 'bg-purple-950/40',
+    iconColor: 'text-purple-400',
+    borderColor: 'border-purple-500/30',
+    sampleVoiceId: 'Puck',
+    sampleText: 'שלום, זוהי הקראת בינה מלאכותית של גוגל ג\'מיני',
+  },
+  edge: {
+    title: 'Edge Neural (עברית שוטפת)',
+    desc: 'קולות עברית טבעיים, מהירים וחינמיים (אברי והילה)',
+    badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+    icon: Volume2,
+    iconBg: 'bg-cyan-950/40',
+    iconColor: 'text-cyan-400',
+    borderColor: 'border-cyan-500/30',
+    sampleVoiceId: 'he-IL-AvriNeural',
+    sampleText: 'שלום, זוהי הקראה טבעית בעברית של אדג\' ניורל',
+  },
+  yemot: {
+    title: 'ימות המשיח (הקראה מובנית)',
+    desc: 'מנוע הקראת המערכת המובנה במרכזייה (תמיד זמין ללא תלות ברשת)',
+    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    icon: Radio,
+    iconBg: 'bg-emerald-950/40',
+    iconColor: 'text-emerald-400',
+    borderColor: 'border-emerald-500/30',
+    sampleVoiceId: 'yemot',
+    sampleText: 'הקראת טקסט מובנית של ימות המשיח',
+  },
+};
+
+interface VoicesTabProps {
+  voices: SystemVoices;
+  sysMsg: number;
+  onChangeVoice: (role: VoiceRole, config: VoiceConfig) => void;
+  onChangeSysMsg: (num: number) => void;
+  onChangeAllowedEngineMode?: (mode: 'all' | 'gemini_only' | 'edge_only' | 'yemot_only') => void;
+  onSave: () => void;
+  isSaving: boolean;
+}
+
+export const VoicesTab: React.FC<VoicesTabProps> = ({
+  voices,
+  sysMsg,
+  onChangeVoice,
+  onChangeSysMsg,
+  onChangeAllowedEngineMode,
+  onSave,
+  isSaving,
+}) => {
+  const [selectedRole, setSelectedRole] = useState<VoiceRole>('menu');
+  const [activeGender, setActiveGender] = useState<'all' | 'male' | 'female'>('all');
+  const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+  const [currentAudio, setCurrentAudio] = useState<HTMLAudioElement | null>(null);
+  const [localSysMsg, setLocalSysMsg] = useState<string>(String(sysMsg ?? 1012));
+
+  useEffect(() => {
+    setLocalSysMsg(String(sysMsg ?? 1012));
+  }, [sysMsg]);
+
+  const currentRoleVoice = voices[selectedRole] || { mode: 'yemot' };
+
+  const currentFallbackOrder: VoiceMode[] = (currentRoleVoice.fallbackOrder && currentRoleVoice.fallbackOrder.length > 0)
+    ? currentRoleVoice.fallbackOrder
+    : (voices.fallbackOrder && voices.fallbackOrder.length > 0
+        ? voices.fallbackOrder
+        : ['gemini', 'edge', 'yemot']);
+
+  const handleMoveFallback = (index: number, direction: 'up' | 'down') => {
+    const newOrder = [...currentFallbackOrder];
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= newOrder.length) return;
+    const temp = newOrder[index];
+    newOrder[index] = newOrder[targetIndex];
+    newOrder[targetIndex] = temp;
+
+    onChangeVoice(selectedRole, {
+      ...currentRoleVoice,
+      fallbackOrder: newOrder,
+    });
+  };
+
+  // Audio preview playback using real server-side TTS audio streams (Gemini HD, Edge Neural, Yemot)
+  const handlePlayPreview = async (voiceId: string, text: string, mode?: VoiceMode) => {
+    if (playingVoiceId === voiceId) {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+      }
+      setPlayingVoiceId(null);
+      setCurrentAudio(null);
+      return;
+    }
+
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio.currentTime = 0;
+    }
+
+    setPlayingVoiceId(voiceId);
+
+    const detectedMode = mode || (
+      voiceId === 'yemot'
+        ? 'yemot'
+        : voiceId.includes('Neural') || voiceId.includes('Avri') || voiceId.includes('Hila')
+        ? 'edge'
+        : 'gemini'
+    );
+
+    const audioUrl = `/api/voice-preview?mode=${encodeURIComponent(detectedMode)}&voiceId=${encodeURIComponent(voiceId)}&text=${encodeURIComponent(text)}`;
+    const audio = new Audio(audioUrl);
+    setCurrentAudio(audio);
+
+    audio.onended = () => {
+      setPlayingVoiceId(null);
+      setCurrentAudio(null);
+    };
+
+    audio.onerror = () => {
+      console.warn('Audio preview load error for:', voiceId);
+      setPlayingVoiceId(null);
+      setCurrentAudio(null);
+    };
+
+    try {
+      await audio.play();
+    } catch (err) {
+      console.warn('Audio preview play error:', err);
+      setPlayingVoiceId(null);
+      setCurrentAudio(null);
+    }
+  };
+
+  const ROLES = [
+    {
+      id: 'menu' as const,
+      title: 'קול התפריטים וההנחיות',
+      desc: 'הקול שיקריא למתקשרים את תפריטי המערכת, ההוראות והודעות הסיום.',
+      icon: Radio,
+    },
+    {
+      id: 'msg' as const,
+      title: 'קול הודעות המתקשרים',
+      desc: 'הקול שבו תוקראנה ההודעות המוקלטות שאושרו ופורסמו למאזינים בקו.',
+      icon: Volume2,
+    },
+    {
+      id: 'rsn' as const,
+      title: 'קול הסבר סיבת הפסילה',
+      desc: 'הקול שיסביר למנהל בטלפון בדיוק מדוע הודעה מסוימת נפסלה על ידי ה-AI.',
+      icon: Mic2,
+    },
+  ];
+
+  return (
+    <div className="space-y-6 text-right">
+      
+      {/* Top Banner */}
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <Volume2 className="w-5 h-5 text-indigo-400" />
+            <h2 className="text-xl font-bold text-white">הגדרת קולות, הקראה והודעות מערכת</h2>
+          </div>
+          <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
+            בחר את אופי הקול לכל תפקיד במערכת (תפריטים, הודעות מתקשרים והסבר סיבת הפסילה).
+            ניתן לבחור בין קולות גוגל מקצועיים (Gemini), קולות חינמיים טבעיים (Edge) או הקראת ימות המשיח.
+          </p>
+        </div>
+      </div>
+
+      {/* Role Selector Tabs */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {ROLES.map((r) => {
+          const Icon = r.icon;
+          const isSelected = selectedRole === r.id;
+          const config = voices[r.id];
+          const modeLabel = config?.mode === 'gemini' 
+            ? `גוגל (${config.gv})` 
+            : config?.mode === 'edge' 
+              ? `חינמי (${config.ev ? 'מותאם' : 'אברי'})` 
+              : 'ימות המשיח';
+
+          return (
+            <div
+              key={r.id}
+              onClick={() => setSelectedRole(r.id)}
+              className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                isSelected
+                  ? 'bg-indigo-950/40 border-indigo-500 shadow-lg shadow-indigo-950/50'
+                  : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-bold text-white">{r.title}</span>
+                <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400'}`}>
+                  <Icon className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed mb-3">
+                {r.desc}
+              </p>
+              <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px]">
+                <span className="text-slate-500">קול נוכחי:</span>
+                <span className="font-semibold text-indigo-300 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                  {modeLabel}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Voice Priority & Fallback Order Panel (סדר עדיפויות לקולות) */}
+      <div className="bg-gradient-to-br from-slate-900 via-indigo-950/20 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+        
+        {/* Exclusive Voice Engine Policy for this System */}
+        <div className="p-4 bg-slate-950/90 border border-indigo-500/30 rounded-xl space-y-3">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-amber-400" />
+              <span className="text-xs font-bold text-white">מדיניות מנוע קול עבור מערכת זו (הגבלה בלעדית):</span>
+            </div>
+            <span className="text-[10px] text-slate-400">
+              מאפשר לקבוע האם המערכת תשתמש אך ורק בקולות גוגל, רק חינמיים או רק ימות
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {[
+              { id: 'all', title: 'הכל מותר (גוגל + חינמי + ימות)', badge: 'משולב ומומלץ', border: 'border-indigo-500/40' },
+              { id: 'gemini_only', title: 'רק קולות גוגל (Gemini AI בלבד)', badge: 'בלעדי גוגל HD', border: 'border-purple-500/50' },
+              { id: 'edge_only', title: 'רק קולות חינמיים (Edge Neural)', badge: 'בלעדי חינמי', border: 'border-cyan-500/50' },
+              { id: 'yemot_only', title: 'רק הקראת ימות המשיח (TTS)', badge: 'בלעדי ימות', border: 'border-emerald-500/50' },
+            ].map((opt) => {
+              const currentMode = voices.allowedEngineMode || 'all';
+              const isSelected = currentMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onChangeAllowedEngineMode?.(opt.id as any)}
+                  className={`p-3 rounded-xl border text-right transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
+                    isSelected
+                      ? `bg-indigo-950/50 ${opt.border} shadow-sm shadow-indigo-900/30`
+                      : 'bg-slate-900/50 border-slate-800 hover:border-slate-700 opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <span className="text-[10px] text-indigo-300 font-semibold">{opt.badge}</span>
+                    <input
+                      type="radio"
+                      name="systemAllowedEngineMode"
+                      checked={isSelected}
+                      onChange={() => onChangeAllowedEngineMode?.(opt.id as any)}
+                      className="accent-indigo-500"
+                    />
+                  </div>
+                  <span className="text-xs font-bold text-white leading-tight">{opt.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+              <Sliders className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <span>סדר עדיפויות ושרשרת גיבוי לקולות (Fallback Priority)</span>
+                <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
+                  פעיל
+                </span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                קבע מה עדיף על מה: אם מנוע הקול הראשון אינו זמין (עומס מכסות או שגיאה), המערכת תעבור מיד לעדיפות הבאה.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          {currentFallbackOrder.map((mode, index) => {
+            const isFirst = index === 0;
+            const isLast = index === currentFallbackOrder.length - 1;
+            const info = PROVIDER_INFO[mode];
+            const Icon = info.icon;
+
+            return (
+              <div
+                key={mode}
+                className={`p-4 rounded-xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
+                  isFirst
+                    ? 'bg-indigo-950/40 border-indigo-500/50 shadow-md'
+                    : 'bg-slate-950/70 border-slate-800/80 hover:border-slate-700'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 text-xs font-mono font-bold text-slate-200 border border-slate-700 shrink-0">
+                    {index + 1}
+                  </div>
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${info.iconBg} ${info.iconColor} border ${info.borderColor} shrink-0`}>
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-white">{info.title}</span>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${info.badgeClass}`}>
+                        {index === 0 ? 'עדיפות 1 - מועדף ראשי' : index === 1 ? 'עדיפות 2 - גיבוי ראשון' : 'עדיפות 3 - גיבוי סופי'}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-slate-400 block mt-0.5">{info.desc}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handlePlayPreview(info.sampleVoiceId, info.sampleText, mode)}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700/80"
+                    title={`השמע דגימה של מנוע ${info.title}`}
+                  >
+                    <Play className="w-3 h-3 fill-current text-indigo-400" />
+                    <span>שמע דוגמית</span>
+                  </button>
+
+                  <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 p-1 rounded-lg">
+                    <button
+                      type="button"
+                      disabled={isFirst}
+                      onClick={() => handleMoveFallback(index, 'up')}
+                      className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 transition-colors cursor-pointer"
+                      title="העלה עדיפות קול זה (הפוך לקודם בשרשרת)"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isLast}
+                      onClick={() => handleMoveFallback(index, 'down')}
+                      className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 transition-colors cursor-pointer"
+                      title="הורד עדיפות קול זה (הפוך לגיבוי הבא)"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="p-3 bg-slate-950/80 border border-slate-800/80 rounded-xl text-[11px] text-slate-400 flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>
+            <strong>הגנה רציפה:</strong> המערכת פועלת אוטומטית לפי סדר העדיפויות שנקבע. אם עדיפות 1 אינה זמינה (עומס או מכסה), השיחה לא תנותק וההקראה תתבצע מיד בקול הגיבוי שנקבע.
+          </span>
+        </div>
+      </div>
+
+      {/* Voice Providers & Selector Card */}
+      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-6">
+        
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <h3 className="text-sm font-bold text-white">
+              בחירת קול עבור: <span className="text-indigo-400">{ROLES.find(r => r.id === selectedRole)?.title}</span>
+            </h3>
+            <p className="text-xs text-slate-400">
+              בחר ספק ומודל קולי ושמע דגימה חיה.
+            </p>
+          </div>
+
+          {/* Gender filters */}
+          <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+            <button
+              onClick={() => setActiveGender('all')}
+              className={`px-3 py-1 rounded-lg transition-colors ${activeGender === 'all' ? 'bg-indigo-600 text-white font-medium' : 'text-slate-400 hover:text-white'}`}
+            >
+              הכל
+            </button>
+            <button
+              onClick={() => setActiveGender('male')}
+              className={`px-3 py-1 rounded-lg transition-colors ${activeGender === 'male' ? 'bg-indigo-600 text-white font-medium' : 'text-slate-400 hover:text-white'}`}
+            >
+              קולות גברים
+            </button>
+            <button
+              onClick={() => setActiveGender('female')}
+              className={`px-3 py-1 rounded-lg transition-colors ${activeGender === 'female' ? 'bg-indigo-600 text-white font-medium' : 'text-slate-400 hover:text-white'}`}
+            >
+              קולות נשים
+            </button>
+          </div>
+        </div>
+
+        {/* 1. Yemot original TTS option */}
+        <div
+          onClick={() => onChangeVoice(selectedRole, { mode: 'yemot' })}
+          className={`p-4 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
+            currentRoleVoice.mode === 'yemot'
+              ? 'bg-indigo-600/15 border-indigo-500 shadow-sm'
+              : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-slate-300">
+              <Radio className="w-5 h-5 text-indigo-400" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-white">הקראה של ימות המשיח (TTS מקומי)</span>
+                <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">מובנה בימות</span>
+              </div>
+              <p className="text-xs text-slate-400">
+                הקראה טלפונית סטנדרטית דרך מנוע ה-TTS של ימות המשיח. ללא תלות ברשת חיצונית.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePlayPreview('yemot', 'שלום וברכה, זוהי בדיקת קול מהטלפון בימות המשיח', 'yemot');
+              }}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/40 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer border border-indigo-500/30"
+            >
+              {playingVoiceId === 'yemot' ? (
+                <>
+                  <Square className="w-3.5 h-3.5 fill-current text-rose-400" />
+                  <span className="text-rose-400">עצור</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>השמע דגימה מקו הטלפון</span>
+                </>
+              )}
+            </button>
+
+            {currentRoleVoice.mode === 'yemot' && (
+              <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
+                <Check className="w-4 h-4" />
+                <span>נבחר כרגע</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* 2. Google Gemini Voices */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <Sparkles className="w-4 h-4 text-indigo-400" />
+            <h4 className="text-xs font-bold text-slate-200">
+              קולות מקצועיים של גוגל (Gemini TTS)
+            </h4>
+            <span className="text-[10px] bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full">
+              איכות שידור גבוהה
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {[
+              ...(activeGender !== 'female' ? GEMINI_VOICES.male : []),
+              ...(activeGender !== 'male' ? GEMINI_VOICES.female : []),
+            ].map((v) => {
+              const isChosen = currentRoleVoice.mode === 'gemini' && currentRoleVoice.gv === v.id;
+              const isPlaying = playingVoiceId === v.id;
+
+              return (
+                <div

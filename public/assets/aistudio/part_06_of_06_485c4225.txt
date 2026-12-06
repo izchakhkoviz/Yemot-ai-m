@@ -1,0 +1,658 @@
+                  key={v.id}
+                  onClick={() => onChangeVoice(selectedRole, { mode: 'gemini', gv: v.id })}
+                  className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
+                    isChosen
+                      ? 'bg-indigo-600/20 border-indigo-500 shadow-md'
+                      : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-1.5">
+                    <div>
+                      <span className="text-xs font-bold text-white block">{v.name}</span>
+                      <span className="text-[11px] text-slate-400 block">{v.desc}</span>
+                    </div>
+                    {isChosen ? (
+                      <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-white shrink-0">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </div>
+                    ) : (
+                      <div className="w-5 h-5 rounded-full border border-slate-700 shrink-0" />
+                    )}
+                  </div>
+
+                  <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePlayPreview(v.id, v.preview, 'gemini');
+                      }}
+                      className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300 flex items-center gap-1.5 transition-colors"
+                    >
+                      {isPlaying ? (
+                        <>
+                          <Square className="w-3 h-3 fill-current text-rose-400" />
+                          <span className="text-rose-400">עצור</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-3 h-3 fill-current" />
+                          <span>השמע דגימה</span>
+                        </>
+                      )}
+                    </button>
+                    <span className="text-[10px] text-slate-500">Gemini HD</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 3. Edge TTS Free Voices */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <Volume2 className="w-4 h-4 text-cyan-400" />
+            <h4 className="text-xs font-bold text-slate-200">
+              קולות חינמיים טבעיים (Edge TTS)
+            </h4>
+            <span className="text-[10px] bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded-full">
+              עברית שוטפת
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {[
+              ...(activeGender !== 'female' ? EDGE_VOICES.male : []),
+              ...(activeGender !== 'male' ? EDGE_VOICES.female : []),
+            ].map((v) => {
+              const isChosen = currentRoleVoice.mode === 'edge' && (currentRoleVoice.ev === v.id || (!currentRoleVoice.ev && v.id === 'he-IL-AvriNeural'));
+              const isPlaying = playingVoiceId === v.id;
+
+              return (
+                <div
+                  key={v.id}
+                  onClick={() => onChangeVoice(selectedRole, { mode: 'edge', ev: v.id })}
+                  className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
+                    isChosen
+                      ? 'bg-cyan-600/20 border-cyan-500 shadow-md'
+                      : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-1.5">
+                    <div>
+                      <span className="text-xs font-bold text-white block">{v.name}</span>
+                      <span className="text-[11px] text-slate-400 block">{v.desc}</span>
+                    </div>
+                    {isChosen ? (
+                      <div className="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-white shrink-0">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </div>
+                    ) : (
+                      <div className="w-5 h-5 rounded-full border border-slate-700 shrink-0" />
+                    )}
+                  </div>
+
+                  <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePlayPreview(v.id, v.preview, 'edge');
+                      }}
+                      className="text-[11px] font-medium text-cyan-400 hover:text-cyan-300 flex items-center gap-1.5 transition-colors"
+                    >
+                      {isPlaying ? (
+                        <>
+                          <Square className="w-3 h-3 fill-current text-rose-400" />
+                          <span className="text-rose-400">עצור</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-3 h-3 fill-current" />
+                          <span>השמע דגימה</span>
+                        </>
+                      )}
+                    </button>
+                    <span className="text-[10px] text-slate-500">טבעי ומהיר</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+      </div>
+
+      {/* System Message ID for Recording (sysMsg) */}
+      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-sm">
+        <div className="flex items-center gap-2 mb-2">
+          <BellRing className="w-5 h-5 text-indigo-400" />
+          <h3 className="text-sm font-bold text-white">הודעת המערכת להקלטה (sysMsg)</h3>
+        </div>
+        <p className="text-xs text-slate-400 max-w-2xl leading-relaxed mb-4">
+          מספר הודעת המערכת המושמעת למתקשרים לפני תחילת ההקלטה (למשל: &quot;נא להקליט את הודעתכם אחרי הצליל&quot;).
+          ברירת המחדל היא <strong>1012</strong>. להקראה רגילה של טקסט במקום הודעת מערכת, הגדר <strong>0</strong>.
+        </p>
+
+        <div className="max-w-xs flex items-center gap-3">
+          <input
+            type="text"
+            inputMode="numeric"
+            dir="ltr"
+            placeholder="0"
+            value={localSysMsg}
+            onChange={(e) => {
+              const cleaned = e.target.value.replace(/\D/g, '');
+              setLocalSysMsg(cleaned);
+              onChangeSysMsg(cleaned === '' ? 0 : parseInt(cleaned, 10));
+            }}
+            className="w-36 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-slate-100 font-mono text-center focus:outline-none focus:border-indigo-500 transition-colors"
+          />
+          <span className="text-xs text-slate-400">
+            {(Number(localSysMsg) || 0) > 0 ? `הודעת מערכת M${localSysMsg}` : 'הקראה קולית רגילה (0)'}
+          </span>
+        </div>
+      </div>
+
+      {/* Sticky Bottom Save Bar for Voices */}
+      <div className="sticky bottom-4 z-20 bg-slate-900/95 backdrop-blur-md border border-indigo-500/40 rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0">
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-white">סנכרון קולות ישירות לקו הטלפון</h4>
+            <p className="text-xs text-slate-300">
+              לחיצה על שמירה מעדכנת את הקולות שבחרת (גוגל / Edge / ימות) באופן מיידי בכל תפריטי והודעות הקו
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={isSaving}
+          className="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
+        >
+          {isSaving ? (
+            <>
+              <RefreshCw className="w-4 h-4 animate-spin" />
+              <span>שומר ומסנכרן לקו הטלפון...</span>
+            </>
+          ) : (
+            <>
+              <Check className="w-4 h-4" />
+              <span>שמור קולות וסנכרן לקו הטלפוני</span>
+            </>
+          )}
+        </button>
+      </div>
+
+    </div>
+  );
+};
+
+
+=== FILE: ./src/constants.ts ===
+import { ExtensionSettings, SystemVoices, FilterRule } from './types';
+
+export const SETTING_DEFINITIONS: Array<{
+  key: keyof Omit<ExtensionSettings, 'sysMsg'>;
+  label: string;
+  description: string;
+  defaultPath: string;
+  type: 'api' | 'playfile';
+  badge: string;
+}> = [
+  {
+    key: 'rec',
+    label: 'שלוחת הקלטת הודעות (מודל AI חכם בלבד)',
+    description: 'השלוחה הראשית בה המתקשרים מקליטים את הודעותיהם. מוגדרת תמיד כשלוחת AI חכמה (type=api) המעבירה את ההקלטה ישירות למודל הסינון והתמלול.',
+    defaultPath: '1',
+    type: 'api',
+    badge: 'AI חכם בלבד'
+  },
+  {
+    key: 'adm',
+    label: 'שלוחת הגדרות הסינון (טלפונית)',
+    description: 'שלוחה קולית למנהל להוספת חוקים קולית, שמיעת סיכומי סינון והאזנה להודעות שנפסלו.',
+    defaultPath: '8',
+    type: 'api',
+    badge: 'ניהול קולי'
+  },
+  {
+    key: 'tgtOk',
+    label: 'שלוחת יעד להודעות מאושרות',
+    description: 'השלוחה אליה מועברות מיידית הודעות שעברו את הסינון בהצלחה (לשמיעת המאזינים בקו).',
+    defaultPath: '2',
+    type: 'playfile',
+    badge: 'השמעת קבצים'
+  },
+  {
+    key: 'tgtPend',
+    label: 'שלוחה להודעות הממתינות לאישור מנהל',
+    description: 'שלוחה זמנית אליה נשלחות הודעות גבוליות או הודעות הדורשות אישור מנהל ידני בטלפון.',
+    defaultPath: '3',
+    type: 'playfile',
+    badge: 'המתנה לאישור'
+  },
+  {
+    key: 'arcOk',
+    label: 'ארכיון הודעות שאושרו',
+    description: 'שלוחת ארכיון לשמירת גיבוי של כל ההודעות שאושרו ופורסמו במערכת.',
+    defaultPath: '9/1',
+    type: 'playfile',
+    badge: 'ארכיון גיבוי'
+  },
+  {
+    key: 'arcNo',
+    label: 'ארכיון הודעות שלא אושרו (נפסלו)',
+    description: 'שלוחת ארכיון לשמירת ההקלטות המקוריות שנפסלו על ידי הסינון למעקב וביקורת.',
+    defaultPath: '9/2',
+    type: 'playfile',
+    badge: 'ארכיון פסולים'
+  },
+];
+
+export const DEFAULT_WORKER_URL = 'https://yemot-smart2.pages.dev';
+
+export const DEFAULT_EXTENSION_SETTINGS: ExtensionSettings = {
+  rec: '',
+  adm: '',
+  tgtOk: '',
+  tgtPend: '',
+  arcOk: '',
+  arcNo: '',
+  sysMsg: 1012,
+};
+
+// קטלוג קולות גוגל (Gemini TTS) גברים ונשים
+export const GEMINI_VOICES = {
+  male: [
+    { id: 'Charon', name: 'כארון (Charon)', desc: 'עמוק, סמכותי וברור', preview: 'שלום, זו דגימת קול של כארון מגוגל' },
+    { id: 'Orus', name: 'אורוס (Orus)', desc: 'חם, נעים ובוגר', preview: 'שלום, זו דגימת קול של אורוס מגוגל' },
+    { id: 'Fenrir', name: 'פנריר (Fenrir)', desc: 'דינמי, חד ואינפורמטיבי', preview: 'שלום, זו דגימת קול של פנריר מגוגל' },
+    { id: 'Puck', name: 'פאק (Puck)', desc: 'צעיר, קליל וידידותי', preview: 'שלום, זו דגימת קול של פאק מגוגל' },
+    { id: 'Iapetus', name: 'יאפטוס (Iapetus)', desc: 'מיושב, רגוע ונעים להאזנה', preview: 'שלום, זו דגימת קול של יאפטוס מגוגל' },
+    { id: 'Algenib', name: 'אלג\'ניב (Algenib)', desc: 'צלול ומדויק', preview: 'שלום, זו דגימת קול של אלג\'ניב מגוגל' },
+    { id: 'Rasalgethi', name: 'רסאלגטי (Rasalgethi)', desc: 'קול עמוק ורשמי', preview: 'שלום, זו דגימת קול של רסאלגטי מגוגל' },
+    { id: 'Alnilam', name: 'אלנילאם (Alnilam)', desc: 'בטוח ויציב', preview: 'שלום, זו דגימת קול של אלנילאם מגוגל' },
+    { id: 'Schedar', name: 'שדר (Schedar)', desc: 'איכות שידור גבוהה', preview: 'שלום, זו דגימת קול של שדר מגוגל' },
+    { id: 'Umbriel', name: 'אומבריאל (Umbriel)', desc: 'אלגנטי ומאופק', preview: 'שלום, זו דגימת קול של אומבריאל מגוגל' },
+  ],
+  female: [
+    { id: 'Zephyr', name: 'זפיר (Zephyr)', desc: 'רכה, בהירה ורהוטה', preview: 'שלום, זו דגימת קול של זפיר מגוגל' },
+    { id: 'Kore', name: 'קורה (Kore)', desc: 'נעימה ומזמינה', preview: 'שלום, זו דגימת קול של קורה מגוגל' },
+    { id: 'Leda', name: 'לדה (Leda)', desc: 'סמכותית וברורה', preview: 'שלום, זו דגימת קול של לדה מגוגל' },
+    { id: 'Aoede', name: 'אאודה (Aoede)', desc: 'מלודית ומדויקת', preview: 'שלום, זו דגימת קול של אאודה מגוגל' },
+    { id: 'Callirrhoe', name: 'קלירואה (Callirrhoe)', desc: 'חמה ורצינית', preview: 'שלום, זו דגימת קול של קלירואה מגוגל' },
+    { id: 'Autonoe', name: 'אוטונואה (Autonoe)', desc: 'אלגנטית וברורה', preview: 'שלום, זו דגימת קול של אוטונואה מגוגל' },
+    { id: 'Despina', name: 'דספינה (Despina)', desc: 'קול צעיר ורענן', preview: 'שלום, זו דגימת קול של דספינה מגוגל' },
+  ],
+};
+
+// קטלוג קולות Edge TTS (חינמי ומהיר)
+export const EDGE_VOICES = {
+  male: [
+    { id: 'he-IL-AvriNeural', name: 'אברי (עברית טבעי)', desc: 'קול גבר טבעי ומוביל בעברית', preview: 'שלום, זו דגימת הקול של אברי' },
+    { id: 'en-US-AndrewMultilingualNeural', name: 'אנדרו (רב-לשוני)', desc: 'הקראה ברורה עם גוון רב-לשוני', preview: 'שלום, זו דגימת הקול של אנדרו' },
+    { id: 'en-US-BrianMultilingualNeural', name: 'בריאן (רב-לשוני)', desc: 'סמכותי ומדויק', preview: 'שלום, זו דגימת הקול של בריאן' },
+    { id: 'fr-FR-RemyMultilingualNeural', name: 'רמי (רב-לשוני)', desc: 'קול נעים ומעוגל', preview: 'שלום, זו דגימת הקול של רמי' },
+  ],
+  female: [
+    { id: 'he-IL-HilaNeural', name: 'הילה (עברית טבעי)', desc: 'קול אישה טבעי ומוביל בעברית', preview: 'שלום, זו דגימת הקול של הילה' },
+    { id: 'en-US-AvaMultilingualNeural', name: 'אווה (רב-לשוני)', desc: 'קול רהוט וחד', preview: 'שלום, זו דגימת הקול של אווה' },
+    { id: 'en-US-EmmaMultilingualNeural', name: 'אמה (רב-לשוני)', desc: 'רכה ונעימה', preview: 'שלום, זו דגימת הקול של אמה' },
+  ],
+};
+
+export const DEFAULT_SYSTEM_VOICES: SystemVoices = {
+  menu: { mode: 'yemot' },
+  msg: { mode: 'edge', ev: 'he-IL-AvriNeural' },
+  rsn: { mode: 'edge', ev: 'he-IL-AvriNeural' },
+};
+
+export const INITIAL_FILTER_RULES: FilterRule[] = [
+  {
+    id: '1',
+    k: 'topic',
+    t: 'הקו מיועד לשיעורי תורה, הלכה יומית ודברי מוסר בלבד',
+    d: 'כל הודעה העוסקת בשיעור תורה, לימוד יומי, פרשת שבוע או ענייני הלכה תאושר להשמעה.'
+  },
+  {
+    id: '2',
+    k: 'block',
+    t: 'איסור מוחלט על לשון הרע, מחלוקת, שמות אנשים ופוליטיקה',
+    d: 'הודעות המכילות ביקורת אישית, שמות של אישים ציבוריים, נושאים פוליטיים או מפלגתיים ייפסלו מיד.'
+  },
+  {
+    id: '3',
+    k: 'block',
+    t: 'איסור פרסום מספרי טלפון, קישורים מסחריים ופרסומות',
+    d: 'אין להקריא מספרי טלפון, פרסומים לעסקים או בקשות תרומה פרטיות ללא אישור.'
+  },
+  {
+    id: '4',
+    k: 'allow',
+    t: 'מותר לפרסם שעות תפילה ומניינים בבתי כנסת',
+    d: 'הודעות קצרות עם זמני מנייני שחרית, מנחה וערבית מותרות ומאושרות.'
+  },
+  {
+    id: '5',
+    k: 'notify',
+    t: 'התראה למנהל בהודעה דחופה על לוויה או עצרת תפילה',
+    l: '1',
+    w: 'הודעה דחופה על לוויה, פטירה, עצרת תפילה המונית או קריאת תהילים'
+  }
+];
+
+// אבטחת ניהול הרשאות
+export const PERMISSIONS_REQUIRED_CODE = '217304104';
+export const PERMISSIONS_REQUIRED_PASSWORD = '04104';
+
+export const DEFAULT_EXTENSION_PERMISSION_CONFIG = {
+  recAccess: 'all' as const,
+  recRequirePin: false,
+  recPinCode: '',
+  admAccess: 'whitelist_and_pin' as const,
+  admPinCode: '04104',
+  tgtOkAccess: 'all' as const,
+  blockUnknownCallers: false,
+};
+
+export const INITIAL_PHONE_PERMISSIONS = [
+  {
+    id: 'p1',
+    phone: '0501234567',
+    name: 'מנהל ראשי',
+    role: 'admin' as const,
+    notes: 'הרשאה מלאה לכל השלוחות ואישור הודעות טלפוני בשלוחה 8',
+    addedAt: '25/10/2026',
+    isActive: true,
+  },
+  {
+    id: 'p2',
+    phone: '0527654321',
+    name: 'מוקדן הקלטות קבוע',
+    role: 'recorder' as const,
+    notes: 'מורשה הקלטה בשלוחה הראשית',
+    addedAt: '25/10/2026',
+    isActive: true,
+  },
+];
+
+
+
+=== FILE: ./src/index.css ===
+@import "tailwindcss";
+
+@layer base {
+  html, body {
+    overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
+    font-family: 'Heebo', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+}
+
+/* Custom smooth scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #090d16;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Smooth horizontal scroll helpers for mobile */
+.scroll-touch {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+
+=== FILE: ./src/main.tsx ===
+import {createRoot} from 'react-dom/client';
+import App from './App.tsx';
+import './index.css';
+
+createRoot(document.getElementById('root')!).render(<App />);
+
+
+=== FILE: ./src/types.ts ===
+export type RuleKind = 'topic' | 'block' | 'allow' | 'notify';
+
+export interface FilterRule {
+  id?: string;
+  k: RuleKind; // kind
+  t: string;   // text / title
+  d?: string;  // detail / explanation
+  l?: string;  // tzintuk list id/name (for notify)
+  w?: string;  // when condition (for notify)
+  source?: 'phone' | 'web';
+  spokenText?: string;
+  decisionRule?: string;
+}
+
+export interface FilterConfig {
+  rules: FilterRule[];
+}
+
+export interface ExtensionSettings {
+  rec: string;      // שלוחת ההקלטה
+  adm: string;      // שלוחת הגדרות הסינון
+  tgtOk: string;    // שלוחת יעד להודעות שאושרו
+  tgtPend: string;  // שלוחה להודעות הממתינות לאישור מנהל
+  arcOk: string;    // ארכיון הודעות שאושרו
+  arcNo: string;    // ארכיון הודעות שלא אושרו
+  sysMsg: number;   // מספר הודעת מערכת (ברירת מחדל: 1012, או 0 להקראה)
+}
+
+export type VoiceMode = 'yemot' | 'edge' | 'gemini';
+
+export interface VoiceConfig {
+  mode: VoiceMode;
+  gv?: string; // Gemini voice name (e.g. Charon, Zephyr)
+  ev?: string; // Edge voice name (e.g. he-IL-AvriNeural, he-IL-HilaNeural)
+  fallbackOrder?: VoiceMode[]; // סדר עדיפויות ושרשרת גיבוי קולית: ['gemini', 'edge', 'yemot']
+}
+
+export type VoiceRole = 'menu' | 'msg' | 'rsn';
+
+export interface SystemVoices {
+  menu: VoiceConfig; // קול התפריטים
+  msg: VoiceConfig;  // קול הודעות המתקשרים
+  rsn: VoiceConfig;  // קול הסבר סיבת הפסילה
+  fallbackOrder?: VoiceMode[]; // שרשרת עדיפויות כללית למערכת
+  allowedEngineMode?: 'all' | 'gemini_only' | 'edge_only' | 'yemot_only'; // הגבלת מנוע בלעדי למערכת
+}
+
+export interface RejectedItem {
+  id: string;
+  f: string;          // נתיב הקובץ בימות, לדוגמה: ivr2:/1/001.wav
+  x: string;          // תמלול הטקסט
+  rsn: string;        // נימוק הפסילה
+  at: number;         // זמן הפסילה (timestamp)
+  callerPhone?: string;
+}
+
+export interface RejectedData {
+  items: RejectedItem[];
+}
+
+export interface SystemData {
+  sys: string;
+  pw?: string;
+  apiKey?: string;
+  workerUrl?: string;
+  s: ExtensionSettings;
+  v: SystemVoices;
+  isDemo?: boolean;
+}
+
+export interface ExtensionStatusItem {
+  key: keyof ExtensionSettings;
+  label: string;
+  path: string;
+  exists: boolean;
+  type?: string;
+  isApiConfigured?: boolean;
+  notes?: string;
+}
+
+export interface SimulationResult {
+  approved: boolean;
+  reason: string;
+  notify: number[];
+  triggeredRules: Array<{
+    ruleIndex: number;
+    kind: RuleKind;
+    text: string;
+  }>;
+}
+
+export type PermissionRole = 'admin' | 'recorder' | 'listener' | 'moderator' | 'blocked';
+
+export interface PhonePermission {
+  id: string;
+  phone: string;
+  name: string;
+  role: PermissionRole;
+  notes?: string;
+  addedAt: string;
+  isActive: boolean;
+}
+
+export interface ExtensionPermissionConfig {
+  recAccess: 'all' | 'whitelist_only';
+  recRequirePin: boolean;
+  recPinCode: string;
+  admAccess: 'whitelist_only' | 'pin_only' | 'whitelist_and_pin';
+  admPinCode: string;
+  tgtOkAccess: 'all' | 'whitelist_only';
+  blockUnknownCallers: boolean;
+}
+
+export interface SystemVoicePermission {
+  sys: string;
+  name?: string;
+  isAuthorized: boolean;
+  openToAllCallers: boolean; // recordings & listening open to everyone without restriction
+  allowedVoiceProviders: ('yemot' | 'edge' | 'gemini')[];
+  allowedVoiceIds?: string[];
+  maxRulesCount?: number;
+  notes?: string;
+  validity?: string;
+  daysRemaining?: number;
+  source?: 'phone' | 'app' | 'both';
+  hasPassword?: boolean;
+  password?: string;
+  extensions?: {
+    rec?: string;
+    adm?: string;
+    tgtOk?: string;
+    tgtPend?: string;
+    arcOk?: string;
+    arcNo?: string;
+    sysMsg?: number;
+  };
+  voices?: {
+    menu?: VoiceConfig | string;
+    msg?: VoiceConfig | string;
+    rsn?: VoiceConfig | string;
+  };
+  isOwnerSystem?: boolean;
+  rulesCount?: number;
+  rules?: FilterRule[];
+  isTrial?: boolean;
+  trialClaimed?: boolean;
+  trialExpiresAt?: number;
+  apiKey?: string;
+  hasApiKey?: boolean;
+  updatedAt: string;
+}
+
+
+
+=== FILE: ./tsconfig.json ===
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "module": "ESNext",
+    "types": ["vite/client"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    },
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "exclude": ["dist"]
+}
+
+
+=== FILE: ./vite.config.ts ===
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+import {defineConfig} from 'vite';
+
+export default defineConfig(() => {
+  return {
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, '.'),
+      },
+    },
+    server: {
+      // HMR is disabled in AI Studio to prevent WebSocket disconnections from triggering page reloads.
+      hmr: false,
+      watch: null,
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+              return 'vendor-react';
+            }
+            if (id.includes('node_modules/lucide-react')) {
+              return 'vendor-lucide';
+            }
+          },
+        },
+      },
+    },
+  };
+});
+
