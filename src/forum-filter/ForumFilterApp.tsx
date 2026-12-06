@@ -62,6 +62,23 @@ export interface ForumFilterAppProps {
   initialSys?: string;
   initialSecret?: string;
   initialAdminExt?: string;
+  initialData?: {
+    s?: Partial<ExtensionSettings>;
+    v?: Partial<SystemVoices>;
+    rules?: FilterRule[];
+    rej?: RejectedItem[];
+    hasAiAccess?: boolean;
+    creditsExempt?: boolean;
+  } | null;
+  initialUnifiedCredits?: {
+    retailCreditsBalance?: number;
+    creditsExempt?: boolean;
+    hasActiveAiKey?: boolean;
+    totalRequests?: number;
+    userCustomBalanceIls?: number;
+    hasUserSetBalance?: boolean;
+  } | null;
+  onNavigateCredits?: () => void;
   onNotify?: (type: 'success' | 'error', text: string) => void;
   onSyncStatus?: () => Promise<void>;
 }
@@ -71,10 +88,36 @@ export default function App({
   initialSys = '',
   initialSecret = '',
   initialAdminExt = '',
+  initialData = null,
+  initialUnifiedCredits = null,
+  onNavigateCredits,
   onNotify,
   onSyncStatus,
 }: ForumFilterAppProps = {}) {
-  const [system, setSystem] = useState<SystemData | null>(null);
+  const cleanInitialSys = String(initialSys || '').trim().replace(/\D/g, '');
+  const cleanInitialSec = String(initialSecret || '').trim();
+  const canBootstrapSync = Boolean(embedded && cleanInitialSys && cleanInitialSec);
+
+  const [system, setSystem] = useState<SystemData | null>(() => {
+    if (!canBootstrapSync) return null;
+    const mergedS: ExtensionSettings = {
+      ...DEFAULT_EXTENSION_SETTINGS,
+      ...(initialData?.s || {}),
+      adm: initialData?.s?.adm || initialAdminExt || DEFAULT_EXTENSION_SETTINGS.adm,
+    };
+    const mergedV: SystemVoices = {
+      ...DEFAULT_SYSTEM_VOICES,
+      ...(initialData?.v || {}),
+    } as SystemVoices;
+    return {
+      sys: cleanInitialSys,
+      pw: cleanInitialSec,
+      workerUrl: DEFAULT_WORKER_URL,
+      s: mergedS,
+      v: mergedV,
+      isDemo: false,
+    };
+  });
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isConnectionTestOpen, setIsConnectionTestOpen] = useState(false);
@@ -101,10 +144,26 @@ export default function App({
   };
 
   // Application Data States
-  const [settings, setSettings] = useState<ExtensionSettings>(DEFAULT_EXTENSION_SETTINGS);
-  const [voices, setVoices] = useState<SystemVoices>(DEFAULT_SYSTEM_VOICES);
-  const [rules, setRules] = useState<FilterRule[]>(INITIAL_FILTER_RULES);
-  const [rejectedItems, setRejectedItems] = useState<RejectedItem[]>([]);
+  const [settings, setSettings] = useState<ExtensionSettings>(() => ({
+    ...DEFAULT_EXTENSION_SETTINGS,
+    ...(initialData?.s || {}),
+    adm: initialData?.s?.adm || initialAdminExt || DEFAULT_EXTENSION_SETTINGS.adm,
+  }));
+  const [voices, setVoices] = useState<SystemVoices>(
+    () =>
+      ({
+        ...DEFAULT_SYSTEM_VOICES,
+        ...(initialData?.v || {}),
+      } as SystemVoices)
+  );
+  const [rules, setRules] = useState<FilterRule[]>(() =>
+    Array.isArray(initialData?.rules) && initialData.rules.length > 0
+      ? initialData.rules
+      : INITIAL_FILTER_RULES
+  );
+  const [rejectedItems, setRejectedItems] = useState<RejectedItem[]>(() =>
+    Array.isArray(initialData?.rej) ? initialData.rej : []
+  );
   const [permissions, setPermissions] = useState<PhonePermission[]>(INITIAL_PHONE_PERMISSIONS);
   const [permissionConfig, setPermissionConfig] = useState<ExtensionPermissionConfig>(DEFAULT_EXTENSION_PERMISSION_CONFIG);
 
@@ -121,29 +180,48 @@ export default function App({
   const [loginWorkerUrl, setLoginWorkerUrl] = useState(DEFAULT_WORKER_URL);
   const [showLoginAdvanced, setShowLoginAdvanced] = useState(false);
 
-  // System authorization, unified credits & trial status
+  // System authorization & unified credits status
   const [systemStatus, setSystemStatus] = useState<{
     isAuthorized: boolean;
     validity: string;
     daysRemaining?: number;
-    isTrial?: boolean;
-    trialClaimed?: boolean;
-    trialExpiresAt?: number;
     isOwner?: boolean;
     hasApiKey?: boolean;
-    paymentEnabled?: boolean;
-    freeMode?: boolean;
+    creditsRequired?: boolean;
+    creditsExempt?: boolean;
+    hasSufficientCredits?: boolean;
+    retailCreditsBalance?: number;
     unifiedCredits?: {
       totalRequests?: number;
       chatRequests?: number;
       forumRequests?: number;
       ttsSttRequests?: number;
+      retailCreditsBalance?: number;
+      creditsExempt?: boolean;
       estimatedCostIls?: number;
       userCustomBalanceIls?: number;
       hasUserSetBalance?: boolean;
     };
-  } | null>(null);
-  const [isClaimingTrial, setIsClaimingTrial] = useState(false);
+  } | null>(() => {
+    if (!canBootstrapSync) return null;
+    const exempt = Boolean(initialData?.creditsExempt || initialUnifiedCredits?.creditsExempt);
+    const bal = initialUnifiedCredits?.retailCreditsBalance ?? 0;
+    const hasCreds = exempt || bal >= 1;
+    return {
+      isAuthorized: true,
+      creditsRequired: !exempt,
+      creditsExempt: exempt,
+      hasSufficientCredits: hasCreds,
+      retailCreditsBalance: bal,
+      hasApiKey: Boolean(initialUnifiedCredits?.hasActiveAiKey),
+      validity: exempt
+        ? 'פטור מקרדיטים (מערכת בדיקה חופשית)'
+        : hasCreds
+        ? `פעיל על בסיס קרדיטים (${Math.round(bal)} קרדיטים)`
+        : 'אזלו הקרדיטים — יש לטעון קרדיטים',
+      unifiedCredits: initialUnifiedCredits || undefined,
+    };
+  });
 
   const fetchSystemStatus = async (sysToCheck?: string) => {
     const targetSys = sysToCheck || system?.sys;
@@ -159,36 +237,72 @@ export default function App({
     }
   };
 
-  const handleClaimTrial = async () => {
-    if (!system) return;
-    setIsClaimingTrial(true);
-    try {
-      const res = await fetch('/api/system/claim-trial', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ sys: system.sys, secret: system.pw }),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        showNotification(data.message || 'יום ניסיון חינם (24 שעות) הופעל בהצלחה!');
-        await fetchSystemStatus(system.sys);
-      } else {
-        showNotification(data.error || 'שגיאה בהפעלת יום ניסיון', 'error');
-      }
-    } catch (err: any) {
-      showNotification('שגיאת תקשורת: ' + err.message, 'error');
-    } finally {
-      setIsClaimingTrial(false);
-    }
-  };
-
-  // When embedded inside the unified Yemot AI portal, automatically authenticate using the active session
+  // When embedded inside the unified Yemot AI portal, populate instantly with zero wait and sync silently in background
   useEffect(() => {
     const cleanSys = String(initialSys || '').trim().replace(/\D/g, '');
     const cleanSec = String(initialSecret || '').trim();
-    if (cleanSys && cleanSec && (!system || system.sys !== cleanSys)) {
-      loginWithCredentials(cleanSys, cleanSec);
-      return;
+    if (embedded && cleanSys && cleanSec) {
+      let cancelled = false;
+      const mergedS: ExtensionSettings = {
+        ...DEFAULT_EXTENSION_SETTINGS,
+        ...(initialData?.s || {}),
+        adm: initialData?.s?.adm || initialAdminExt || DEFAULT_EXTENSION_SETTINGS.adm,
+      };
+      const mergedV: SystemVoices = {
+        ...DEFAULT_SYSTEM_VOICES,
+        ...(initialData?.v || {}),
+      } as SystemVoices;
+      setSystem((prev) =>
+        prev && prev.sys === cleanSys
+          ? prev
+          : {
+              sys: cleanSys,
+              pw: cleanSec,
+              workerUrl: DEFAULT_WORKER_URL,
+              s: mergedS,
+              v: mergedV,
+              isDemo: false,
+            }
+      );
+      if (initialData?.s) setSettings(mergedS);
+      if (initialData?.v) setVoices(mergedV);
+      if (Array.isArray(initialData?.rules) && initialData.rules.length > 0) setRules(initialData.rules);
+      if (Array.isArray(initialData?.rej)) setRejectedItems(initialData.rej);
+
+      // Background silent refresh (does NOT block UI or show loading spinner)
+      Promise.all([
+        fetch(`/api/config?sys=${encodeURIComponent(cleanSys)}&secret=${encodeURIComponent(cleanSec)}`)
+          .then((r) => r.json())
+          .catch(() => null),
+        fetchSystemStatus(cleanSys),
+      ]).then(([cfgRes]) => {
+        if (cancelled || !cfgRes?.ok || !cfgRes?.data) return;
+        const d = cfgRes.data;
+        if (d.s) {
+          setSettings((prev) => ({
+            ...DEFAULT_EXTENSION_SETTINGS,
+            ...(d.s || {}),
+            adm: d.s.adm || prev.adm || initialAdminExt,
+          }));
+        }
+        if (d.v) setVoices((prev) => ({ ...prev, ...d.v }));
+        if (Array.isArray(d.rules) && d.rules.length > 0) setRules(d.rules);
+        if (Array.isArray(d.rej)) setRejectedItems(d.rej);
+        setSystem((prev) =>
+          prev
+            ? {
+                ...prev,
+                apiKey: d.apiKey || prev.apiKey,
+                s: d.s ? { ...DEFAULT_EXTENSION_SETTINGS, ...d.s } : prev.s,
+                v: d.v ? { ...prev.v, ...d.v } : prev.v,
+              }
+            : prev
+        );
+      });
+
+      return () => {
+        cancelled = true;
+      };
     }
     if (!embedded) {
       try {
@@ -858,16 +972,22 @@ export default function App({
                       מפתח AI מאוחד פעיל
                     </span>
                   )}
-                  {systemStatus?.unifiedCredits && (
-                    <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-lg bg-amber-500/10 border border-amber-400/25 text-amber-200">
-                      {systemStatus.unifiedCredits.hasUserSetBalance
-                        ? `יתרה: ${(systemStatus.unifiedCredits.userCustomBalanceIls || 0).toFixed(2)} ₪`
-                        : `${systemStatus.unifiedCredits.totalRequests || 0} בקשות AI מאוחדות`}
+                  {(systemStatus?.creditsExempt || systemStatus?.unifiedCredits?.creditsExempt) ? (
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-bold">
+                      מערכת בדיקה חופשית — פטורה מקרדיטים
+                    </span>
+                  ) : (
+                    <span className={`text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-lg border font-bold ${
+                      (systemStatus?.retailCreditsBalance ?? systemStatus?.unifiedCredits?.retailCreditsBalance ?? 0) >= 1
+                        ? 'bg-amber-500/10 border-amber-400/25 text-amber-200'
+                        : 'bg-rose-500/15 border-rose-500/35 text-rose-300'
+                    }`}>
+                      יתרת קרדיטים: {Math.round(systemStatus?.retailCreditsBalance ?? systemStatus?.unifiedCredits?.retailCreditsBalance ?? 0)}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  ניהול שלוחות סינון (1/8/2/3), קולות הקראה וכללי בינה מלאכותית — מסונכרן עם המענה הקולי והטלפון
+                  ניהול שלוחות סינון (1/8/2/3), קולות הקראה וכללי בינה מלאכותית — מסונכרן על אותו שרת ועם יתרת הקרדיטים המאוחדת
                 </p>
               </div>
             </div>
@@ -966,75 +1086,50 @@ export default function App({
       {/* Main Container */}
       <main className={embedded ? 'w-full space-y-5' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6'}>
         
-        {/* System Authorization & 1-Day Trial Banner (Shown only when advanced payment billing is enabled) */}
-        {system && systemStatus && Boolean(systemStatus.paymentEnabled) && !systemStatus.isOwner && !systemStatus.isAuthorized && !systemStatus.hasApiKey && (
-          <div className="mb-6 p-4 rounded-2xl glass-card border-amber-400/35 text-amber-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in">
+        {/* Unified Retail Credits Alert Banner (Zero free-mode for regular users; shows exempt badge ONLY for Admin-exempted test systems) */}
+        {system && systemStatus && (systemStatus.creditsExempt || systemStatus.unifiedCredits?.creditsExempt) && (
+          <div className="mb-5 p-3.5 rounded-2xl glass-card border-emerald-500/35 text-emerald-100 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span className="text-xs">
+                <strong>מערכת בדיקה חופשית פעילה:</strong> המנהל הראשי הגדיר מערכת זו כפטורה מתשלום קרדיטים (שימוש חופשי לבדיקות בשני המודלים).
+              </span>
+            </div>
+            <span className="text-[11px] font-bold bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 rounded-lg text-emerald-200 shrink-0">
+              פטור מקרדיטים
+            </span>
+          </div>
+        )}
+
+        {system && systemStatus && !(systemStatus.creditsExempt || systemStatus.unifiedCredits?.creditsExempt) && systemStatus.hasSufficientCredits === false && (
+          <div className="mb-6 p-4 rounded-2xl glass-card border-rose-500/40 text-rose-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300 shrink-0">
                 <ShieldAlert className="w-5 h-5" />
               </div>
               <div>
                 <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                  <span>מערכת {system.sys} אינה מורשית עדיין במודל הסינון</span>
+                  <span>יתרת הקרדיטים במערכת {system.sys} הסתיימה</span>
                   <span className="text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-lg font-bold">
-                    נדרש מנוי או מפתח
+                    נדרשת טעינת קרדיטים
                   </span>
                 </h4>
                 <p className="text-xs text-slate-300 mt-0.5">
-                  {systemStatus.trialClaimed 
-                    ? 'תקופת הניסיון החינם נוצלה או הסתיימה. ניתן להפעיל מנוי מיידי או להגדיר מפתח AI מאוחד במערכת.' 
-                    : 'ניתן להתחיל עם יום ניסיון חינם (24 שעות), להגדיר מפתח AI מאוחד או להפעיל מנוי מלא.'}
+                  מודל סינון וניהול הפורומים פועל על בסיס יתרת הקרדיטים המאוחדת (&quot;קרדיטים שלי&quot;). כדי להפעיל סינון הקלטות בטלפון וניתוח AI באתר יש לרכוש קרדיטים.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
-              {!systemStatus.trialClaimed && (
-                <button
-                  type="button"
-                  onClick={handleClaimTrial}
-                  disabled={isClaimingTrial}
-                  className="flex-1 md:flex-none px-4 py-2.5 btn-glow text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 disabled:opacity-50"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>{isClaimingTrial ? 'מפעיל יום ניסיון...' : 'קבל יום ניסיון חינם (24 שעות)'}</span>
-                </button>
-              )}
-
+            {onNavigateCredits && (
               <button
                 type="button"
-                onClick={() => setIsPaymentModalOpen(true)}
-                className="flex-1 md:flex-none px-4 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+                onClick={onNavigateCredits}
+                className="px-4 py-2.5 btn-glow text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
               >
-                <CreditCard className="w-4 h-4 text-emerald-300" />
-                <span>הפעל מנוי (פייבוקס / תשלום)</span>
+                <CreditCard className="w-4 h-4" />
+                <span>טען קרדיטים עכשיו</span>
               </button>
-            </div>
-          </div>
-        )}
-
-        {/* Active Free Trial Notice */}
-        {system && systemStatus && Boolean(systemStatus.paymentEnabled) && !systemStatus.isOwner && !systemStatus.hasApiKey && systemStatus.isTrial && systemStatus.isAuthorized && (
-          <div className="mb-6 p-3.5 rounded-2xl glass-card border-amber-400/35 text-amber-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
-            <div className="flex items-center gap-2.5">
-              <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="text-xs">
-                <strong>מצב יום ניסיון חינם פעיל:</strong> {systemStatus.validity} (מורשה לשלוחות ולסינון).
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono glass-subcard px-2.5 py-1 rounded-lg text-amber-200">
-                ניסיון 24 שעות
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsPaymentModalOpen(true)}
-                className="px-3 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all cursor-pointer"
-              >
-                <CreditCard className="w-3.5 h-3.5" />
-                <span>הסדר מנוי חודשי/שנתי</span>
-              </button>
-            </div>
+            )}
           </div>
         )}
 

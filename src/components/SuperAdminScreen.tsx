@@ -350,6 +350,10 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
   const [newSysLockedRole, setNewSysLockedRole] = useState<RoleType>('receptionist');
   const [newSysLockedFields, setNewSysLockedFields] = useState<LockableSettingKey[]>([]);
   const [newSysNotes, setNewSysNotes] = useState('');
+  const [newSysCreditsExempt, setNewSysCreditsExempt] = useState(false);
+  const [newSysInstallForumToo, setNewSysInstallForumToo] = useState(false);
+  const [newSysForumRecExt, setNewSysForumRecExt] = useState('3');
+  const [newSysForumTgtOkExt, setNewSysForumTgtOkExt] = useState('4');
   const [creatingSystem, setCreatingSystem] = useState(false);
 
   // Per-System Governance Editor State
@@ -441,6 +445,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
     for (const sys of res.systems || []) {
       drafts[sys.id] = {
         authorized: sys.governance?.authorized !== false,
+        creditsExempt: Boolean(sys.governance?.creditsExempt || sys.unifiedSystemCredits?.creditsExempt),
         roleMode: sys.governance?.roleMode === 'locked' ? 'locked' : 'manager_choice',
         lockedRole: sys.governance?.lockedRole || 'receptionist',
         lockedFields: Array.isArray(sys.governance?.lockedFields) ? [...sys.governance.lockedFields] : [],
@@ -708,6 +713,10 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
         lockedRole: newSysRoleMode === 'locked' ? newSysLockedRole : undefined,
         lockedFields: fieldsToLock,
         notes: newSysNotes.trim() || undefined,
+        creditsExempt: newSysCreditsExempt,
+        installForumToo: newSysInstallForumToo,
+        forumRecExt: newSysForumRecExt.trim() || '3',
+        forumTgtOkExt: newSysForumTgtOkExt.trim() || '4',
       });
       onNotify('success', res.message);
       setNewSysNumber('');
@@ -716,6 +725,10 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
       setNewSysNotes('');
       setNewSysLockedFields([]);
       setNewSysRoleMode('manager_choice');
+      setNewSysCreditsExempt(false);
+      setNewSysInstallForumToo(false);
+      setNewSysForumRecExt('3');
+      setNewSysForumTgtOkExt('4');
       setShowNewSystemForm(false);
       await handleRefresh();
     } catch (err) {
@@ -736,6 +749,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
           : draft.lockedFields;
       const res = await updateSuperAdminGovernance(password, managerCode, sysId, {
         authorized: draft.authorized,
+        creditsExempt: Boolean(draft.creditsExempt),
         roleMode: draft.roleMode,
         lockedRole: draft.roleMode === 'locked' ? draft.lockedRole || 'receptionist' : undefined,
         lockedFields: fieldsToSend,
@@ -2352,6 +2366,84 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
                 </div>
               </div>
 
+              {/* Free Test System Exemption & Full Forum Filter Auto-Install */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label
+                  className={`p-4 rounded-xl border cursor-pointer transition-all flex items-start gap-3 ${
+                    newSysCreditsExempt
+                      ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-100'
+                      : 'bg-[#070A12] border-slate-800 text-slate-300'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={newSysCreditsExempt}
+                    onChange={(e) => setNewSysCreditsExempt(e.target.checked)}
+                    className="mt-1 accent-emerald-400 rounded cursor-pointer"
+                  />
+                  <div>
+                    <div className="text-xs font-extrabold text-emerald-300">
+                      מערכת בדיקה חופשית — פטורה מקרדיטים בכלל (לצורך בדיקות מנהל)
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                      כשמסומן, מערכת זו לא תשלם ולא תיחסם על חוסר קרדיטים בשני המודלים (מענה קולי + סינון פורומים) לשימוש חופשי ובדיקות.
+                    </p>
+                  </div>
+                </label>
+
+                <div
+                  className={`p-4 rounded-xl border transition-all space-y-2.5 ${
+                    newSysInstallForumToo
+                      ? 'bg-amber-500/10 border-amber-400/45'
+                      : 'bg-[#070A12] border-slate-800'
+                  }`}
+                >
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newSysInstallForumToo}
+                      onChange={(e) => setNewSysInstallForumToo(e.target.checked)}
+                      className="mt-1 accent-amber-400 rounded cursor-pointer"
+                    />
+                    <div>
+                      <div className="text-xs font-extrabold text-amber-300">
+                        התקן מיידית בימות גם את שלוחות מודל סינון הפורומים
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        יתקין אוטומטית על שרת זה שלוחת הקלטה מסוננת + שלוחת שמיעה (בהזנת סיסמת ימות למעלה).
+                      </p>
+                    </div>
+                  </label>
+
+                  {newSysInstallForumToo && (
+                    <div className="grid grid-cols-2 gap-2.5 pt-1">
+                      <div>
+                        <label className="block text-[10px] text-slate-400 mb-1">שלוחת הקלטה (rec)</label>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={newSysForumRecExt}
+                          onChange={(e) => setNewSysForumRecExt(e.target.value)}
+                          placeholder="3"
+                          className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-slate-400 mb-1">שלוחת שמיעה מאושרים</label>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          value={newSysForumTgtOkExt}
+                          onChange={(e) => setNewSysForumTgtOkExt(e.target.value)}
+                          placeholder="4"
+                          className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white font-mono"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <input
                   type="text"
@@ -2366,7 +2458,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
                   className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer disabled:opacity-50 shrink-0"
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  <span>{creatingSystem ? 'פותח מערכת...' : 'אשר ופתח מערכת חדשה'}</span>
+                  <span>{creatingSystem ? 'פותח ומתקין מערכת...' : 'אשר ופתח מערכת חדשה'}</span>
                 </button>
               </div>
             </form>
@@ -2379,12 +2471,14 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
               const passRevealed = Boolean(revealedPasswords[sys.id]);
               const govDraft = govDrafts[sys.id] || {
                 authorized: sys.governance?.authorized !== false,
+                creditsExempt: Boolean(sys.governance?.creditsExempt || sys.unifiedSystemCredits?.creditsExempt),
                 roleMode: sys.governance?.roleMode || 'manager_choice',
                 lockedRole: sys.governance?.lockedRole || 'receptionist',
                 lockedFields: sys.governance?.lockedFields || [],
                 notes: sys.governance?.notes || '',
               };
               const isAuthorized = sys.governance?.authorized !== false;
+              const isCreditsExempt = Boolean(sys.governance?.creditsExempt || sys.unifiedSystemCredits?.creditsExempt);
               const lockedCount = (sys.governance?.lockedFields || []).length;
 
               return (
@@ -2432,6 +2526,11 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
                           >
                             {isAuthorized ? 'מורשה ופעיל' : 'מושעה / חסום'}
                           </span>
+                          {isCreditsExempt && (
+                            <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-extrabold">
+                              בדיקה חופשית — פטורה מקרדיטים
+                            </span>
+                          )}
                           {sys.governance?.roleMode === 'locked' && sys.governance?.lockedRole && (
                             <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[11px] font-bold">
                               תפקיד נעול: {DEFAULT_PRESETS.find((p) => p.id === sys.governance?.lockedRole)?.label || sys.governance.lockedRole}
@@ -2581,6 +2680,26 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
                           <span>שליטת מנהל ראשי במערכת {sys.yemotNumber}</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextExempt = !govDraft.creditsExempt;
+                              const updated = { ...govDraft, creditsExempt: nextExempt };
+                              setGovDrafts((prev) => ({ ...prev, [sys.id]: updated }));
+                              handleSaveSystemGovernance(sys.id, updated);
+                            }}
+                            disabled={savingGovSysId === sys.id}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer border transition-colors ${
+                              govDraft.creditsExempt
+                                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/35'
+                                : 'bg-slate-800/80 border-slate-700 text-emerald-300 hover:bg-emerald-500/15 hover:border-emerald-400/35'
+                            }`}
+                          >
+                            {govDraft.creditsExempt
+                              ? 'פטור מקרדיטים פעיל (לחץ להחזיר לחיוב)'
+                              : 'הפוך למערכת בדיקה חופשית (פטור מקרדיטים)'}
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => {

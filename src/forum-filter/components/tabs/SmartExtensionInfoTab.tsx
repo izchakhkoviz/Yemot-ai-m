@@ -86,13 +86,13 @@ api_wait_answer_music_on_hold=yes
 
         <p className="text-xs text-slate-400 max-w-3xl leading-relaxed">
           כאן מרוכזים כל פרטי החיבור של השלוחה החכמה למערכת ימות המשיח מספר <strong className="text-amber-200 font-mono tabular-nums">{sys}</strong>.
-          ההגדרות כוללות את כתובת ה-Worker של המערכת ואת פרמטרי ההמתנה הנחוצים לקובץ <code className="text-amber-300 font-mono">ext.ini</code>.
+          ההגדרות כוללות את כתובת השרת המאוחד ואת פרמטרי ההמתנה הנחוצים לקובץ <code className="text-amber-300 font-mono">ext.ini</code>.
         </p>
 
-        {/* System & Worker Info Tag */}
+        {/* System & Unified Server Info Tag */}
         <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center gap-4 text-xs font-mono text-slate-400">
           <div>
-            <span className="text-slate-500 font-sans ml-1">שרת Worker:</span>
+            <span className="text-slate-500 font-sans ml-1">כתובת השרת המאוחד:</span>
             <span className="text-amber-300">{cleanBase}</span>
           </div>
           {apiKey && (

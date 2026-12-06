@@ -631,7 +631,7 @@ api_wait_answer_music_on_hold=yes
 
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                      כתובת שרת ה-Worker:
+                      כתובת השרת המאוחד:
                     </label>
                     <input
                       type="text"
@@ -677,33 +677,6 @@ api_wait_answer_music_on_hold=yes
               </div>
             )}
 
-            {/* Fixed Cloudflare Worker Package Download Card */}
-            <div className="glass-subcard border-amber-400/25 rounded-xl p-4 mt-3 space-y-3">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                    <h4 className="text-xs font-bold text-white">
-                      קובץ מודל Cloudflare מעודכן (גרסה v25) - סנכרון מלא של חוקים, קולות ושלוחות יעד
-                    </h4>
-                    <span className="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-lg font-mono font-bold">
-                      Fixed v25
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-300 leading-relaxed">
-                    כולל את התיקון שמאפשר לקו הטלפוני לקרוא ישירות ובזמן אמת את כללי הסינון שהוגדרו באתר, את שלוחת היעד להודעות מאושרות (tgtOk), ואת כל שלוחות ההקלטה והארכיון.
-                  </p>
-                </div>
-                <a
-                  href="/assets/aistudio/yemot-smart-v24-fixed4_bdc6d6aa.zip"
-                  download="yemot-smart-worker-v25-fixed.zip"
-                  className="px-4 py-2.5 btn-glow rounded-xl text-xs flex items-center gap-2 shrink-0 transition-all cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>הורד קובץ zip מעודכן ל-Cloudflare</span>
-                </a>
-              </div>
-            </div>
           </div>
         )}
       </div>

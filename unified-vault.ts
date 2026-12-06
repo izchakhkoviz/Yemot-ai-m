@@ -19,6 +19,7 @@ export interface UnifiedSystemCredits {
   retailCreditsSold?: number;
   retailCreditsBoughtP2P?: number;
   retailCreditsInEscrow?: number;
+  creditsExempt?: boolean;
   creditAllowanceIls?: number;
   byProvider?: Record<
     string,
@@ -104,6 +105,7 @@ export interface SanitizedTenantCreditsSnapshot {
   retailCreditsUsed: number;
   retailCreditsSold: number;
   retailCreditsBoughtP2P: number;
+  creditsExempt?: boolean;
   hasActiveAiKey?: boolean;
   lastUpdated: string;
   systemStats: {
@@ -124,6 +126,7 @@ export interface ForumSummarySnapshot {
   isAuthorized: boolean;
   isTrial: boolean;
   trialClaimed: boolean;
+  creditsExempt?: boolean;
   validity: string;
   daysRemaining: number;
   extensions: {
@@ -185,7 +188,7 @@ const CATEGORY_MIN_ACTUAL_CREDITS: Record<
   customer_service: 0.6, // => 1.2 retail credits per CS chat turn
 };
 
-const DEFAULT_FREE_WELCOME_RETAIL_CREDITS = 100;
+const DEFAULT_STARTER_RETAIL_CREDITS = 25;
 
 let ledger: UnifiedCreditsLedger = {
   totalRequests: 0,
@@ -224,7 +227,7 @@ function ensureSystemRecord(cleanSys: string): UnifiedSystemCredits {
   const existing = ledger.perSystem[cleanSys];
   if (existing) {
     if (typeof existing.retailCreditsBalance !== 'number') {
-      existing.retailCreditsBalance = DEFAULT_FREE_WELCOME_RETAIL_CREDITS;
+      existing.retailCreditsBalance = DEFAULT_STARTER_RETAIL_CREDITS;
     }
     if (typeof existing.retailCreditsPurchased !== 'number') {
       existing.retailCreditsPurchased = 0;
@@ -250,7 +253,7 @@ function ensureSystemRecord(cleanSys: string): UnifiedSystemCredits {
     actualCostIls: 0,
     retailCreditsUsed: 0,
     retailCostIls: 0,
-    retailCreditsBalance: DEFAULT_FREE_WELCOME_RETAIL_CREDITS,
+    retailCreditsBalance: DEFAULT_STARTER_RETAIL_CREDITS,
     retailCreditsPurchased: 0,
     retailCreditsSold: 0,
     retailCreditsBoughtP2P: 0,
@@ -361,6 +364,12 @@ export function trackUnifiedAiUsage(
   const deltaRetailCredits = round4(deltaActualCredits * RETAIL_MARKUP_MULTIPLIER);
   const deltaRetailIls = round4(deltaActualIls * RETAIL_MARKUP_MULTIPLIER);
 
+  const cleanSys = String(sys || '').replace(/\D/g, '');
+  const prev = cleanSys ? ensureSystemRecord(cleanSys) : null;
+  const isExempt = Boolean(prev?.creditsExempt);
+  const effectiveRetailCredits = isExempt ? 0 : deltaRetailCredits;
+  const effectiveRetailIls = isExempt ? 0 : deltaRetailIls;
+
   const nowIso = new Date().toISOString();
 
   ledger.totalRequests += 1;
@@ -373,7 +382,7 @@ export function trackUnifiedAiUsage(
   ledger.actualCostIlsTotal = round4((ledger.actualCostIlsTotal || 0) + deltaActualIls);
   ledger.estimatedCostIls = ledger.actualCostIlsTotal;
   ledger.actualCreditsTotal = round2((ledger.actualCreditsTotal || 0) + deltaActualCredits);
-  ledger.retailCreditsTotal = round2((ledger.retailCreditsTotal || 0) + deltaRetailCredits);
+  ledger.retailCreditsTotal = round2((ledger.retailCreditsTotal || 0) + effectiveRetailCredits);
 
   if (ledger.hasUserSetBalance && ledger.userCustomBalanceIls > 0) {
     ledger.userCustomBalanceIls = Math.max(
@@ -397,8 +406,8 @@ export function trackUnifiedAiUsage(
   plat.tokens += safeTokens;
   plat.actualCredits = round2(plat.actualCredits + deltaActualCredits);
   plat.actualCostIls = round4(plat.actualCostIls + deltaActualIls);
-  plat.retailCredits = round2(plat.retailCredits + deltaRetailCredits);
-  plat.retailCostIls = round4(plat.retailCostIls + deltaRetailIls);
+  plat.retailCredits = round2(plat.retailCredits + effectiveRetailCredits);
+  plat.retailCostIls = round4(plat.retailCostIls + effectiveRetailIls);
   plat.lastUsedAt = nowIso;
   ledger.byPlatform[provider] = plat;
 
@@ -422,14 +431,12 @@ export function trackUnifiedAiUsage(
   pool.tokens += safeTokens;
   pool.actualSpentCredits = round2(pool.actualSpentCredits + deltaActualCredits);
   pool.actualSpentIls = round4(pool.actualSpentIls + deltaActualIls);
-  pool.retailBilledCredits = round2(pool.retailBilledCredits + deltaRetailCredits);
-  pool.retailBilledIls = round4(pool.retailBilledIls + deltaRetailIls);
+  pool.retailBilledCredits = round2(pool.retailBilledCredits + effectiveRetailCredits);
+  pool.retailBilledIls = round4(pool.retailBilledIls + effectiveRetailIls);
   pool.lastUsedAt = nowIso;
   ledger.keyPools[keyId] = pool;
 
-  const cleanSys = String(sys || '').replace(/\D/g, '');
-  if (cleanSys) {
-    const prev = ensureSystemRecord(cleanSys);
+  if (cleanSys && prev) {
     if (category === 'chat') prev.chatRequests += 1;
     else if (category === 'forum') prev.forumRequests += 1;
     else if (category === 'customer_service') {
@@ -440,12 +447,14 @@ export function trackUnifiedAiUsage(
     prev.actualCreditsUsed = round2((prev.actualCreditsUsed || 0) + deltaActualCredits);
     prev.actualCostIls = round4((prev.actualCostIls || 0) + deltaActualIls);
     prev.estimatedCostIls = prev.actualCostIls;
-    prev.retailCreditsUsed = round2((prev.retailCreditsUsed || 0) + deltaRetailCredits);
-    prev.retailCostIls = round4((prev.retailCostIls || 0) + deltaRetailIls);
-    prev.retailCreditsBalance = Math.max(
-      0,
-      round2((prev.retailCreditsBalance ?? DEFAULT_FREE_WELCOME_RETAIL_CREDITS) - deltaRetailCredits)
-    );
+    if (!isExempt) {
+      prev.retailCreditsUsed = round2((prev.retailCreditsUsed || 0) + effectiveRetailCredits);
+      prev.retailCostIls = round4((prev.retailCostIls || 0) + effectiveRetailIls);
+      prev.retailCreditsBalance = Math.max(
+        0,
+        round2((prev.retailCreditsBalance ?? DEFAULT_STARTER_RETAIL_CREDITS) - effectiveRetailCredits)
+      );
+    }
     prev.lastActivityAt = nowIso;
 
     const pStat = prev.byProvider![provider] || {
@@ -459,7 +468,7 @@ export function trackUnifiedAiUsage(
     pStat.tokens += safeTokens;
     pStat.actualCredits = round2(pStat.actualCredits + deltaActualCredits);
     pStat.actualCostIls = round4(pStat.actualCostIls + deltaActualIls);
-    pStat.retailCredits = round2(pStat.retailCredits + deltaRetailCredits);
+    pStat.retailCredits = round2(pStat.retailCredits + effectiveRetailCredits);
     prev.byProvider![provider] = pStat;
 
     const kStat = prev.byKeyId![keyId] || {
@@ -476,7 +485,7 @@ export function trackUnifiedAiUsage(
     kStat.tokens += safeTokens;
     kStat.actualCredits = round2(kStat.actualCredits + deltaActualCredits);
     kStat.actualCostIls = round4(kStat.actualCostIls + deltaActualIls);
-    kStat.retailCredits = round2(kStat.retailCredits + deltaRetailCredits);
+    kStat.retailCredits = round2(kStat.retailCredits + effectiveRetailCredits);
     prev.byKeyId![keyId] = kStat;
 
     ledger.perSystem[cleanSys] = prev;
@@ -627,6 +636,40 @@ export function setUnifiedBalanceIls(
   return getUnifiedCreditsSnapshot(cleanSys || undefined);
 }
 
+export function isSystemCreditsExempt(sys?: string): boolean {
+  ensureLoaded();
+  const cleanSys = String(sys || '').replace(/\D/g, '');
+  if (!cleanSys) return false;
+  return Boolean(ledger.perSystem[cleanSys]?.creditsExempt);
+}
+
+export function setSystemCreditsExempt(sys: string, exempt: boolean): UnifiedSystemCredits {
+  ensureLoaded();
+  const cleanSys = String(sys || '').replace(/\D/g, '');
+  if (!cleanSys) throw new Error('מספר מערכת לא תקין');
+  const rec = ensureSystemRecord(cleanSys);
+  rec.creditsExempt = Boolean(exempt);
+  ledger.perSystem[cleanSys] = rec;
+  ledger.lastUpdated = new Date().toISOString();
+  flushLedgerSync();
+  return rec;
+}
+
+export function getRetailCreditsBalance(sys?: string): number {
+  ensureLoaded();
+  const cleanSys = String(sys || '').replace(/\D/g, '');
+  if (!cleanSys) return 0;
+  const s = ensureSystemRecord(cleanSys);
+  return round2(s.retailCreditsBalance ?? DEFAULT_STARTER_RETAIL_CREDITS);
+}
+
+export function hasSufficientRetailCredits(sys?: string, minCredits = 1): boolean {
+  const cleanSys = String(sys || '').replace(/\D/g, '');
+  if (!cleanSys) return false;
+  if (isSystemCreditsExempt(cleanSys)) return true;
+  return getRetailCreditsBalance(cleanSys) >= Math.max(0.5, Number(minCredits) || 1);
+}
+
 export function getUnifiedCreditsSnapshot(sys?: string): UnifiedCreditsLedger & {
   systemStats?: UnifiedSystemCredits & {
     totalRequests: number;
@@ -687,7 +730,7 @@ export function sanitizeCreditsForTenant(
     customerServiceRequests: 0,
     totalRequests: 0,
     retailCreditsUsed: 0,
-    retailCreditsBalance: DEFAULT_FREE_WELCOME_RETAIL_CREDITS,
+    retailCreditsBalance: DEFAULT_STARTER_RETAIL_CREDITS,
     retailCreditsInEscrow: 0,
     retailCreditsPurchased: 0,
     retailCreditsSold: 0,
@@ -700,12 +743,16 @@ export function sanitizeCreditsForTenant(
     forumFilterRequests: st.forumRequests,
     ttsSttRequests: st.ttsSttRequests,
     customerServiceRequests: st.customerServiceRequests || 0,
-    retailCreditsBalance: round2(st.retailCreditsBalance ?? DEFAULT_FREE_WELCOME_RETAIL_CREDITS),
+    retailCreditsBalance: round2(st.retailCreditsBalance ?? DEFAULT_STARTER_RETAIL_CREDITS),
     retailCreditsInEscrow: round2(st.retailCreditsInEscrow ?? 0),
     retailCreditsPurchased: round2(st.retailCreditsPurchased ?? 0),
     retailCreditsUsed: round2(st.retailCreditsUsed ?? 0),
     retailCreditsSold: round2(st.retailCreditsSold ?? 0),
     retailCreditsBoughtP2P: round2(st.retailCreditsBoughtP2P ?? 0),
+    creditsExempt: Boolean(
+      (st as UnifiedSystemCredits).creditsExempt ||
+        (sys ? isSystemCreditsExempt(sys) : false)
+    ),
     hasActiveAiKey,
     lastUpdated: full.lastUpdated,
     systemStats: {
@@ -715,7 +762,7 @@ export function sanitizeCreditsForTenant(
       customerServiceRequests: st.customerServiceRequests || 0,
       totalRequests: st.totalRequests,
       retailCreditsUsed: round2(st.retailCreditsUsed ?? 0),
-      retailCreditsBalance: round2(st.retailCreditsBalance ?? DEFAULT_FREE_WELCOME_RETAIL_CREDITS),
+      retailCreditsBalance: round2(st.retailCreditsBalance ?? DEFAULT_STARTER_RETAIL_CREDITS),
       retailCreditsInEscrow: round2(st.retailCreditsInEscrow ?? 0),
       lastActivityAt: st.lastActivityAt,
     },

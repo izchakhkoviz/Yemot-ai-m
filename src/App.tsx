@@ -636,6 +636,11 @@ export default function App() {
                   >
                     {status.id || tenantId}
                   </span>
+                  {(status.governance?.creditsExempt || status.unifiedCredits?.creditsExempt) && (
+                    <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/35 text-[10px] font-bold text-emerald-300">
+                      מערכת בדיקה חופשית (פטור מקרדיטים)
+                    </span>
+                  )}
                 </div>
                 <span className="text-[11px] text-slate-400 block mt-0.5">
                   {config.businessName || status.name || `מערכת ${tenantId}`}
@@ -837,6 +842,9 @@ export default function App() {
             initialSys={status.id || tenantId}
             initialSecret={token}
             initialAdminExt={status.yemotAdminExt || '9'}
+            initialData={status.forumFilterData || null}
+            initialUnifiedCredits={status.unifiedCredits || null}
+            onNavigateCredits={() => setActiveTab('credits_market')}
             onNotify={notify}
             onSyncStatus={handleRefreshStatus}
           />

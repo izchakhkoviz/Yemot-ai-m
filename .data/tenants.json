@@ -333,6 +333,7 @@
     "apiLinkSecret": "8022a24d8f3292f11fd7f62b",
     "governance": {
       "authorized": true,
+      "creditsExempt": false,
       "roleMode": "manager_choice",
       "lockedFields": [],
       "notes": ""
@@ -972,6 +973,7 @@
     "apiLinkSecret": "173e1cf3fe2d56093ddff80f",
     "governance": {
       "authorized": true,
+      "creditsExempt": false,
       "roleMode": "manager_choice",
       "lockedFields": [],
       "notes": ""
@@ -1999,6 +2001,7 @@
     "apiLinkSecret": "0123dfd8c24aeb1c7fba35c0",
     "governance": {
       "authorized": true,
+      "creditsExempt": false,
       "roleMode": "manager_choice",
       "lockedFields": [],
       "notes": ""
@@ -2326,6 +2329,7 @@
     "apiLinkSecret": "dfe25092a7051a024f6f5184",
     "governance": {
       "authorized": true,
+      "creditsExempt": false,
       "roleMode": "manager_choice",
       "lockedFields": [],
       "notes": ""
@@ -2710,6 +2714,7 @@
     "apiLinkSecret": "5529ebc7abb4b949b06a9081",
     "governance": {
       "authorized": true,
+      "creditsExempt": false,
       "roleMode": "manager_choice",
       "lockedFields": [],
       "notes": "",

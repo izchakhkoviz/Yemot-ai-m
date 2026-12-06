@@ -135,6 +135,7 @@ export const FilterRulesTab: React.FC<FilterRulesTabProps> = ({
   const [simulationText, setSimulationText] = useState('');
   const [isSimulating, setIsSimulating] = useState(false);
   const [simResult, setSimResult] = useState<SimulationResult | null>(null);
+  const [simError, setSimError] = useState<string | null>(null);
 
   // Action processing state
   const [processingRejId, setProcessingRejId] = useState<string | null>(null);
@@ -271,6 +272,7 @@ export const FilterRulesTab: React.FC<FilterRulesTabProps> = ({
 
     setIsSimulating(true);
     setSimResult(null);
+    setSimError(null);
     try {
       const res = await fetch('/api/ai/simulate', {
         method: 'POST',
@@ -278,14 +280,19 @@ export const FilterRulesTab: React.FC<FilterRulesTabProps> = ({
         body: JSON.stringify({
           messageText: simulationText,
           rules,
+          sys: system?.sys,
+          apiKey: system?.apiKey,
         }),
       });
-      const data = await res.json();
-      if (data.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
         setSimResult(data.result);
+      } else {
+        setSimError(data.error || 'בדיקת ההודעה בסימולטור נכשלה.');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setSimError('שגיאה בתקשורת עם השרת: ' + (err?.message || 'שגיאת רשת'));
     } finally {
       setIsSimulating(false);
     }
@@ -836,6 +843,14 @@ export const FilterRulesTab: React.FC<FilterRulesTabProps> = ({
               )}
             </button>
           </form>
+
+          {/* Simulation Error Card */}
+          {simError && (
+            <div className="p-4 rounded-2xl border border-rose-500/40 bg-rose-500/10 text-rose-200 text-xs font-semibold flex items-center gap-2.5 animate-in fade-in">
+              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>{simError}</span>
+            </div>
+          )}
 
           {/* Simulation Output Card */}
           {simResult && (

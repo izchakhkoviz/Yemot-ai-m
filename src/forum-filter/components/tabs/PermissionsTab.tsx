@@ -1882,7 +1882,7 @@ ${blocked.join('\n')}
               </div>
             </div>
 
-            {/* 24-Hour Free Trial Registrations Tracker Card */}
+            {/* Unified Systems Overview Tracker Card */}
             <div className="glass-subcard p-4 rounded-2xl space-y-3 border-[#e2b857]/20">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -1891,13 +1891,13 @@ ${blocked.join('\n')}
                   </div>
                   <div>
                     <h4 className="font-bold text-white text-xs sm:text-sm flex items-center gap-2 flex-wrap">
-                      <span>הרשמות לניסיון חינם של יממה (24 שעות)</span>
+                      <span>מעקב הרשאות ומערכות מחוברות</span>
                       <span className="text-[10px] bg-[#e2b857]/15 text-[#f3d285] border border-[#e2b857]/35 px-2 py-0.5 rounded-full font-bold tabular-nums">
-                        {trialStats?.totalClaimed ?? 0} מערכות נרשמו
+                        {systemsList.length} מערכות פעילות
                       </span>
                     </h4>
                     <p className="text-[11px] text-slate-400 leading-snug">
-                      מעקב בזמן אמת אחר מערכות שניצלו את יום הניסיון החינמי בפלטפורמה ובשלוחות הטלפון
+                      כל המערכות פועלות על בסיס יתרת הקרדיטים המאוחדת או פטור מיוחד ממנהל המערכת
                     </p>
                   </div>
                 </div>
@@ -2049,10 +2049,10 @@ ${blocked.join('\n')}
                             )}
                             <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
                               item.isAuthorized
-                                ? (item.isTrial ? 'bg-amber-500/15 text-[#f3d285] border-[#e2b857]/35' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35')
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
                                 : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
                             }`}>
-                              {item.isAuthorized ? (item.isTrial ? 'יום ניסיון חינם' : 'מורשית במודל') : 'ללא הרשאה (ממתינה לאישור)'}
+                              {item.isAuthorized ? 'מורשית (לפי קרדיטים / פטור)' : 'ללא הרשאה (מושבתת)'}
                             </span>
                             {item.source === 'phone' && (
                               <span className="text-[10px] bg-[#e2b857]/15 text-[#f3d285] border border-[#e2b857]/30 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
@@ -2777,11 +2777,11 @@ ${blocked.join('\n')}
                         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
                         : 'bg-[#e2b857]/15 text-[#f3d285] border-[#e2b857]/35'
                     }`}>
-                      {paymentConfig.enabled ? 'סליקה פעילה באפליקציה' : 'פתוח בחינם לכולם כעת (סליקה כבויה)'}
+                      {paymentConfig.enabled ? 'סליקת מנויים פעילה' : 'חיוב מאוחד לפי יתרת קרדיטים'}
                     </span>
                   </div>
                   <p className="text-xs text-slate-300 mt-1 max-w-3xl leading-relaxed">
-                    כרגע המערכת מוגדרת כברירת מחדל במצב <strong>חינם לכולם</strong> ללא חסימות או דרישת תשלום. כל הגדרות הסליקה, פייבוקס וחשבון הבנק שמורות ומוכנות כאן למטה להפעלה עתידית כשתבחרו להפעיל מסלולי תשלום מתקדמים.
+                    השימוש בשני המודלים (מענה קולי AI + סינון פורומים) פועל באופן אחיד ומאובטח על בסיס יתרת הקרדיטים (&quot;קרדיטים שלי&quot;). מערכות בדיקה שסומנו כפטורות במנהל הראשי פועלות ללא חיוב.
                   </p>
                 </div>
               </div>
@@ -2797,19 +2797,17 @@ ${blocked.join('\n')}
               </button>
             </div>
 
-            {!paymentConfig.enabled && (
-              <div className="mt-4 p-3.5 rounded-2xl bg-emerald-950/35 border border-emerald-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-emerald-200">
-                <div className="flex items-center gap-2.5">
-                  <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>
-                    <strong>מצב גישה חופשית פעיל:</strong> כל המשתמשים וכל השלוחות נהנים כעת משימוש מלא בחינם בשני המודלים (מענה קולי AI + סינון פורומים) ללא מגבלת 24 שעות וללא חלון תשלום.
-                  </span>
-                </div>
-                <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-lg shrink-0">
-                  מוכן להפעלה עתידית
+            <div className="mt-4 p-3.5 rounded-2xl bg-amber-950/35 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-200">
+              <div className="flex items-center gap-2.5">
+                <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>
+                  <strong>מערכת קרדיטים אחידה פעילה:</strong> לקוחות רוכשים קרדיטים ומנוצלים אוטומטית בשני המודלים לפי תעריף 2×. מערכות לבדיקה ניתן לפטור מקרדיטים ישירות מממשק המנהל הראשי.
                 </span>
               </div>
-            )}
+              <span className="text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg shrink-0">
+                ניהול קרדיטים פעיל
+              </span>
+            </div>
           </div>
 
           {/* Feedback messages */}
@@ -3010,7 +3008,7 @@ ${blocked.join('\n')}
                     />
                   </div>
                   <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
-                    כאשר מסומן, מנהלי קווים יכולים לשלם באפליקציה כשתקופת הניסיון מסתיימת.
+                    כאשר מסומן, ניתן לשלם גם עבור מנויי חודש/שנה דרך פייבוקס והעברה בנוסף ליתרת הקרדיטים.
                   </p>
                 </div>
 

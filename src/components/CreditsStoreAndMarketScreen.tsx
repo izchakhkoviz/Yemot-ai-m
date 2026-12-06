@@ -380,6 +380,27 @@ export const CreditsStoreAndMarketScreen: React.FC<CreditsStoreAndMarketScreenPr
           </div>
         </div>
 
+        {(status.governance?.creditsExempt ||
+          status.unifiedCredits?.creditsExempt ||
+          wallet?.creditsExempt) && (
+          <div className="p-4 rounded-2xl bg-emerald-950/35 border border-emerald-400/40 text-emerald-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+              <div>
+                <div className="font-extrabold text-emerald-200">
+                  מערכת בדיקה חופשית — פטורה מקרדיטים ע״י המנהל הראשי
+                </div>
+                <div className="text-emerald-200/80 mt-0.5">
+                  מערכת זו מוגדרת לצורכי בדיקה ושימוש חופשי: שיחות ה-AI וסינון הפורומים פועלים ללא הפחתה מיתרת הקרדיטים.
+                </div>
+              </div>
+            </div>
+            <span className="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold shrink-0">
+              פטור מלא פעיל
+            </span>
+          </div>
+        )}
+
         {/* 4 Balance KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div className="p-4 rounded-2xl glass-subcard border border-amber-400/25">

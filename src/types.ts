@@ -248,6 +248,7 @@ export interface UnifiedSystemCreditsSummary {
   retailCreditsPurchased?: number;
   retailCreditsSold?: number;
   retailCreditsBoughtP2P?: number;
+  creditsExempt?: boolean;
   creditAllowanceIls?: number;
   allowanceIls?: number;
   remainingAllowanceIls?: number;
@@ -295,6 +296,7 @@ export interface UnifiedCreditsSummary {
   retailCreditsUsed?: number;
   retailCreditsSold?: number;
   retailCreditsBoughtP2P?: number;
+  creditsExempt?: boolean;
   userCustomBalanceIls?: number;
   hasUserSetBalance?: boolean;
   defaultPerSystemAllowanceIls?: number;
@@ -311,6 +313,7 @@ export interface ForumSummarySnapshot {
   isAuthorized: boolean;
   isTrial: boolean;
   trialClaimed: boolean;
+  creditsExempt?: boolean;
   validity: string;
   daysRemaining: number;
   extensions: {
@@ -359,6 +362,14 @@ export interface TenantStatus {
   inquiries?: InquiryRecord[];
   vaultCapabilities?: VaultCapabilitiesSummary;
   forumSummary?: ForumSummarySnapshot | null;
+  forumFilterData?: {
+    s?: any;
+    v?: any;
+    rules?: any[];
+    rej?: any[];
+    hasAiAccess?: boolean;
+    creditsExempt?: boolean;
+  } | null;
   unifiedCredits?: UnifiedCreditsSummary;
   governance?: TenantGovernance;
   globalPolicy?: GlobalSuperAdminPolicy;
@@ -405,6 +416,7 @@ export const LOCKABLE_FIELD_LABELS_HE: Record<LockableSettingKey, string> = {
 
 export interface TenantGovernance {
   authorized: boolean;
+  creditsExempt?: boolean;
   roleMode: 'manager_choice' | 'locked';
   lockedRole?: RoleType;
   lockedFields: LockableSettingKey[];

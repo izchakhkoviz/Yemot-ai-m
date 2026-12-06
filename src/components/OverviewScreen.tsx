@@ -362,6 +362,12 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
               שליטה מלאה ושווה בשני המודלים מפלטפורמה אחת: מענה קולי AI + סינון וניהול פורומים, עם כספת מפתחות וקרדיטים משותפת.
             </p>
+            {(status.governance?.creditsExempt || status.unifiedCredits?.creditsExempt) && (
+              <div className="inline-flex items-center gap-2 mt-2.5 px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-xs font-bold">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span>מערכת בדיקה חופשית — פטורה מתשלום קרדיטים ע״י מנהל ראשי</span>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">

@@ -837,8 +837,12 @@ export async function createSuperAdminSystem(
     lockedRole?: RoleType;
     lockedFields: LockableSettingKey[];
     notes?: string;
+    creditsExempt?: boolean;
+    installForumToo?: boolean;
+    forumRecExt?: string;
+    forumTgtOkExt?: string;
   }
-): Promise<{ ok: boolean; id: string; message: string }> {
+): Promise<{ ok: boolean; id: string; creditsExempt?: boolean; message: string }> {
   const response = await fetch('/api/super-admin/systems', {
     method: 'POST',
     headers: {
@@ -865,6 +869,7 @@ export async function updateSuperAdminGovernance(
   targetId: string,
   payload: {
     authorized?: boolean;
+    creditsExempt?: boolean;
     roleMode?: 'manager_choice' | 'locked';
     lockedRole?: RoleType;
     lockedFields?: LockableSettingKey[];

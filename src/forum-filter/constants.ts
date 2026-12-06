@@ -58,7 +58,8 @@ export const SETTING_DEFINITIONS: Array<{
   },
 ];
 
-export const DEFAULT_WORKER_URL = 'https://yemot-smart2.pages.dev';
+export const DEFAULT_WORKER_URL =
+  typeof window !== 'undefined' ? window.location.origin : '';
 
 export const DEFAULT_EXTENSION_SETTINGS: ExtensionSettings = {
   rec: '',

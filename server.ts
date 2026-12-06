@@ -27,6 +27,8 @@ import {
   installForumExtensionsFromPhone,
   parseForumRuleFromVoice,
   approveOrDeleteRejectedFromPhone,
+  evaluateForumMessageByRules,
+  appendForumRejectedItem,
 } from './forum-filter-server.ts';
 import {
   trackUnifiedAiUsage,
@@ -39,6 +41,9 @@ import {
   getMasterGeminiKeys,
   syncMasterKeyFromVault,
   getForumSummaryForSystem,
+  hasSufficientRetailCredits,
+  isSystemCreditsExempt,
+  setSystemCreditsExempt,
 } from './unified-vault.ts';
 import {
   registerPlatformHubRoutes,
@@ -139,6 +144,7 @@ export type LockableSettingKey =
 
 export interface TenantGovernance {
   authorized: boolean;
+  creditsExempt?: boolean;
   roleMode: 'manager_choice' | 'locked';
   lockedRole?: string;
   lockedFields: LockableSettingKey[];
@@ -1792,6 +1798,7 @@ function normalizeTenantStructure(t: StoredTenant): StoredTenant {
   }
   const governance: TenantGovernance = {
     authorized: rawGov ? rawGov.authorized !== false : true,
+    creditsExempt: Boolean(rawGov?.creditsExempt),
     roleMode: validLockedRole ? 'locked' : 'manager_choice',
     lockedRole: validLockedRole,
     lockedFields,
@@ -1895,6 +1902,12 @@ function loadLocalTenants(): Record<string, StoredTenant> {
       }
     } catch (e) {
       console.error('Failed to read local tenants:', e);
+    }
+    for (const [k, v] of Object.entries(memoryTenants)) {
+      const govExempt = Boolean(v.governance?.creditsExempt);
+      if (isSystemCreditsExempt(k) !== govExempt) {
+        setSystemCreditsExempt(k, govExempt);
+      }
     }
   }
   return memoryTenants;
@@ -2079,6 +2092,32 @@ async function yemotDeleteFile(yemotToken: string, what: string): Promise<void> 
     });
   } catch {
     // ignore non-critical delete errors
+  }
+}
+
+async function yemotCopyFile(
+  yemotToken: string,
+  what: string,
+  targetFolder: string
+): Promise<boolean> {
+  if (!yemotToken || isYemotTokenBlocked(yemotToken)) return false;
+  const cleanTarget = targetFolder.startsWith('ivr2:/')
+    ? targetFolder
+    : `ivr2:/${targetFolder.replace(/^\/+|\/+$/g, '')}`;
+  try {
+    const params = new URLSearchParams({
+      token: yemotToken,
+      action: 'copy',
+      what,
+      target: cleanTarget,
+    });
+    const res = await fetch(`https://www.call2all.co.il/ym/api/FileAction?${params.toString()}`, {
+      signal: AbortSignal.timeout(6000),
+    });
+    const j = (await res.json().catch(() => ({}))) as { responseStatus?: string };
+    return j.responseStatus === 'OK';
+  } catch {
+    return false;
   }
 }
 
@@ -8322,6 +8361,12 @@ async function startServer() {
     const tenants = loadLocalTenants();
     const yemotToken = `${tenant.yemotNumber}:${tenant.yemotPassword}`;
     const extKey = normalizeExtKey(reqExtId || tenant.yemotChatExt || '1');
+    const chatTenantScopeId = tenant.yemotNumber || tenant.id;
+
+    if (!hasSufficientRetailCredits(chatTenantScopeId, 1)) {
+      await say('יתרת הקרדיטים במערכת הסתיימה. יש לטעון קרדיטים באתר ימות איי איי כדי להמשיך בשירות.');
+      return call.hangup();
+    }
 
     // Always use authoritative in-memory/disk extension config so instant updates via website or telephone admin are never overwritten by stale remote files
     const cfg: TenantConfigData = getTenantExtConfig(tenant, extKey);
@@ -8604,6 +8649,11 @@ async function startServer() {
           ended = true;
         }
 
+        if (!hasSufficientRetailCredits(chatTenantScopeId, 1)) {
+          await sayWithStudioVoice('יתרת הקרדיטים במערכת הסתיימה. יש לטעון קרדיטים באתר כדי להמשיך בשירות.');
+          break;
+        }
+
         const aiOut =
           directAiOut && (directAiOut.reply || directAiOut.toolCalls.length > 0 || directAiOut.ended)
             ? directAiOut
@@ -8611,8 +8661,8 @@ async function startServer() {
         trackUnifiedAiUsage(
           'chat',
           950,
-          tenant.yemotNumber || tenant.id,
-          resolveUsageTrackingMeta('chat', tenant.yemotNumber || tenant.id)
+          chatTenantScopeId,
+          resolveUsageTrackingMeta('chat', chatTenantScopeId)
         );
         let reply = aiOut.reply || '';
         if (aiOut.ended) ended = true;
@@ -8780,6 +8830,169 @@ async function startServer() {
       for (const f of createdAudioFiles) {
         yemotDeleteFile(yemotToken, f).catch(() => {});
       }
+    }
+  });
+
+  // Native Same-Server Forum Filter Recording & AI Moderation Extension (/rec/:secret or /r/:secret)
+  yemotRouter.get('/rec', async (call: YemotCall) => {
+    const sayText = async (t: string) =>
+      call.id_list_message([{ type: 'text', data: ymClean(t) }]);
+    const reqAuthError = (call.req as express.Request & { yemotAuthError?: string } | undefined)
+      ?.yemotAuthError;
+    if (reqAuthError) {
+      await sayText(reqAuthError);
+      return call.hangup();
+    }
+
+    const reqTenantId = call.req?.yemotTenantId || call.did || '';
+    const tenant =
+      (await ensureTenantLoaded(reqTenantId)) ||
+      (call.did ? await ensureTenantLoaded(call.did) : undefined);
+
+    if (!tenant || tenant.governance?.authorized === false) {
+      await sayText(
+        tenant?.governance?.authorized === false
+          ? 'מערכת זו הושעתה על ידי המנהל הראשי'
+          : 'השלוחה טרם הוגדרה או אינה מורשית במערכת'
+      );
+      return call.hangup();
+    }
+
+    const tenantScopeId = tenant.yemotNumber || tenant.id;
+    const yemotPass = tenant.yemotPassword || '';
+    const yemotToken =
+      tenant.yemotNumber && yemotPass ? `${tenant.yemotNumber}:${yemotPass}` : '';
+
+    if (!hasSufficientRetailCredits(tenantScopeId, 1)) {
+      await sayText('יתרת הקרדיטים במערכת הסתיימה. יש לטעון קרדיטים באתר ימות איי איי כדי להפעיל את שלוחת ההקלטה.');
+      return call.hangup();
+    }
+
+    const ffData = await getForumFilterDataForPhone(tenantScopeId, yemotPass, false);
+    const s = ffData.s || { rec: '1', tgtOk: '2', tgtPend: '', arcOk: '', arcNo: '', adm: '9', sysMsg: 1012 };
+    const rules = Array.isArray(ffData.rules) ? ffData.rules : [];
+
+    const recFileName = `forum_${Date.now()}_${randomUUID().slice(0, 6)}`;
+    const promptMsgs = await toCachedAdminMessages(
+      yemotToken,
+      'אנא הקליטו את הודעתכם לאחר הצליל, ובסיום הקישו סולמית או המתינו לסיום ההקלטה'
+    );
+
+    const rec = await call.read(promptMsgs, 'record', {
+      path: '/ApiRecords',
+      file_name: recFileName,
+      no_confirm_menu: true,
+      save_on_hangup: true,
+      max_length: 180,
+      min_length: 1,
+      quiet_max: 3,
+    });
+
+    if (!yemotToken) {
+      await sayText('חסרה סיסמת מערכת ימות המשיח לשמירת ההקלטה.');
+      return call.hangup();
+    }
+
+    const rawRec =
+      typeof rec === 'string' && rec.trim() && !rec.toLowerCase().includes('hangup')
+        ? rec.trim().replace(/^ivr2:/i, '')
+        : '';
+    const candidatePaths = [
+      `/ApiRecords/${recFileName}.wav`,
+      rawRec
+        ? rawRec.startsWith('/')
+          ? rawRec.endsWith('.wav')
+            ? rawRec
+            : `${rawRec}.wav`
+          : `/ApiRecords/${rawRec.endsWith('.wav') ? rawRec : `${rawRec}.wav`}`
+        : '',
+      call.extension ? `/${call.extension.replace(/^\/+/, '')}/ApiRecords/${recFileName}.wav` : '',
+    ].filter(Boolean);
+
+    const got = await downloadRecordingFromYemot(yemotToken, candidatePaths);
+    const srcRelPath = got ? got.p : candidatePaths[0] || `/ApiRecords/${recFileName}.wav`;
+    const srcIvrPath = `ivr2:${srcRelPath}`;
+
+    if (!got || got.buf.length <= 200) {
+      yemotDeleteFile(yemotToken, srcIvrPath).catch(() => {});
+      if (typeof rec === 'string' && rec.toLowerCase().includes('hangup')) {
+        return call.hangup();
+      }
+      const noRecMsgs = await toCachedAdminMessages(yemotToken, 'לא נקלטה הקלטה. אנא נסו שוב.');
+      await call.id_list_message(noRecMsgs);
+      return call.hangup();
+    }
+
+    let transcript = '';
+    try {
+      transcript = await transcribeCallerAudio(got.buf, yemotToken, srcRelPath, tenantScopeId, true);
+      if (transcript && (!/[.?!,]/.test(transcript) || transcript.length > 18)) {
+        transcript = await restoreHebrewPunctuation(transcript, tenantScopeId);
+      }
+    } catch (err) {
+      console.error('Forum /rec transcribe failed:', err);
+    }
+
+    const verdict = await evaluateForumMessageByRules(transcript || '(הקלטה ללא תמלול)', rules, tenantScopeId);
+
+    const copyTasks: Array<Promise<boolean>> = [];
+    if (verdict.approved) {
+      if (s.tgtOk && s.tgtOk !== '0') {
+        copyTasks.push(yemotCopyFile(yemotToken, srcIvrPath, String(s.tgtOk)));
+      }
+      if (s.arcOk && s.arcOk !== '0') {
+        copyTasks.push(yemotCopyFile(yemotToken, srcIvrPath, String(s.arcOk)));
+      }
+      await Promise.all(copyTasks);
+      yemotDeleteFile(yemotToken, srcIvrPath).catch(() => {});
+
+      if (typeof rec === 'string' && rec.toLowerCase().includes('hangup')) {
+        return call.hangup();
+      }
+      const okMsgs = await toCachedAdminMessages(
+        yemotToken,
+        'תודה רבה, הודעתכם נבדקה, אושרה ופורסמה בקו בהצלחה.'
+      );
+      await call.id_list_message(okMsgs);
+      return call.hangup();
+    } else {
+      let persistedCopyPath = srcIvrPath;
+      if (s.arcNo && s.arcNo !== '0') {
+        const arcCopied = await yemotCopyFile(yemotToken, srcIvrPath, String(s.arcNo));
+        if (arcCopied) {
+          const fnameOnly = srcRelPath.split('/').pop() || `${recFileName}.wav`;
+          persistedCopyPath = `ivr2:/${String(s.arcNo).replace(/^\/+|\/+$/g, '')}/${fnameOnly}`;
+        }
+      }
+      if (s.tgtPend && s.tgtPend !== '0') {
+        await yemotCopyFile(yemotToken, srcIvrPath, String(s.tgtPend));
+        if (persistedCopyPath === srcIvrPath) {
+          const fnameOnly = srcRelPath.split('/').pop() || `${recFileName}.wav`;
+          persistedCopyPath = `ivr2:/${String(s.tgtPend).replace(/^\/+|\/+$/g, '')}/${fnameOnly}`;
+        }
+      }
+      if (persistedCopyPath !== srcIvrPath) {
+        yemotDeleteFile(yemotToken, srcIvrPath).catch(() => {});
+      }
+
+      await appendForumRejectedItem(tenantScopeId, yemotPass, {
+        id: `rej_${Date.now()}_${randomUUID().slice(0, 6)}`,
+        f: persistedCopyPath,
+        x: transcript || '(הקלטה ללא תמלול)',
+        rsn: verdict.reason || 'ההודעה נפסלה על ידי כללי הסינון.',
+        at: Date.now(),
+        callerPhone: normPhone(call.phone),
+      }).catch(() => {});
+
+      if (typeof rec === 'string' && rec.toLowerCase().includes('hangup')) {
+        return call.hangup();
+      }
+      const rejMsg = verdict.reason
+        ? `הודעתכם לא אושרה לפרסום. ${verdict.reason}`
+        : 'הודעתכם לא אושרה לפרסום והועברה לבדיקת מנהל הקו.';
+      const rejMsgs = await toCachedAdminMessages(yemotToken, rejMsg);
+      await call.id_list_message(rejMsgs);
+      return call.hangup();
     }
   });
 
@@ -11713,10 +11926,15 @@ async function startServer() {
     }
 
     const m = req.url.match(
-      /^\/(chat|admin|c|a)(?:\/([a-zA-Z0-9_-]{3,64})(?:\/([a-zA-Z0-9_-]{1,64}))?)?(\?.*)?$/
+      /^\/(chat|admin|rec|c|a|r)(?:\/([a-zA-Z0-9_%-]{2,64})(?:\/([a-zA-Z0-9_%-]{1,64}))?)?(\?.*)?$/
     );
     if (!m) return next();
-    const routeType = m[1] === 'c' || m[1] === 'chat' ? 'chat' : 'admin';
+    const routeType =
+      m[1] === 'c' || m[1] === 'chat'
+        ? 'chat'
+        : m[1] === 'r' || m[1] === 'rec'
+        ? 'rec'
+        : 'admin';
     const queryPart = m[4] || '';
     if (req.query?.hangup === 'yes' || queryPart.includes('hangup=yes')) {
       res.status(200).json({ message: 'hangup' });
@@ -11727,8 +11945,14 @@ async function startServer() {
         string,
         string
       >;
-      const pathSecretOrId = m[2] || '';
-      const pathThirdSeg = m[3] || '';
+      let pathSecretOrId = m[2] || '';
+      let pathThirdSeg = m[3] || '';
+      try {
+        pathSecretOrId = decodeURIComponent(pathSecretOrId);
+        pathThirdSeg = decodeURIComponent(pathThirdSeg);
+      } catch {
+        // ignore malformed URI sequence
+      }
       const actualDid = String(q.ApiDID || q.ApiRealDID || ( /^\d{6,12}$/.test(pathSecretOrId) ? pathSecretOrId : '' )).replace(/\D/g, '');
       const rawExt = (pathThirdSeg && /^\d/.test(pathThirdSeg) && !/^\d{6,12}$/.test(pathSecretOrId))
         ? pathThirdSeg
@@ -12280,8 +12504,11 @@ async function startServer() {
       );
       const uiExt = activeExt === 'root' ? 'main' : activeExt;
       const tenantScopeId = tenant.yemotNumber || tenant.id;
-      const [forumSummary] = await Promise.all([
+      const [forumSummary, forumFilterData] = await Promise.all([
         getForumSummaryForSystem(tenantScopeId).catch(() => null),
+        getForumFilterDataForPhone(tenantScopeId, tenant.yemotPassword || '', false).catch(
+          () => null
+        ),
       ]);
       res.json({
         id: tenant.id,
@@ -12307,6 +12534,13 @@ async function startServer() {
         extensions: formatExtensionsSummary(tenant),
         vaultCapabilities: getVaultCapabilitiesSummary(tenantScopeId),
         forumSummary,
+        forumFilterData: forumFilterData
+          ? {
+              ...forumFilterData,
+              hasAiAccess: hasSufficientRetailCredits(tenantScopeId, 1),
+              creditsExempt: isSystemCreditsExempt(tenantScopeId),
+            }
+          : null,
         unifiedCredits: sanitizeCreditsForTenant(
           tenantScopeId,
           getAllValidGeminiApiKeys(tenantScopeId).length > 0
@@ -12486,6 +12720,14 @@ async function startServer() {
       const activeExt = requestedExt || normalizeExtKey(tenant.yemotChatExt || '1');
       const cfg = getTenantExtConfig(tenant, activeExt);
       const tenantScopeId = tenant.yemotNumber || tenant.id;
+      if (!hasSufficientRetailCredits(tenantScopeId, 1)) {
+        res.status(402).json({
+          ok: false,
+          insufficientCredits: true,
+          error: 'יתרת הקרדיטים במערכת הסתיימה. יש לטעון קרדיטים בלשונית "קרדיטים ומסחר".',
+        });
+        return;
+      }
       const yemotToken =
         tenant.yemotNumber && tenant.yemotPassword
           ? `${tenant.yemotNumber}:${tenant.yemotPassword}`
@@ -12678,6 +12920,15 @@ async function startServer() {
       }
 
       // Silence detector triggered on client -> flush streaming buffer and process immediately!
+      if (!hasSufficientRetailCredits(tenantScopeId, 1)) {
+        streamingVoiceSessions.delete(sessionId);
+        res.status(402).json({
+          ok: false,
+          insufficientCredits: true,
+          error: 'יתרת הקרדיטים במערכת הסתיימה. יש לטעון קרדיטים בלשונית "קרדיטים ומסחר".',
+        });
+        return;
+      }
       const mergedPcm = Buffer.concat(session.chunks);
       streamingVoiceSessions.delete(sessionId);
 
@@ -13139,7 +13390,12 @@ async function startServer() {
           governance: t.governance,
           extensions: extensionsDetail,
           forumSummary,
-          unifiedSystemCredits: sysCreditSnap.systemStats,
+          unifiedSystemCredits: sysCreditSnap.systemStats
+            ? {
+                ...sysCreditSnap.systemStats,
+                creditsExempt: isSystemCreditsExempt(sysNum),
+              }
+            : null,
         };
       })
     );
@@ -13194,6 +13450,10 @@ async function startServer() {
     if (roleMode === 'locked' && !lockedFields.includes('role')) {
       lockedFields.push('role');
     }
+    const creditsExempt = Boolean(req.body?.creditsExempt);
+    const installForumToo = Boolean(req.body?.installForumToo);
+    const forumRecExt = String(req.body?.forumRecExt || '3').trim() || '3';
+    const forumTgtOkExt = String(req.body?.forumTgtOkExt || '4').trim() || '4';
 
     const tenants = loadLocalTenants();
     const existing = tenants[rawNum];
@@ -13225,6 +13485,7 @@ async function startServer() {
       apiLinkSecret: existing?.apiLinkSecret || generateApiLinkSecret(),
       governance: {
         authorized: true,
+        creditsExempt,
         roleMode,
         lockedRole,
         lockedFields,
@@ -13243,6 +13504,7 @@ async function startServer() {
 
     tenants[rawNum] = newTenant;
     saveLocalTenants(tenants);
+    setSystemCreditsExempt(rawNum, creditsExempt);
     await persistTenantToYemotCloud(newTenant);
     updateMasterRegistryIndex(rawNum).catch(() => {});
 
@@ -13266,12 +13528,30 @@ async function startServer() {
           true
         ).catch(() => {});
       }
+      if (installForumToo) {
+        installForumExtensionsFromPhone(
+          rawNum,
+          newTenant.yemotPassword,
+          {
+            rec: forumRecExt,
+            tgtOk: forumTgtOkExt,
+            adm: adminExt || '2',
+            tgtPend: '',
+            arcOk: '',
+            arcNo: '',
+            sysMsg: 1012,
+          },
+          origin,
+          `${origin}/a/${newTenant.apiLinkSecret}`
+        ).catch(() => {});
+      }
     }
 
     res.json({
       ok: true,
       id: rawNum,
-      message: `מערכת ${rawNum} נפתחה ואושרה בהצלחה${lockedRole ? ` עם תפקיד קבוע (${PRESETS[lockedRole]?.label})` : ' (בחירת תפקיד חופשית למנהל)'}!`,
+      creditsExempt,
+      message: `מערכת ${rawNum} נפתחה ואושרה בהצלחה${creditsExempt ? ' כמערכת בדיקה חופשית (פטורה מקרדיטים)' : ''}${lockedRole ? ` עם תפקיד קבוע (${PRESETS[lockedRole]?.label})` : ''}!`,
     });
   });
 
@@ -13342,6 +13622,10 @@ async function startServer() {
       governance: {
         authorized:
           typeof req.body?.authorized === 'boolean' ? req.body.authorized : rawGov.authorized !== false,
+        creditsExempt:
+          typeof req.body?.creditsExempt === 'boolean'
+            ? req.body.creditsExempt
+            : Boolean(rawGov.creditsExempt),
         roleMode,
         lockedRole,
         lockedFields,
@@ -13354,6 +13638,7 @@ async function startServer() {
 
     tenants[targetId] = updated;
     saveLocalTenants(tenants);
+    setSystemCreditsExempt(targetId, Boolean(updated.governance?.creditsExempt));
     await persistTenantToYemotCloud(updated);
     res.json({
       ok: true,
