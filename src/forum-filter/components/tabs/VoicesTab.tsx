@@ -54,8 +54,8 @@ const PROVIDER_INFO: Record<VoiceMode, {
     sampleText: 'שלום, זוהי הקראה טבעית בעברית של אדג\' ניורל',
   },
   yemot: {
-    title: 'ימות המשיח (הקראה מובנית)',
-    desc: 'מנוע הקראת המערכת המובנה במרכזייה (תמיד זמין ללא תלות ברשת)',
+    title: 'ימות המשיח / קול מקורי של המתקשר',
+    desc: 'בהודעות מתקשרים: השמעת ההקלטה המקורית של המקליט; בתפריטים וסיבות: הקראת המערכת המובנית של ימות המשיח',
     badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
     icon: Radio,
     iconBg: 'bg-emerald-500/15',
@@ -213,10 +213,12 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
           const isSelected = selectedRole === r.id;
           const config = voices[r.id];
           const modeLabel = config?.mode === 'gemini' 
-            ? `גוגל (${config.gv})` 
+            ? `גוגל סטודיו (${config.gv})` 
             : config?.mode === 'edge' 
-              ? `חינמי (${config.ev ? 'מותאם' : 'אברי'})` 
-              : 'ימות המשיח';
+              ? `מיקרוסופט (${config.ev ? 'מותאם' : 'אברי'})` 
+              : r.id === 'msg'
+                ? 'קול מקורי של המקליט'
+                : 'ימות המשיח (ברירת מחדל)';
 
           return (
             <div
@@ -449,11 +451,19 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white">הקראה של ימות המשיח (TTS מקומי)</span>
-                <span className="text-[10px] glass-subcard text-slate-300 px-2 py-0.5 rounded-lg">מובנה בימות</span>
+                <span className="text-sm font-bold text-white">
+                  {selectedRole === 'msg'
+                    ? 'קול מקורי של מי שהשאיר את ההודעה (ללא המרה לקול רובוטי)'
+                    : 'הקראה של ימות המשיח (TTS מקומי)'}
+                </span>
+                <span className="text-[10px] glass-subcard text-slate-300 px-2 py-0.5 rounded-lg">
+                  {selectedRole === 'msg' ? 'שומר את ההקלטה המקורית' : 'מובנה בימות'}
+                </span>
               </div>
               <p className="text-xs text-slate-400">
-                הקראה טלפונית סטנדרטית דרך מנוע ה-TTS של ימות המשיח. ללא תלות ברשת חיצונית.
+                {selectedRole === 'msg'
+                  ? 'ההודעה המאושרת עולה לשלוחת ההשמעה בדיוק בקולו המקורי של המקליט כפי שהקליט בטלפון.'
+                  : 'הקראה טלפונית סטנדרטית דרך מנוע ה-TTS של ימות המשיח. ללא תלות ברשת חיצונית.'}
               </p>
             </div>
           </div>

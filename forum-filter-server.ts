@@ -341,6 +341,88 @@ class Ym {
       return false;
     }
   }
+
+  async downloadBuffer(what: string): Promise<Buffer | null> {
+    try {
+      const tok = await this.auth();
+      const cleanPath = what.startsWith('ivr2:') ? what : `ivr2:/${what.replace(/^\/+/, '')}`;
+      const qs = new URLSearchParams({ token: tok, path: cleanPath }).toString();
+      const res = await fetch(`${YM_API}DownloadFile?${qs}`, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return null;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > 200 && buf[0] !== 0x7b) {
+        return buf;
+      }
+    } catch {}
+    return null;
+  }
+
+  async uploadAudioBuffer(remotePath: string, buf: Buffer, mime = 'audio/wav'): Promise<boolean> {
+    const tok = await this.auth();
+    const cleanPath = remotePath.startsWith('ivr2:') ? remotePath : `ivr2:/${remotePath.replace(/^\/+/, '')}`;
+    const ext = mime.includes('mpeg') || mime.includes('mp3') ? 'mp3' : 'wav';
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const form = new FormData();
+        form.append('token', tok);
+        form.append('path', cleanPath);
+        form.append('convertAudio', '1');
+        form.append('file', new Blob([new Uint8Array(buf)], { type: mime }), `audio.${ext}`);
+        const res = await fetch(`${YM_API}UploadFile`, {
+          method: 'POST',
+          body: form,
+          signal: AbortSignal.timeout(12000),
+        });
+        const text = await res.text();
+        let j: any = {};
+        try { j = JSON.parse(text); } catch {}
+        if (j.responseStatus === 'OK') return true;
+      } catch {}
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 250));
+    }
+    return false;
+  }
+
+  async ensurePlayfileFolder(folder: string, title = 'השמעת קבצים'): Promise<string> {
+    const clean = String(folder || '').replace(/^ivr2:\/?/, '').replace(/^\/+|\/+$/g, '').trim();
+    if (!clean) return '';
+    await this.ensureParentDirs(clean);
+    const exists = await this.dirExists(clean);
+    if (!exists) {
+      await this.json('UpdateExtension', {
+        path: `ivr2:/${clean}`,
+        type: 'playfile',
+        title,
+      });
+    }
+    const curIni = (exists ? await this.getText(`ivr2:/${clean}/ext.ini`) : '') || '';
+    if (!/type\s*=\s*playfile/i.test(curIni)) {
+      const lines = curIni
+        .split(/\r?\n/)
+        .filter((l: string) => l.trim() && !/^(type|api_link|api_wait_answer_music_on_hold)/i.test(l));
+      lines.unshift('type=playfile');
+      await this.putText(`ivr2:/${clean}/ext.ini`, lines.join('\n') + '\n');
+    }
+    return clean;
+  }
+
+  async getNextPlayfilePath(folder: string): Promise<string> {
+    const clean = await this.ensurePlayfileFolder(folder);
+    if (!clean) return '';
+    const dir = await this.dirExists(clean);
+    const files: any[] = Array.isArray(dir?.files) ? dir.files : [];
+    let maxIdx = -1;
+    for (const f of files) {
+      const name = String(typeof f === 'string' ? f : (f?.name || f?.file || '')).trim();
+      const m = /^(\d+)\.(?:wav|mp3|ogg|slin)$/i.exec(name);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (Number.isFinite(n) && n > maxIdx) maxIdx = n;
+      }
+    }
+    const nextNum = String(maxIdx + 1).padStart(3, '0');
+    return `ivr2:/${clean}/${nextNum}.wav`;
+  }
 }
 
 // Central Master Google AI Key with disk & Yemot persistent fallback
@@ -1088,6 +1170,132 @@ Never mention AI, models, or robots in any Hebrew text.`;
   }];
 }
 
+type ForumSpeechSynthFn = (
+  text: string,
+  voiceName: string,
+  speakingRate: number,
+  tenantId: string,
+  provider?: string
+) => Promise<{ buf: Buffer; mime: string }>;
+
+let registeredForumSpeechSynth: ForumSpeechSynthFn | null = null;
+
+export function registerForumSpeechSynthesizer(fn: ForumSpeechSynthFn): void {
+  registeredForumSpeechSynth = fn;
+}
+
+export async function synthesizeForumRoleAudio(
+  text: string,
+  roleVoice: { mode?: string; gv?: string; ev?: string } | undefined,
+  sys?: string
+): Promise<{ buf: Buffer; mime: string } | null> {
+  const cleanText = String(text || '').trim();
+  if (!cleanText) return null;
+  const mode = String(roleVoice?.mode || 'yemot').toLowerCase();
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+
+  if (mode === 'gemini') {
+    const gv = String(roleVoice?.gv || 'Orus').trim();
+    const mappedName = `he-IL-Chirp3-HD-${gv}`;
+    if (registeredForumSpeechSynth) {
+      try {
+        return await registeredForumSpeechSynth(cleanText, mappedName, 1.0, cleanSys, 'google');
+      } catch {}
+    }
+    try {
+      const ai = getGeminiClient(undefined, cleanSys);
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-preview-tts',
+        contents: [{ role: 'user', parts: [{ text: cleanText }] }],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: gv } } },
+        },
+      });
+      const b64 = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      if (b64) {
+        return { buf: Buffer.from(b64, 'base64'), mime: 'audio/wav' };
+      }
+    } catch {}
+  }
+
+  // Edge Neural (or fallback when requested mode failed)
+  const ev = String(roleVoice?.ev || 'he-IL-AvriNeural').trim();
+  if (registeredForumSpeechSynth) {
+    try {
+      const azureMapped = ev.includes('Hila') ? 'he-IL-Azure-HilaNeural' : 'he-IL-Azure-AvriNeural';
+      return await registeredForumSpeechSynth(cleanText, azureMapped, 1.0, cleanSys, 'azure');
+    } catch {}
+  }
+
+  try {
+    const tts = new MsEdgeTTS();
+    await tts.setMetadata(
+      ev.includes('Neural') ? ev : 'he-IL-AvriNeural',
+      OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
+    );
+    const { audioStream } = tts.toStream(cleanText);
+    const chunks: Buffer[] = [];
+    await new Promise<void>((resolve, reject) => {
+      audioStream.on('data', (c: Buffer) => chunks.push(c));
+      audioStream.on('end', () => resolve());
+      audioStream.on('error', (err: any) => reject(err));
+    });
+    const out = Buffer.concat(chunks);
+    if (out.length > 200) return { buf: out, mime: 'audio/mpeg' };
+  } catch {}
+  return null;
+}
+
+export async function publishForumAudioToYemotFolder(
+  sys: string,
+  secret: string,
+  targetFolder: string,
+  audioBuf: Buffer,
+  mime = 'audio/wav'
+): Promise<{ ok: boolean; uploadedPath: string }> {
+  const cleanSys = String(sys || '').trim().replace(/\D/g, '');
+  const cleanFolder = String(targetFolder || '').replace(/^ivr2:\/?/, '').replace(/^\/+|\/+$/g, '').trim();
+  if (!cleanSys || !secret || !cleanFolder || !audioBuf || audioBuf.length < 150) {
+    return { ok: false, uploadedPath: '' };
+  }
+  try {
+    const ym = new Ym(cleanSys, secret);
+    const nextPath = await ym.getNextPlayfilePath(cleanFolder);
+    if (!nextPath) return { ok: false, uploadedPath: '' };
+    const uploaded = await ym.uploadAudioBuffer(nextPath, audioBuf, mime);
+    return { ok: uploaded, uploadedPath: uploaded ? nextPath : '' };
+  } catch {
+    return { ok: false, uploadedPath: '' };
+  }
+}
+
+export function buildRoboticRuleVerificationSpeech(
+  parsedRule: { kind?: string; text?: string; detail?: string; when?: string; list?: string }
+): string {
+  const k = String(parsedRule?.kind || 'block').toLowerCase();
+  const kindText =
+    k === 'topic'
+      ? 'הגדרת נושא הקו'
+      : k === 'allow'
+      ? 'הגדרת היתר חריג'
+      : k === 'notify'
+      ? 'הגדרת התראת צינתוק'
+      : 'הגדרת איסור וחסימה';
+  const mainRule = String(parsedRule?.text || '').trim();
+  const detailRule = String(parsedRule?.detail || '').trim();
+  const whenPart = parsedRule?.when ? ` תנאי הפעלה: ${parsedRule.when}.` : '';
+  const listPart = parsedRule?.list ? ` רשימת תפוצה: ${parsedRule.list}.` : '';
+  return (
+    `זיהוי והבנה אוטומטית של הכלל הושלמו. ` +
+    `סוג הכלל כפי שהרובוט הבין: ${kindText}. ` +
+    `הכלל המנוסח: ${mainRule}. ` +
+    (detailRule ? `הסבר איך הרובוט יאכוף כלל זה: ${detailRule}.` : '') +
+    `${whenPart}${listPart} ` +
+    `לאישור ושמירה שהרובוט הבין נכון הקישו 1. להקלטה מחדש של הכלל הקישו 2. לביטול הקישו 9`
+  );
+}
+
 export async function installForumExtensionsFromPhone(
   sys: string,
   secret: string,
@@ -1129,7 +1337,6 @@ export async function installForumExtensionsFromPhone(
       const lines = ini
         .split(/\r?\n/)
         .filter((l: string) => l.trim() && !/^(type|api_link|api_wait_answer_music_on_hold|record_folder|say_record_number|record_end_goto)/i.test(l));
-      // Key unification: both 'adm' and 'rec' point directly to OUR unified server!
       const apiLink =
         key === 'adm'
           ? (unifiedAdminApiLink || `${cleanOrigin}/a/${cleanSys}/${encodeURIComponent(secret)}`)
@@ -1161,7 +1368,7 @@ export async function installForumExtensionsFromPhone(
     const prev = forumFilterDataStore.get(cleanSys);
     forumFilterDataStore.set(cleanSys, {
       s: { ...(prev?.s || {}), ...(s || {}) },
-      v: setupObj.v || prev?.v || { menu: { mode: 'yemot' }, msg: { mode: 'edge', ev: 'he-IL-AvriNeural' }, rsn: { mode: 'edge', ev: 'he-IL-AvriNeural' } },
+      v: setupObj.v || prev?.v || { menu: { mode: 'yemot' }, msg: { mode: 'yemot' }, rsn: { mode: 'edge', ev: 'he-IL-AvriNeural' } },
       rules: prev?.rules || [],
       rej: prev?.rej || [],
       updatedAt: new Date().toISOString(),
@@ -1281,34 +1488,76 @@ export async function approveOrDeleteRejectedFromPhone(
   const cleanSys = String(sys || '').trim().replace(/\D/g, '');
   const ym = new Ym(cleanSys, secret);
   try {
+    const ffData = await getForumFilterDataForPhone(cleanSys, secret, false);
+    const rejItems = Array.isArray(ffData.rej) ? ffData.rej : [];
+    const targetItem = rejItems.find((item: any) => item.id === id || (filePath && item.f === filePath));
+    const effectivePath = filePath || targetItem?.f || '';
+
     if (action === 'approve') {
-      let tgtOk = '2';
-      const sRaw = await ym.getText('ivr2:/smart_s.tts');
-      if (sRaw) {
-        try {
-          const parsed = JSON.parse(sRaw);
-          if (parsed?.s?.tgtOk && parsed.s.tgtOk !== '0') tgtOk = parsed.s.tgtOk;
-        } catch {}
+      const tgtOk = String(ffData.s?.tgtOk || '').replace(/^\/+|\/+$/g, '').trim() || '2';
+      const arcOk = String(ffData.s?.arcOk || '').replace(/^\/+|\/+$/g, '').trim();
+      const tgtPend = String(ffData.s?.tgtPend || '').replace(/^\/+|\/+$/g, '').trim();
+      const msgVoice = ffData.v?.msg || { mode: 'yemot' };
+      const msgTranscript = String(targetItem?.x || targetItem?.transcript || '').trim();
+
+      let publishBuf: Buffer | null = null;
+      let publishMime = 'audio/wav';
+
+      if (msgVoice?.mode === 'gemini' || msgVoice?.mode === 'edge') {
+        if (msgTranscript && !msgTranscript.includes('ללא תמלול')) {
+          const synth = await synthesizeForumRoleAudio(msgTranscript, msgVoice, cleanSys);
+          if (synth) {
+            publishBuf = synth.buf;
+            publishMime = synth.mime;
+          }
+        }
       }
-      if (filePath) {
+
+      if (!publishBuf && effectivePath) {
+        publishBuf = await ym.downloadBuffer(effectivePath);
+        publishMime = 'audio/wav';
+      }
+
+      if (publishBuf && publishBuf.length > 200) {
+        await publishForumAudioToYemotFolder(cleanSys, secret, tgtOk, publishBuf, publishMime);
+        if (arcOk && arcOk !== tgtOk) {
+          await publishForumAudioToYemotFolder(cleanSys, secret, arcOk, publishBuf, publishMime);
+        }
+      } else if (effectivePath) {
+        await ym.ensurePlayfileFolder(tgtOk, 'הודעות מאושרות');
         await ym.json('FileAction', {
           action: 'copy',
-          what: filePath,
-          target: `ivr2:/${tgtOk.replace(/^\/+|\/+$/g, '')}`,
+          what: effectivePath,
+          target: `ivr2:/${tgtOk}`,
         });
+        if (arcOk && arcOk !== tgtOk) {
+          await ym.ensurePlayfileFolder(arcOk, 'ארכיון הודעות שאושרו');
+          await ym.json('FileAction', {
+            action: 'copy',
+            what: effectivePath,
+            target: `ivr2:/${arcOk}`,
+          });
+        }
       }
-    } else if (filePath) {
-      await ym.json('FileAction', { action: 'delete', what: filePath, path: filePath });
+
+      if (effectivePath && tgtPend && effectivePath.includes(`/${tgtPend}/`)) {
+        await ym.deleteFile(effectivePath).catch(() => {});
+      }
+    } else if (effectivePath) {
+      await ym.deleteFile(effectivePath).catch(() => {});
     }
 
-    const rRaw = await ym.getText('ivr2:/smart_rej.tts');
-    if (rRaw) {
-      try {
-        const rejObj = JSON.parse(rRaw);
-        rejObj.items = (rejObj.items || []).filter((item: any) => item.id !== id && item.f !== filePath);
-        await ym.putText('ivr2:/smart_rej.tts', JSON.stringify(rejObj));
-      } catch {}
-    }
+    const nextRej = rejItems.filter((item: any) => item.id !== id && (!effectivePath || item.f !== effectivePath));
+    forumFilterDataStore.set(cleanSys, {
+      s: ffData.s,
+      v: ffData.v,
+      rules: ffData.rules,
+      rej: nextRej,
+      updatedAt: new Date().toISOString(),
+    });
+    saveForumFilterDataCache();
+
+    await ym.putText('ivr2:/smart_rej.tts', JSON.stringify({ items: nextRej })).catch(() => {});
     return true;
   } catch {
     return false;

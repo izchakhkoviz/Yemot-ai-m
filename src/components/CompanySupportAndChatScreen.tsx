@@ -150,7 +150,7 @@ export const CompanySupportAndChatScreen: React.FC<CompanySupportAndChatScreenPr
               </div>
               <div>
                 <h2 className="text-base font-extrabold text-white">
-                  {csInfo?.companyName || 'ימות AI'} — נציג שירות לקוחות AI
+                  {csInfo?.companyName || 'טלבוט'} — נציג שירות לקוחות AI
                 </h2>
                 <p className="text-[11px] text-slate-400">
                   {csInfo?.tagline || 'מענה אוטומטי מהיר על שירותי החברה והתפעול'}

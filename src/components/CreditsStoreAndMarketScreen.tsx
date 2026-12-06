@@ -336,7 +336,7 @@ export const CreditsStoreAndMarketScreen: React.FC<CreditsStoreAndMarketScreenPr
                 ארנק הקרדיטים, מחשבון צריכה וזירת מסחר P2P
               </h1>
               <p className="text-xs text-slate-400 mt-1">
-                יתרת הקרדיטים שלך משמשת את שני המודלים (מענה קולי AI + סינון פורומים) בצורה מאוחדת
+                יתרת הקרדיטים שלך משמשת את כל שלושת המודלים (מענה קולי AI + סינון פורומים + קריינות חכמה) בצורה מאוחדת
               </p>
             </div>
           </div>

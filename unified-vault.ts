@@ -5,6 +5,7 @@ export interface UnifiedSystemCredits {
   chatRequests: number;
   forumRequests: number;
   ttsSttRequests: number;
+  voiceoverRequests?: number;
   customerServiceRequests?: number;
   estimatedTokens: number;
   // Hidden actual provider cost fields (NEVER expose to regular tenants)
@@ -76,6 +77,7 @@ export interface UnifiedCreditsLedger {
   chatAiRequests: number;
   forumFilterRequests: number;
   ttsSttRequests: number;
+  voiceoverRequests?: number;
   customerServiceRequests: number;
   estimatedTokens: number;
   estimatedCostIls: number;
@@ -98,6 +100,7 @@ export interface SanitizedTenantCreditsSnapshot {
   chatAiRequests: number;
   forumFilterRequests: number;
   ttsSttRequests: number;
+  voiceoverRequests?: number;
   customerServiceRequests: number;
   retailCreditsBalance: number;
   retailCreditsInEscrow: number;
@@ -112,6 +115,7 @@ export interface SanitizedTenantCreditsSnapshot {
     chatRequests: number;
     forumRequests: number;
     ttsSttRequests: number;
+    voiceoverRequests?: number;
     customerServiceRequests: number;
     totalRequests: number;
     retailCreditsUsed: number;
@@ -179,13 +183,14 @@ const PROVIDER_ILS_PER_MILLION_TOKENS: Record<string, number> = {
 };
 
 const CATEGORY_MIN_ACTUAL_CREDITS: Record<
-  'chat' | 'forum' | 'tts_stt' | 'customer_service',
+  'chat' | 'forum' | 'tts_stt' | 'customer_service' | 'voiceover',
   number
 > = {
   chat: 0.75, // => 1.5 retail credits per AI voice turn
   forum: 0.5, // => 1.0 retail credit per forum filter evaluation
   tts_stt: 0.25, // => 0.5 retail credit per TTS/STT synthesis
   customer_service: 0.6, // => 1.2 retail credits per CS chat turn
+  voiceover: 1.0, // => 2.0 retail credits per AI studio voiceover production
 };
 
 const DEFAULT_STARTER_RETAIL_CREDITS = 25;
@@ -195,6 +200,7 @@ let ledger: UnifiedCreditsLedger = {
   chatAiRequests: 0,
   forumFilterRequests: 0,
   ttsSttRequests: 0,
+  voiceoverRequests: 0,
   customerServiceRequests: 0,
   estimatedTokens: 0,
   estimatedCostIls: 0,
@@ -286,6 +292,7 @@ function ensureLoaded(): UnifiedCreditsLedger {
           chatAiRequests: Number(parsed.chatAiRequests) || 0,
           forumFilterRequests: Number(parsed.forumFilterRequests) || 0,
           ttsSttRequests: Number(parsed.ttsSttRequests) || 0,
+          voiceoverRequests: Number(parsed.voiceoverRequests) || 0,
           customerServiceRequests: Number(parsed.customerServiceRequests) || 0,
           estimatedTokens: Number(parsed.estimatedTokens) || 0,
           estimatedCostIls: Number(parsed.estimatedCostIls) || 0,
@@ -344,7 +351,7 @@ function scheduleSave(): void {
 }
 
 export function trackUnifiedAiUsage(
-  category: 'chat' | 'forum' | 'tts_stt' | 'customer_service',
+  category: 'chat' | 'forum' | 'tts_stt' | 'customer_service' | 'voiceover',
   tokens = 800,
   sys?: string,
   meta?: TrackUsageMeta
@@ -376,7 +383,10 @@ export function trackUnifiedAiUsage(
   if (category === 'chat') ledger.chatAiRequests += 1;
   else if (category === 'forum') ledger.forumFilterRequests += 1;
   else if (category === 'customer_service') ledger.customerServiceRequests += 1;
-  else ledger.ttsSttRequests += 1;
+  else if (category === 'voiceover') {
+    ledger.voiceoverRequests = (ledger.voiceoverRequests || 0) + 1;
+    ledger.ttsSttRequests += 1;
+  } else ledger.ttsSttRequests += 1;
 
   ledger.estimatedTokens += safeTokens;
   ledger.actualCostIlsTotal = round4((ledger.actualCostIlsTotal || 0) + deltaActualIls);
@@ -441,6 +451,9 @@ export function trackUnifiedAiUsage(
     else if (category === 'forum') prev.forumRequests += 1;
     else if (category === 'customer_service') {
       prev.customerServiceRequests = (prev.customerServiceRequests || 0) + 1;
+    } else if (category === 'voiceover') {
+      prev.voiceoverRequests = (prev.voiceoverRequests || 0) + 1;
+      prev.ttsSttRequests += 1;
     } else prev.ttsSttRequests += 1;
 
     prev.estimatedTokens += safeTokens;
@@ -742,6 +755,7 @@ export function sanitizeCreditsForTenant(
     chatAiRequests: st.chatRequests,
     forumFilterRequests: st.forumRequests,
     ttsSttRequests: st.ttsSttRequests,
+    voiceoverRequests: (st as UnifiedSystemCredits).voiceoverRequests || 0,
     customerServiceRequests: st.customerServiceRequests || 0,
     retailCreditsBalance: round2(st.retailCreditsBalance ?? DEFAULT_STARTER_RETAIL_CREDITS),
     retailCreditsInEscrow: round2(st.retailCreditsInEscrow ?? 0),
@@ -759,6 +773,7 @@ export function sanitizeCreditsForTenant(
       chatRequests: st.chatRequests,
       forumRequests: st.forumRequests,
       ttsSttRequests: st.ttsSttRequests,
+      voiceoverRequests: (st as UnifiedSystemCredits).voiceoverRequests || 0,
       customerServiceRequests: st.customerServiceRequests || 0,
       totalRequests: st.totalRequests,
       retailCreditsUsed: round2(st.retailCreditsUsed ?? 0),

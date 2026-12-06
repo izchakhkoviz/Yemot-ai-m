@@ -29,6 +29,7 @@ import {
   Coins,
   Headphones,
   Users,
+  Mic2,
 } from 'lucide-react';
 import {
   DEFAULT_CONFIG,
@@ -57,6 +58,7 @@ import { CollectedContentScreen } from './components/CollectedContentScreen';
 import { CreditsStoreAndMarketScreen } from './components/CreditsStoreAndMarketScreen';
 import { CompanySupportAndChatScreen } from './components/CompanySupportAndChatScreen';
 import { CommunityForumScreen } from './components/CommunityForumScreen';
+import { VoiceoverStudioScreen } from './components/VoiceoverStudioScreen';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import ForumFilterApp from './forum-filter/ForumFilterApp';
 
@@ -64,6 +66,7 @@ type ActiveTab =
   | 'overview'
   | 'settings'
   | 'yemot_filter'
+  | 'voiceover_studio'
   | 'recordings'
   | 'manager_inquiries'
   | 'credits_market'
@@ -362,13 +365,13 @@ export default function App() {
                 <Bot className="w-7 h-7" />
               </div>
               <div className="text-[11px] font-bold tracking-widest uppercase text-amber-300/80 mb-1">
-                UNIFIED YEMOT SMART EXTENSION SUITE
+                TALBOT · HASHLUCHA HACHACHAMA PLATFORM
               </div>
               <h1 className="text-3xl font-extrabold text-gold-gradient tracking-tight">
-                ימות AI · השלוחה החכמה המאוחדת
+                טלבוט · השלוחה החכמה
               </h1>
               <p className="text-xs text-slate-400 mt-1.5">
-                פלטפורמה אחת מאוחדת למענה קולי AI, אולפן קולות וסינון פורומים חכם בימות המשיח
+                פלטפורמה אחת מאוחדת למענה קולי AI, סינון פורומים חכם וקריינות מקצועית עם מוזיקת רקע בימות המשיח
               </p>
             </div>
 
@@ -586,6 +589,7 @@ export default function App() {
     { id: 'overview', label: 'מרכז בקרה מאוחד', icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'settings', label: 'מודל מענה קולי AI', icon: <Settings className="w-4 h-4" /> },
     { id: 'yemot_filter', label: 'מודל סינון וניהול פורומים', icon: <Sliders className="w-4 h-4" /> },
+    { id: 'voiceover_studio', label: 'מודל קריינות חכמה', icon: <Mic2 className="w-4 h-4" /> },
     { id: 'credits_market', label: 'קרדיטים ומסחר', icon: <Coins className="w-4 h-4" /> },
     { id: 'company_support', label: 'תמיכה ושירות', icon: <Headphones className="w-4 h-4" /> },
     { id: 'community_forum', label: 'פורום קהילה', icon: <Users className="w-4 h-4" /> },
@@ -625,10 +629,10 @@ export default function App() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-lg font-extrabold text-gold-gradient leading-none">
-                    ימות AI
+                    טלבוט
                   </span>
                   <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/10 text-[10px] font-bold text-slate-300">
-                    מענה קולי + סינון פורומים
+                    השלוחה החכמה · 3 מודלים
                   </span>
                   <span
                     className="px-2.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-400/30 text-[11px] font-mono font-bold text-amber-300 tabular-nums"
@@ -850,6 +854,18 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'voiceover_studio' && (
+          <VoiceoverStudioScreen
+            tenantId={tenantId}
+            token={token}
+            status={status}
+            config={config}
+            onStatusRefresh={handleRefreshStatus}
+            onNavigateCredits={() => setActiveTab('credits_market')}
+            onNotify={notify}
+          />
+        )}
+
         {activeTab === 'recordings' && (
           <CollectedContentScreen
             tenantId={tenantId}
@@ -933,7 +949,7 @@ export default function App() {
 
       {/* Subtle Footer with non-overlapping hidden Super-Admin trigger in bottom-left */}
       <footer className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 border-t border-white/[0.05] flex items-center justify-between text-xs text-slate-500">
-        <span>ימות AI · השלוחה החכמה המאוחדת (מענה קולי וסינון פורומים)</span>
+        <span>טלבוט · השלוחה החכמה (מענה קולי AI, סינון פורומים וקריינות חכמה)</span>
         <button
           type="button"
           onClick={() =>

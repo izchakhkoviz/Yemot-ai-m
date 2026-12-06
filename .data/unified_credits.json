@@ -1,0 +1,88 @@
+{
+  "totalRequests": 2,
+  "chatAiRequests": 0,
+  "forumFilterRequests": 0,
+  "ttsSttRequests": 2,
+  "voiceoverRequests": 1,
+  "customerServiceRequests": 0,
+  "estimatedTokens": 1620,
+  "estimatedCostIls": 0.0125,
+  "actualCreditsTotal": 1.25,
+  "actualCostIlsTotal": 0.0125,
+  "retailCreditsTotal": 0,
+  "retailRevenueIlsTotal": 0,
+  "retailMarkupMultiplier": 2,
+  "userCustomBalanceIls": 0,
+  "hasUserSetBalance": false,
+  "defaultPerSystemAllowanceIls": 25,
+  "lastUpdated": "2026-12-06T12:14:55.546Z",
+  "perSystem": {
+    "0779999991": {
+      "chatRequests": 0,
+      "forumRequests": 0,
+      "ttsSttRequests": 2,
+      "customerServiceRequests": 0,
+      "estimatedTokens": 1620,
+      "estimatedCostIls": 0.0125,
+      "actualCreditsUsed": 1.25,
+      "actualCostIls": 0.0125,
+      "retailCreditsUsed": 0,
+      "retailCostIls": 0,
+      "retailCreditsBalance": 25,
+      "retailCreditsPurchased": 0,
+      "retailCreditsSold": 0,
+      "retailCreditsBoughtP2P": 0,
+      "retailCreditsInEscrow": 0,
+      "byProvider": {
+        "built_in": {
+          "requests": 2,
+          "tokens": 1620,
+          "actualCredits": 1.25,
+          "actualCostIls": 0.0125,
+          "retailCredits": 0
+        }
+      },
+      "byKeyId": {
+        "built_in_tts": {
+          "keyLabel": "מנוע קול מובנה",
+          "provider": "built_in",
+          "requests": 2,
+          "tokens": 1620,
+          "actualCredits": 1.25,
+          "actualCostIls": 0.0125,
+          "retailCredits": 0
+        }
+      },
+      "creditsExempt": true,
+      "lastActivityAt": "2026-12-06T12:14:55.546Z",
+      "voiceoverRequests": 1
+    }
+  },
+  "keyPools": {
+    "built_in_tts": {
+      "keyId": "built_in_tts",
+      "keyLabel": "מנוע קול מובנה",
+      "provider": "built_in",
+      "loadedCredits": 0,
+      "actualSpentCredits": 1.25,
+      "actualSpentIls": 0.0125,
+      "retailBilledCredits": 0,
+      "retailBilledIls": 0,
+      "requests": 2,
+      "tokens": 1620,
+      "lastUsedAt": "2026-12-06T12:14:55.546Z"
+    }
+  },
+  "byPlatform": {
+    "built_in": {
+      "provider": "built_in",
+      "requests": 2,
+      "tokens": 1620,
+      "actualCredits": 1.25,
+      "actualCostIls": 0.0125,
+      "retailCredits": 0,
+      "retailCostIls": 0,
+      "lastUsedAt": "2026-12-06T12:14:55.546Z"
+    }
+  }
+}

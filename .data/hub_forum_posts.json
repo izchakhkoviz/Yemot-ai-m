@@ -1,0 +1,49 @@
+[
+  {
+    "id": "post_welcome_1",
+    "topicId": "general",
+    "topicLabel": "דיונים כלליים והמלצות",
+    "title": "ברוכים הבאים לפורום המשתמשים המאוחד של ימות AI",
+    "body": "כאן תוכלו לשתף טיפים על בניית תסריטי שיחה, הגדרות קול אנושי, ניהול חוקי סינון לקווי פורומים והתייעצות עם בעלי מערכות נוספים. הפורום פעיל ומסונכרן במלואו גם באתר וגם בשלוחת הפורום הטלפונית!",
+    "authorId": "system",
+    "authorUsername": "yemot_team",
+    "authorDisplayName": "הנהלת הפלטפורמה",
+    "source": "web",
+    "pinned": true,
+    "approved": true,
+    "upvotes": 12,
+    "upvotedBy": [],
+    "ratings": {
+      "system": 5
+    },
+    "averageRating": 5,
+    "ratingsCount": 1,
+    "replies": [],
+    "createdAt": "2026-12-06T09:38:51.374Z",
+    "updatedAt": "2026-12-06T09:38:51.374Z"
+  },
+  {
+    "id": "post_tips_1",
+    "topicId": "tips",
+    "topicLabel": "טיפים והגדרות בוט AI",
+    "title": "המלצה לבחירת קול מהיר ומדויק למוקד שירות",
+    "body": "מניסיון של כמה שבועות במערכת: מומלץ לשלב מהירות דיבור 1.05 עם הנחיה קצרה לתשובות של עד שני משפטים. זה משאיר את השיחה קולחת וחסכונית בקרדיטים.",
+    "authorId": "system_tip",
+    "authorUsername": "avi_admin",
+    "authorDisplayName": "אבי — מנהל מוקד",
+    "source": "web",
+    "pinned": false,
+    "approved": true,
+    "upvotes": 8,
+    "upvotedBy": [],
+    "ratings": {
+      "seed1": 5,
+      "seed2": 4
+    },
+    "averageRating": 4.5,
+    "ratingsCount": 2,
+    "replies": [],
+    "createdAt": "2026-12-06T09:38:51.374Z",
+    "updatedAt": "2026-12-06T09:38:51.374Z"
+  }
+]

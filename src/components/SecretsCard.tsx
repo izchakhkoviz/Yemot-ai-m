@@ -76,7 +76,7 @@ export const SecretsCard: React.FC<SecretsCardProps> = ({
           </div>
           <div>
             <h2 className="text-lg font-bold text-white flex flex-wrap items-center gap-2">
-              <span>פרטי חיבור מאוחדים לשני המודלים ושירות דיוור (Brevo)</span>
+              <span>פרטי חיבור מאוחדים לכל 3 המודלים ושירות דיוור (Brevo)</span>
               {locked && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] font-bold">
                   <Lock className="w-3 h-3" />
@@ -85,7 +85,7 @@ export const SecretsCard: React.FC<SecretsCardProps> = ({
               )}
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              מספר המערכת, סיסמת הניהול וכספת ה-AI משותפים ומסונכרנים אוטומטית למודל המענה הקולי ולמודל סינון הפורומים.
+              מספר המערכת, סיסמת הניהול וכספת ה-AI משותפים ומסונכרנים אוטומטית למודל המענה הקולי, לסינון הפורומים ולקריינות החכמה.
             </p>
           </div>
         </div>

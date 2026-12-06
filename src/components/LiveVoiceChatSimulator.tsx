@@ -659,7 +659,7 @@ export const LiveVoiceChatSimulator: React.FC<LiveVoiceChatSimulatorProps> = ({
                 <span className="font-extrabold text-amber-300">
                   {turn.role === 'user'
                     ? 'אתה (זיהוי דיבור רציף he-IL)'
-                    : config.businessName || 'נציג ימות AI'}
+                    : config.businessName || 'נציג טלבוט'}
                 </span>
                 <span>{turn.timestamp}</span>
               </div>

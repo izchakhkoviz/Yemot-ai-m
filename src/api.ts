@@ -1583,3 +1583,161 @@ export async function resolveSuperAdminMarketplaceDispute(
   return data;
 }
 
+export async function scanSuperAdminCapabilities(
+  password: string,
+  managerCode: string
+): Promise<{
+  ok: boolean;
+  draft: import('./types').GlobalCompanyCsConfig;
+  message: string;
+}> {
+  const res = await fetch('/api/super-admin/company-cs/scan-capabilities', {
+    method: 'POST',
+    headers: superAdminHeaders(password, managerCode),
+    body: JSON.stringify({
+      password: password.trim(),
+      managerCode: managerCode.trim(),
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'סריקת הפונקציות במערכת נכשלה.', res.status);
+  return data;
+}
+
+// --- Model 3: Smart Voiceover, Music & Yemot Studio API ---
+export async function fetchVoiceoverOptions(
+  tenantId: string,
+  token: string
+): Promise<import('./types').VoiceoverOptionsResponse> {
+  return request<import('./types').VoiceoverOptionsResponse>(
+    tenantId,
+    token,
+    '/voiceover/options',
+    { method: 'GET' }
+  );
+}
+
+export async function transcribeVoiceoverMic(
+  tenantId: string,
+  token: string,
+  audioBase64: string
+): Promise<{ ok: boolean; text: string }> {
+  return request<{ ok: boolean; text: string }>(
+    tenantId,
+    token,
+    '/voiceover/transcribe',
+    {
+      method: 'POST',
+      body: JSON.stringify({ audioBase64 }),
+    }
+  );
+}
+
+export async function generateVoiceoverItem(
+  tenantId: string,
+  token: string,
+  payload: {
+    id?: string;
+    title?: string;
+    scriptText: string;
+    purposeDescription?: string;
+    inputSource?: 'typed' | 'mic_recorded' | 'phone_recorded';
+    voiceName: string;
+    voiceProvider?: string;
+    speakingRate?: number;
+    expressiveness?: string;
+    useNikud?: boolean;
+    musicMode: import('./types').VoiceoverMusicMode;
+    musicPreset?: import('./types').MusicPresetId;
+    musicPrompt?: string;
+    musicVolume?: number;
+    sfxMode: import('./types').VoiceoverSfxMode;
+    introSfxPreset?: import('./types').SfxPresetId;
+    outroSfxPreset?: import('./types').SfxPresetId;
+  }
+): Promise<{
+  ok: boolean;
+  item: import('./types').VoiceoverArchiveItem;
+  audioBase64: string;
+  mime: string;
+  archive: import('./types').VoiceoverArchiveItem[];
+  message: string;
+}> {
+  return request(tenantId, token, '/voiceover/generate', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchVoiceoverAudioBlobUrl(
+  tenantId: string,
+  token: string,
+  itemId: string
+): Promise<string> {
+  const url = `${getBaseApiUrl(tenantId)}/voiceover/archive/${encodeURIComponent(itemId.trim())}/audio`;
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token.trim()}`,
+    },
+  });
+  if (!res.ok) {
+    throw new ApiError('טעינת קובץ השמע נכשלה.', res.status);
+  }
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
+}
+
+export async function deployVoiceoverItem(
+  tenantId: string,
+  token: string,
+  itemId: string,
+  payload: {
+    targetType: import('./types').VoiceoverDeployTargetType;
+    targetExt?: string;
+    sysMsgCode?: string;
+  }
+): Promise<{
+  ok: boolean;
+  item: import('./types').VoiceoverArchiveItem;
+  remotePath: string;
+  archive: import('./types').VoiceoverArchiveItem[];
+  message: string;
+}> {
+  return request(tenantId, token, `/voiceover/archive/${encodeURIComponent(itemId.trim())}/deploy`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function restoreVoiceoverItem(
+  tenantId: string,
+  token: string,
+  itemId: string
+): Promise<{
+  ok: boolean;
+  item: import('./types').VoiceoverArchiveItem;
+  archive: import('./types').VoiceoverArchiveItem[];
+  message: string;
+}> {
+  return request(tenantId, token, `/voiceover/archive/${encodeURIComponent(itemId.trim())}/restore`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function deleteVoiceoverItem(
+  tenantId: string,
+  token: string,
+  itemId: string
+): Promise<{
+  ok: boolean;
+  archive: import('./types').VoiceoverArchiveItem[];
+  message: string;
+}> {
+  return request(tenantId, token, `/voiceover/archive/${encodeURIComponent(itemId.trim())}`, {
+    method: 'DELETE',
+  });
+}
+
+

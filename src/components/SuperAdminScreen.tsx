@@ -53,6 +53,7 @@ import {
   saveSuperAdminCompanyCsConfig,
   saveSuperAdminGlobalPolicy,
   saveSuperAdminPhoneForumConfig,
+  scanSuperAdminCapabilities,
   setSuperAdminKeyPoolCredits,
   syncAllSuperAdminSystems,
   updateSuperAdminCredits,
@@ -393,7 +394,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
   // Global Customer Service AI & Centralized Forum Config State
   const [csDraft, setCsDraft] = useState<GlobalCompanyCsConfig>({
     enabled: true,
-    companyName: 'ימות AI',
+    companyName: 'טלבוט',
     tagline: '',
     aboutCompany: '',
     servicesAndPackages: '',
@@ -404,6 +405,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
     systemInstructions: '',
   });
   const [savingCs, setSavingCs] = useState(false);
+  const [scanningCapabilities, setScanningCapabilities] = useState(false);
   const [phoneForumDraft, setPhoneForumDraft] = useState<PhoneForumConfig>({
     enabled: true,
     welcomePrompt: '',
@@ -572,6 +574,28 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
       onNotify('error', err instanceof Error ? err.message : 'שמירת הגדרות שירות הלקוחות נכשלה.');
     } finally {
       setSavingCs(false);
+    }
+  };
+
+  const handleScanCapabilities = async () => {
+    setScanningCapabilities(true);
+    try {
+      const res = await scanSuperAdminCapabilities(password, managerCode);
+      if (res.draft) {
+        setCsDraft(res.draft);
+      }
+      onNotify(
+        'success',
+        res.message ||
+          'הסריקה הושלמה! הטקסט הוכנס בצורה חופשית לתיבות — באפשרותך למחוק שורות, לשנות או להוסיף ולשמור.'
+      );
+    } catch (err) {
+      onNotify(
+        'error',
+        err instanceof Error ? err.message : 'סריקת כלל הפונקציות במערכת נכשלה.'
+      );
+    } finally {
+      setScanningCapabilities(false);
     }
   };
 
@@ -1038,7 +1062,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
         <div className="p-2.5 rounded-lg bg-[#070A12]/80 border border-slate-800/80">
           <span className="text-slate-400 block mb-0.5">שם הדמות ואופן השיחה:</span>
           <span className="text-slate-100 font-medium">
-            {fc.botPersonaName || 'ימות AI'} ({fc.conversationMode})
+            {fc.botPersonaName || 'טלבוט'} ({fc.conversationMode})
           </span>
         </div>
         <div className="p-2.5 rounded-lg bg-[#070A12]/80 border border-slate-800/80">
@@ -2386,7 +2410,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
                       מערכת בדיקה חופשית — פטורה מקרדיטים בכלל (לצורך בדיקות מנהל)
                     </div>
                     <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                      כשמסומן, מערכת זו לא תשלם ולא תיחסם על חוסר קרדיטים בשני המודלים (מענה קולי + סינון פורומים) לשימוש חופשי ובדיקות.
+                      כשמסומן, מערכת זו לא תשלם ולא תיחסם על חוסר קרדיטים בכל שלושת המודלים (מענה קולי + סינון פורומים + קריינות חכמה) לשימוש חופשי ובדיקות.
                     </p>
                   </div>
                 </label>
@@ -3381,21 +3405,45 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
               <div>
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
                   <Headphones className="w-5 h-5 text-sky-400" />
-                  שלוחת צ׳אט שירות לקוחות גלובלית על החברה (זהה בכל המערכות והאתר)
+                  שלוחת צ׳אט שירות לקוחות גלובלית של טלבוט — השלוחה החכמה (זהה בכל המערכות והאתר)
                 </h2>
                 <p className="text-xs text-slate-300 mt-1">
-                  מגדירים כאן פעם אחת בלבד — המידע משרת אוטומטית את כל מערכות הלקוחות באתר ובשלוחה 5 בטלפון!
+                  מגדירים כאן פעם אחת בלבד — המידע משרת אוטומטית את כל מערכות הלקוחות באתר ובמקש 5 בטלפון!
                 </p>
               </div>
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-white cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={csDraft.enabled}
-                  onChange={(e) => setCsDraft((prev) => ({ ...prev, enabled: e.target.checked }))}
-                  className="w-4 h-4 accent-sky-400"
-                />
-                <span>הפעל שירות לקוחות AI גלובלי</span>
-              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleScanCapabilities}
+                  disabled={scanningCapabilities}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-xs font-extrabold text-amber-200 cursor-pointer disabled:opacity-50 transition-all"
+                >
+                  {scanningCapabilities ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>סורק את כלל הפונקציות במערכת...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                      <span>סרוק את כלל הפונקציות במערכת והכנס לעריכה חופשית</span>
+                    </>
+                  )}
+                </button>
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-white cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={csDraft.enabled}
+                    onChange={(e) => setCsDraft((prev) => ({ ...prev, enabled: e.target.checked }))}
+                    className="w-4 h-4 accent-sky-400"
+                  />
+                  <span>הפעל שירות לקוחות AI גלובלי</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/25 text-[11px] text-amber-100 leading-relaxed">
+              לחיצה על כפתור הסריקה סורקת אוטומטית את כל היכולות והפונקציות הפעילות בפלטפורמה (3 המודלים, קרדיטים, מסחר, פורום, תמיכה ואשף התקנה) ומנסחת אותן בטקסט אנושי וחופשי — ניתן למחוק שורות, לתקן מילים או להוסיף פרטים משלך לפני הלחיצה על שמירה.
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">

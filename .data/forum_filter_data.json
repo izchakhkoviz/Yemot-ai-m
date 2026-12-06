@@ -1,0 +1,36 @@
+{
+  "0772610845": {
+    "s": {
+      "rec": "1",
+      "adm": "8",
+      "tgtOk": "2",
+      "tgtPend": "3",
+      "arcOk": "4",
+      "arcNo": "5",
+      "sysMsg": 1012
+    },
+    "v": {
+      "menu": {
+        "mode": "gemini",
+        "gv": "Orus"
+      },
+      "msg": {
+        "mode": "gemini",
+        "gv": "Orus"
+      },
+      "rsn": {
+        "mode": "gemini",
+        "gv": "Orus"
+      },
+      "fallbackOrder": [
+        "gemini",
+        "edge",
+        "yemot"
+      ],
+      "allowedEngineMode": "gemini_only"
+    },
+    "rules": [],
+    "rej": [],
+    "updatedAt": "2026-12-06T10:54:51.755Z"
+  }
+}

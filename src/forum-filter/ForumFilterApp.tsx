@@ -719,7 +719,7 @@ export default function App({
         <div className="glass-card rounded-3xl p-8 text-center space-y-3" dir="rtl">
           <RefreshCw className="w-6 h-6 text-amber-400 animate-spin mx-auto" />
           <p className="text-sm font-bold text-white">טוען את מודל סינון וניהול הפורומים AI...</p>
-          <p className="text-xs text-slate-400">מסתנכרן עם החיבור המאוחד של ימות AI.</p>
+          <p className="text-xs text-slate-400">מסתנכרן עם החיבור המאוחד של טלבוט · השלוחה החכמה.</p>
         </div>
       );
     }
@@ -1268,7 +1268,7 @@ export default function App({
       {!embedded && (
         <footer className="border-t border-white/10 bg-[#07090f]/90 py-4 text-center text-xs text-slate-500">
           <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>ימות AI · מודל סינון וניהול פורומים</span>
+            <span>טלבוט · השלוחה החכמה (מודל סינון וניהול פורומים)</span>
             <div className="flex items-center gap-3">
               <span>מערכת פעילה: <strong className="text-amber-300 font-mono">{system.sys}</strong></span>
               <span className="text-slate-700">•</span>

@@ -29,6 +29,10 @@ import {
   approveOrDeleteRejectedFromPhone,
   evaluateForumMessageByRules,
   appendForumRejectedItem,
+  registerForumSpeechSynthesizer,
+  synthesizeForumRoleAudio,
+  publishForumAudioToYemotFolder,
+  buildRoboticRuleVerificationSpeech,
 } from './forum-filter-server.ts';
 import {
   trackUnifiedAiUsage,
@@ -66,6 +70,26 @@ import {
   listAllSupportMessagesForAdmin,
   getCreditPurchasesForTenant,
 } from './platform-hub.ts';
+import {
+  VOICEOVER_MUSIC_PRESETS,
+  VOICEOVER_SFX_PRESETS,
+  YEMOT_SYSTEM_MESSAGE_PRESETS,
+  listVoiceoverArchiveForTenant,
+  getVoiceoverArchiveItem,
+  readVoiceoverAudioBuffer,
+  deleteVoiceoverArchiveItem,
+  normalizeAudioBufferToWav,
+  planVoiceoverAudioDesign,
+  produceMixedVoiceoverWav,
+  saveVoiceoverToArchive,
+  deployVoiceoverToYemot,
+  restoreVoiceoverOnYemot,
+  VoiceoverMusicMode,
+  VoiceoverSfxMode,
+  MusicPresetId,
+  SfxPresetId,
+  VoiceoverDeployTargetType,
+} from './voiceover-studio.ts';
 
 const FIRESTORE_COLLECTION = process.env.FIRESTORE_COLLECTION || 'yemot_tenants';
 let firestoreClient: Firestore | null = null;
@@ -441,11 +465,11 @@ function getScopedApiKeysForTenant(provider: ApiKeyProviderType, tenantId?: stri
 }
 
 function resolveUsageTrackingMeta(
-  category: 'chat' | 'tts_stt',
+  category: 'chat' | 'tts_stt' | 'voiceover',
   tenantId?: string,
   voiceNameOrProvider?: string
 ): { provider: string; keyId: string; keyLabel: string } {
-  if (category === 'tts_stt') {
+  if (category === 'tts_stt' || category === 'voiceover') {
     const v = String(voiceNameOrProvider || '').toLowerCase();
     const candidates: ApiKeyProviderType[] = v.includes('elevenlabs')
       ? ['elevenlabs', 'gemini_live']
@@ -4669,6 +4693,86 @@ async function synthesizeSpeechAudio(
   );
 }
 
+registerForumSpeechSynthesizer((text, voiceName, rate, tid, prov) =>
+  synthesizeSpeechAudio(text, voiceName, rate, tid, prov || 'auto', 'natural', false)
+);
+
+async function toForumRoleMessages(
+  yemotToken: string,
+  text: string,
+  roleVoice: { mode?: string; gv?: string; ev?: string } | undefined,
+  tenantScopeId?: string
+): Promise<YemotMessage[]> {
+  const clean = String(text || '').trim();
+  if (!clean) return [{ type: 'text', data: ' ' }];
+  const mode = String(roleVoice?.mode || 'yemot').toLowerCase();
+  if (mode === 'yemot' || !yemotToken || !yemotToken.includes(':')) {
+    return [{ type: 'text', data: ymClean(clean) }];
+  }
+  try {
+    const sysNum = tenantScopeId || yemotToken.split(':')[0];
+    const synth = await synthesizeForumRoleAudio(clean, roleVoice, sysNum);
+    if (synth && synth.buf.length > 200) {
+      const hash = getTtsHash(
+        clean,
+        `${mode}_${roleVoice?.gv || ''}_${roleVoice?.ev || ''}`,
+        1.0,
+        sysNum,
+        mode,
+        'natural'
+      );
+      const remoteBase = `/ApiAudio/ffv22_${hash}`;
+      const cacheKey = `${sysNum}:${remoteBase}`;
+      if (!uploadedGreetingsOnYemot.has(cacheKey)) {
+        await uploadAudioToYemot(yemotToken, synth.buf, synth.mime, `${remoteBase}.wav`);
+        markFileUploadedOnYemot(cacheKey);
+      }
+      return [{ type: 'file', data: remoteBase }];
+    }
+  } catch (err) {
+    console.warn('toForumRoleMessages synth fallback to text:', (err as Error)?.message || err);
+  }
+  return [{ type: 'text', data: ymClean(clean) }];
+}
+
+async function toRoboticVerificationMessages(
+  yemotToken: string,
+  text: string,
+  tenantScopeId?: string
+): Promise<YemotMessage[]> {
+  const clean = String(text || '').trim();
+  if (!clean) return [{ type: 'text', data: ' ' }];
+  try {
+    const tts = new MsEdgeTTS();
+    await tts.setMetadata(
+      'he-IL-AvriNeural',
+      OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
+    );
+    const { audioStream } = tts.toStream(clean, { rate: '-8%', pitch: '-5Hz' });
+    const chunks: Buffer[] = [];
+    await new Promise<void>((resolve, reject) => {
+      audioStream.on('data', (c: Buffer) => chunks.push(c));
+      audioStream.on('end', () => resolve());
+      audioStream.on('error', (err: any) => reject(err));
+    });
+    const out = Buffer.concat(chunks);
+    if (out.length > 200 && yemotToken && yemotToken.includes(':')) {
+      const sysNum = tenantScopeId || yemotToken.split(':')[0];
+      const hash = getTtsHash(clean, 'robot_avri_slow', 0.92, sysNum, 'edge', 'broadcast');
+      const remoteBase = `/ApiAudio/rbt22_${hash}`;
+      const cacheKey = `${sysNum}:${remoteBase}`;
+      if (!uploadedGreetingsOnYemot.has(cacheKey)) {
+        await uploadAudioToYemot(yemotToken, out, 'audio/mpeg', `${remoteBase}.wav`);
+        markFileUploadedOnYemot(cacheKey);
+      }
+      return [{ type: 'file', data: remoteBase }];
+    }
+  } catch {
+    // Fallback to clear studio voice
+  }
+  return toCachedAdminMessages(yemotToken, clean);
+}
+
 let yemotDirectApiLockedUntil = 0;
 
 async function uploadAudioToYemot(
@@ -5620,8 +5724,8 @@ async function generateHebrewPdfBuffer(
         margin: 50,
         bufferPages: true,
         info: {
-          Title: String(title || 'מסמך ימות AI'),
-          Creator: 'Yemot AI Publishing Studio',
+          Title: String(title || 'מסמך טלבוט — השלוחה החכמה'),
+          Creator: 'Talbot HaShlucha HaChachama Publishing Studio',
         },
       });
       const chunks: Buffer[] = [];
@@ -6462,7 +6566,7 @@ async function sendEmailWithBrevoOrRelay(
           Accept: 'application/json',
         },
         body: JSON.stringify({
-          sender: { name: tenant.config?.businessName || 'ימות AI', email: senderEmail },
+          sender: { name: tenant.config?.businessName || 'טלבוט — השלוחה החכמה', email: senderEmail },
           to: [{ email: toEmail }],
           subject,
           htmlContent,
@@ -6574,16 +6678,16 @@ async function executeMediaOrEmailTool(
 
     if (toolName === 'create_and_send_image') {
       const prompt = String(args.prompt || originalUserText || 'תמונה יפה');
-      const subject = String(args.subject || `תמונה שנוצרה עבורך בימות AI: ${prompt.slice(0, 40)}`);
+      const subject = String(args.subject || `תמונה שנוצרה עבורך בטלבוט: ${prompt.slice(0, 40)}`);
       const attachments: Array<{ name: string; content: string }> = [];
       try {
         const img = await generateImageBuffer(prompt);
         const ext = img.mime.includes('png') ? 'png' : 'jpg';
-        attachments.push({ name: `yemot_ai_image.${ext}`, content: img.buf.toString('base64') });
+        attachments.push({ name: `talbot_image.${ext}`, content: img.buf.toString('base64') });
       } catch {
         // relay handles image generation if local fails
       }
-      const html = `<div dir="rtl" style="font-family:Arial,sans-serif;"><h2>התמונה שביקשת מימות AI מוכנה!</h2><p><strong>תיאור:</strong> ${prompt}</p></div>`;
+      const html = `<div dir="rtl" style="font-family:Arial,sans-serif;"><h2>התמונה שביקשת מטלבוט — השלוחה החכמה מוכנה!</h2><p><strong>תיאור:</strong> ${prompt}</p></div>`;
       await sendEmailWithBrevoOrRelay(
         tenant,
         toEmail,
@@ -6599,7 +6703,7 @@ async function executeMediaOrEmailTool(
     if (toolName === 'create_and_send_song') {
       const topic = String(args.topic || originalUserText || 'שיר שמח');
       const lyrics = String(args.lyrics || topic);
-      const subject = `השיר החדש שלך מימות AI: ${topic.slice(0, 40)}`;
+      const subject = `השיר החדש שלך מטלבוט: ${topic.slice(0, 40)}`;
       const attachments: Array<{ name: string; content: string }> = [];
       try {
         const vocal = await synthesizeSpeechAudio(
@@ -6612,7 +6716,7 @@ async function executeMediaOrEmailTool(
           Boolean(cfg.useNikud)
         );
         const songWav = createMelodicSongWav(vocal.buf);
-        attachments.push({ name: 'yemot_ai_song.wav', content: songWav.toString('base64') });
+        attachments.push({ name: 'talbot_song.wav', content: songWav.toString('base64') });
       } catch {
         // ignore
       }
@@ -6631,11 +6735,11 @@ async function executeMediaOrEmailTool(
 
     if (toolName === 'create_and_send_video') {
       const prompt = String(args.prompt || originalUserText || 'סרטון מרהיב');
-      const subject = String(args.subject || `סרטון שנוצר עבורך בימות AI: ${prompt.slice(0, 40)}`);
+      const subject = String(args.subject || `סרטון שנוצר עבורך בטלבוט: ${prompt.slice(0, 40)}`);
       const imgUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1280&height=720&nologo=true`;
       const videoHtml = `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${subject}</title><style>body{margin:0;background:#0f172a;color:#fff;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}.frame{width:85vw;max-width:900px;aspect-ratio:16/9;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.6);position:relative}img{width:100%;height:100%;object-fit:cover;animation:kenburns 12s ease-in-out infinite alternate}@keyframes kenburns{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.18) translate(-2%, -2%)}}.caption{position:absolute;bottom:20px;right:20px;left:20px;background:rgba(15,23,42,0.8);padding:14px 20px;border-radius:12px;text-align:center;font-size:18px}</style></head><body><div class="frame"><img src="${imgUrl}" alt="Video"/><div class="caption">${prompt}</div></div></body></html>`;
       const attachments = [
-        { name: 'yemot_ai_video.html', content: Buffer.from(videoHtml, 'utf8').toString('base64') },
+        { name: 'talbot_video.html', content: Buffer.from(videoHtml, 'utf8').toString('base64') },
       ];
       await sendEmailWithBrevoOrRelay(
         tenant,
@@ -6651,7 +6755,7 @@ async function executeMediaOrEmailTool(
 
     if (toolName === 'create_and_send_document') {
       const docType = String(args.docType || 'pdf').toLowerCase();
-      const title = String(args.title || 'מסמך מימות AI');
+      const title = String(args.title || 'מסמך מטלבוט');
       const content = String(args.content || originalUserText);
       const attachments: Array<{ name: string; content: string }> = [];
 
@@ -6672,7 +6776,7 @@ async function executeMediaOrEmailTool(
       await sendEmailWithBrevoOrRelay(
         tenant,
         toEmail,
-        `הקובץ שביקשת מימות AI: ${title}`,
+        `הקובץ שביקשת מטלבוט: ${title}`,
         html,
         attachments,
         callerPhone,
@@ -6682,7 +6786,7 @@ async function executeMediaOrEmailTool(
     }
 
     // Default: send_email
-    const subject = String(args.subject || 'הודעה מימות AI');
+    const subject = String(args.subject || 'הודעה מטלבוט — השלוחה החכמה');
     const body = String(args.body || originalUserText);
     const html = `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.6;"><h2>${subject}</h2><div style="white-space:pre-wrap;">${body}</div></div>`;
     await sendEmailWithBrevoOrRelay(
@@ -7044,7 +7148,7 @@ async function generateAiReply(
       toolCalls.push({
         name: 'send_notification_to_owner',
         args: {
-          subject: `פנייה חדשה במערכת הקולית (${cfg.businessName || PRESETS[cfg.role]?.label || 'ימות AI'})`,
+          subject: `פנייה חדשה במערכת הקולית (${cfg.businessName || PRESETS[cfg.role]?.label || 'טלבוט — השלוחה החכמה'})`,
           summary: ownerMatch[1].trim() || lastUserText,
           urgency: /דחוף|מיידי|חירום/.test(lastUserText) ? 'דחופה' : 'רגילה',
         },
@@ -8364,7 +8468,7 @@ async function startServer() {
     const chatTenantScopeId = tenant.yemotNumber || tenant.id;
 
     if (!hasSufficientRetailCredits(chatTenantScopeId, 1)) {
-      await say('יתרת הקרדיטים במערכת הסתיימה. יש לטעון קרדיטים באתר ימות איי איי כדי להמשיך בשירות.');
+      await say('יתרת הקרדיטים במערכת הסתיימה. יש לטעון קרדיטים באתר טלבוט השלוחה החכמה כדי להמשיך בשירות.');
       return call.hangup();
     }
 
@@ -8750,7 +8854,7 @@ async function startServer() {
                       'send_email',
                       {
                         to: callerEmail,
-                        subject: `הודעה מימות AI (${cfg.businessName || 'עוזר קולי'})`,
+                        subject: `הודעה מטלבוט (${cfg.businessName || 'השלוחה החכמה'})`,
                         body: followUpAi.reply || text,
                       },
                       callerKey,
@@ -8864,7 +8968,7 @@ async function startServer() {
       tenant.yemotNumber && yemotPass ? `${tenant.yemotNumber}:${yemotPass}` : '';
 
     if (!hasSufficientRetailCredits(tenantScopeId, 1)) {
-      await sayText('יתרת הקרדיטים במערכת הסתיימה. יש לטעון קרדיטים באתר ימות איי איי כדי להפעיל את שלוחת ההקלטה.');
+      await sayText('יתרת הקרדיטים במערכת הסתיימה. יש לטעון קרדיטים באתר טלבוט כדי להפעיל את שלוחת ההקלטה.');
       return call.hangup();
     }
 
@@ -8873,9 +8977,11 @@ async function startServer() {
     const rules = Array.isArray(ffData.rules) ? ffData.rules : [];
 
     const recFileName = `forum_${Date.now()}_${randomUUID().slice(0, 6)}`;
-    const promptMsgs = await toCachedAdminMessages(
+    const promptMsgs = await toForumRoleMessages(
       yemotToken,
-      'אנא הקליטו את הודעתכם לאחר הצליל, ובסיום הקישו סולמית או המתינו לסיום ההקלטה'
+      'אנא הקליטו את הודעתכם לאחר הצליל, ובסיום הקישו סולמית או המתינו לסיום ההקלטה',
+      ffData.v?.menu,
+      tenantScopeId
     );
 
     const rec = await call.read(promptMsgs, 'record', {
@@ -8918,7 +9024,12 @@ async function startServer() {
       if (typeof rec === 'string' && rec.toLowerCase().includes('hangup')) {
         return call.hangup();
       }
-      const noRecMsgs = await toCachedAdminMessages(yemotToken, 'לא נקלטה הקלטה. אנא נסו שוב.');
+      const noRecMsgs = await toForumRoleMessages(
+        yemotToken,
+        'לא נקלטה הקלטה. אנא נסו שוב.',
+        ffData.v?.menu,
+        tenantScopeId
+      );
       await call.id_list_message(noRecMsgs);
       return call.hangup();
     }
@@ -8934,41 +9045,93 @@ async function startServer() {
     }
 
     const verdict = await evaluateForumMessageByRules(transcript || '(הקלטה ללא תמלול)', rules, tenantScopeId);
+    const tgtOkFolder = String(s.tgtOk || '').replace(/^\/+|\/+$/g, '').trim() || '2';
+    const arcOkFolder = String(s.arcOk || '').replace(/^\/+|\/+$/g, '').trim();
+    const arcNoFolder = String(s.arcNo || '').replace(/^\/+|\/+$/g, '').trim();
+    const tgtPendFolder = String(s.tgtPend || '').replace(/^\/+|\/+$/g, '').trim();
 
-    const copyTasks: Array<Promise<boolean>> = [];
     if (verdict.approved) {
-      if (s.tgtOk && s.tgtOk !== '0') {
-        copyTasks.push(yemotCopyFile(yemotToken, srcIvrPath, String(s.tgtOk)));
+      let publishBuf = got.buf;
+      let publishMime = 'audio/wav';
+      const msgVoice = ffData.v?.msg || { mode: 'yemot' };
+      if ((msgVoice.mode === 'gemini' || msgVoice.mode === 'edge') && transcript && !transcript.includes('ללא תמלול')) {
+        const synth = await synthesizeForumRoleAudio(transcript, msgVoice, tenantScopeId);
+        if (synth && synth.buf.length > 200) {
+          publishBuf = synth.buf;
+          publishMime = synth.mime;
+        }
       }
-      if (s.arcOk && s.arcOk !== '0') {
-        copyTasks.push(yemotCopyFile(yemotToken, srcIvrPath, String(s.arcOk)));
+
+      const mainRes = await publishForumAudioToYemotFolder(
+        tenantScopeId,
+        yemotPass,
+        tgtOkFolder,
+        publishBuf,
+        publishMime
+      );
+      if (!mainRes.ok) {
+        await yemotCopyFile(yemotToken, srcIvrPath, tgtOkFolder);
       }
-      await Promise.all(copyTasks);
+
+      if (arcOkFolder && arcOkFolder !== tgtOkFolder) {
+        const arcRes = await publishForumAudioToYemotFolder(
+          tenantScopeId,
+          yemotPass,
+          arcOkFolder,
+          publishBuf,
+          publishMime
+        );
+        if (!arcRes.ok) {
+          await yemotCopyFile(yemotToken, srcIvrPath, arcOkFolder);
+        }
+      }
+
       yemotDeleteFile(yemotToken, srcIvrPath).catch(() => {});
 
       if (typeof rec === 'string' && rec.toLowerCase().includes('hangup')) {
         return call.hangup();
       }
-      const okMsgs = await toCachedAdminMessages(
+      const okMsgs = await toForumRoleMessages(
         yemotToken,
-        'תודה רבה, הודעתכם נבדקה, אושרה ופורסמה בקו בהצלחה.'
+        'תודה רבה, הודעתכם נבדקה, אושרה ופורסמה בקו בהצלחה.',
+        ffData.v?.menu,
+        tenantScopeId
       );
       await call.id_list_message(okMsgs);
       return call.hangup();
     } else {
-      let persistedCopyPath = srcIvrPath;
-      if (s.arcNo && s.arcNo !== '0') {
-        const arcCopied = await yemotCopyFile(yemotToken, srcIvrPath, String(s.arcNo));
-        if (arcCopied) {
-          const fnameOnly = srcRelPath.split('/').pop() || `${recFileName}.wav`;
-          persistedCopyPath = `ivr2:/${String(s.arcNo).replace(/^\/+|\/+$/g, '')}/${fnameOnly}`;
+      let persistedCopyPath = '';
+      if (arcNoFolder) {
+        const arcNoRes = await publishForumAudioToYemotFolder(
+          tenantScopeId,
+          yemotPass,
+          arcNoFolder,
+          got.buf,
+          'audio/wav'
+        );
+        if (arcNoRes.ok && arcNoRes.uploadedPath) {
+          persistedCopyPath = arcNoRes.uploadedPath;
         }
       }
-      if (s.tgtPend && s.tgtPend !== '0') {
-        await yemotCopyFile(yemotToken, srcIvrPath, String(s.tgtPend));
-        if (persistedCopyPath === srcIvrPath) {
-          const fnameOnly = srcRelPath.split('/').pop() || `${recFileName}.wav`;
-          persistedCopyPath = `ivr2:/${String(s.tgtPend).replace(/^\/+|\/+$/g, '')}/${fnameOnly}`;
+      if (tgtPendFolder && tgtPendFolder !== arcNoFolder) {
+        const pendRes = await publishForumAudioToYemotFolder(
+          tenantScopeId,
+          yemotPass,
+          tgtPendFolder,
+          got.buf,
+          'audio/wav'
+        );
+        if (!persistedCopyPath && pendRes.ok && pendRes.uploadedPath) {
+          persistedCopyPath = pendRes.uploadedPath;
+        }
+      }
+      if (!persistedCopyPath) {
+        const fallbackRejPath = `ivr2:/smart_rej_audio/${recFileName}.wav`;
+        try {
+          await uploadAudioToYemot(yemotToken, got.buf, 'audio/wav', `/smart_rej_audio/${recFileName}.wav`);
+          persistedCopyPath = fallbackRejPath;
+        } catch {
+          persistedCopyPath = srcIvrPath;
         }
       }
       if (persistedCopyPath !== srcIvrPath) {
@@ -8990,7 +9153,7 @@ async function startServer() {
       const rejMsg = verdict.reason
         ? `הודעתכם לא אושרה לפרסום. ${verdict.reason}`
         : 'הודעתכם לא אושרה לפרסום והועברה לבדיקת מנהל הקו.';
-      const rejMsgs = await toCachedAdminMessages(yemotToken, rejMsg);
+      const rejMsgs = await toForumRoleMessages(yemotToken, rejMsg, ffData.v?.rsn, tenantScopeId);
       await call.id_list_message(rejMsgs);
       return call.hangup();
     }
@@ -9060,7 +9223,7 @@ async function startServer() {
       return true;
     };
 
-    const pin = await ask('ברוכים הבאים לניהול ימות איי איי. אנא הקישו סיסמת ניהול ובסיום סולמית', 12);
+    const pin = await ask('ברוכים הבאים לשלוחה החכמה של טלבוט. אנא הקישו סיסמת ניהול ובסיום סולמית', 12);
     if (
       pin !== tenant.yemotPassword &&
       !(tenant.adminSystemPassword && pin === tenant.adminSystemPassword) &&
@@ -9181,7 +9344,7 @@ async function startServer() {
       currentIndex: number
     ): Promise<'saved' | 'next' | 'back'> => {
       const defaultSampleSentence =
-        'שלום וברכה! כך הקול שלי נשמע בשיחת הטלפון במערכת ימות איי איי. אם הקול הזה נעים ומתאים לכם, אשמח לענות למתקשרים שלכם בקול הזה.';
+        'שלום וברכה! כך הקול שלי נשמע בשיחת הטלפון בשלוחה החכמה של טלבוט. אם הקול הזה נעים ומתאים לכם, אשמח לענות למתקשרים שלכם בקול הזה.';
       let sampleSentence = defaultSampleSentence;
       const extCfgInitial = getTenantExtConfig(tenant, activeExtKey);
       const rate = extCfgInitial?.voice?.speakingRate ?? 1.0;
@@ -9290,41 +9453,43 @@ async function startServer() {
       return 'back';
     };
 
-    // --- UNIFIED SMART MANAGEMENT EXTENSION HUB ("השלוחה החכמה המאוחדת") ---
-    // Operates and installs BOTH Model 1 (AI Voice Chat) and Model 2 (Forum Filter & Moderation) as ONE equal platform!
+    // --- UNIFIED SMART MANAGEMENT EXTENSION HUB ("טלבוט — השלוחה החכמה") ---
+    // Operates and installs Model 1 (AI Voice Chat), Model 2 (Forum Filter), AND Model 3 (Voiceover Studio) as ONE platform!
     hubLoop: while (true) {
       const chatExtCount = Object.keys(tenant.extensions || {}).length;
       const liveForumPreview = await getForumSummaryForSystem(yemotNum).catch(() => null);
       const forumRulesCount = liveForumPreview?.rulesCount ?? 0;
+      const voiceoverCount = listVoiceoverArchiveForTenant(yemotNum).length;
       const hubCredits = sanitizeCreditsForTenant(yemotNum, getAllValidGeminiApiKeys(yemotNum).length > 0);
       const myUnreadReplies = listSupportMessagesForTenant(yemotNum).filter(
         (m) => m.status === 'replied' && !m.heardOnPhone
       ).length;
 
       const hubChoice = await ask(
-        `השלוחה החכמה המאוחדת של מערכת ${yemotNum}. ` +
-          `במערכת פועלות ${chatExtCount} שלוחות מענה קולי ו-${forumRulesCount} חוקי סינון פורומים. ` +
-          `יתרת הקרדיטים שלך במערכת היא ${Math.round(hubCredits.retailCreditsBalance)} קרדיטים` +
+        `טלבוט — השלוחה החכמה של מערכת ${yemotNum}. ` +
+          `פועלות ${chatExtCount} שלוחות מענה קולי, ${forumRulesCount} חוקי סינון פורומים, ו-${voiceoverCount} קריינויות אולפן. ` +
+          `יתרת הקרדיטים שלך היא ${Math.round(hubCredits.retailCreditsBalance)} קרדיטים` +
           (myUnreadReplies > 0 ? `, ויש לך ${myUnreadReplies} תשובות חדשות מהחברה` : '') +
           '. ' +
-          'לניהול מודל מענה קולי חכם איי איי הקישו 1. ' +
-          'לניהול מודל סינון וניהול פורומים הקישו 2. ' +
-          'לאשף ההתקנה המשולב הקישו 3. ' +
-          'לבדיקת יתרת הקרדיטים וסנכרון הקול הקישו 4. ' +
-          'לצאט שירות לקוחות חכם של החברה הקישו 5. ' +
-          'להשארת הודעה לחברה או לשמיעת הודעות מהחברה הקישו 6. ' +
+          'למודל מענה קולי חכם איי איי הקישו 1. ' +
+          'למודל סינון וניהול פורומים הקישו 2. ' +
+          'למודל הקריינות החכמה והלחנת מנגינות הקישו 3. ' +
+          'לבדיקת יתרת הקרדיטים וסנכרון הקולות הקישו 4. ' +
+          'לצאט שירות לקוחות של טלבוט הקישו 5. ' +
+          'להשארת הודעה להנהלת טלבוט ושמיעת תשובות הקישו 6. ' +
           'למסחר בקרדיטים בין משתמשים הקישו 7. ' +
           'לפורום המשתמשים הטלפוני הקישו 8. ' +
+          'לאשף ההתקנה המאוחד לכל השלוחות הקישו 9. ' +
           'לסיום ויציאה הקישו 0'
       );
 
       if (!hubChoice || hubChoice === '0' || hubChoice.toLowerCase().includes('hangup')) {
-        await say('הגדרות השלוחה החכמה המאוחדת נשמרו בהצלחה. להתראות');
+        await say('הגדרות השלוחה החכמה של טלבוט נשמרו בהצלחה. להתראות');
         return call.hangup();
       }
 
       // =========================================================================
-      // HUB OPTION 2: MODEL 2 — FORUM FILTER & MODERATION ("סינון ימות / ניהול פורומים")
+      // HUB OPTION 2: MODEL 2 — FORUM FILTER & MODERATION ("סינון וניהול פורומים AI")
       // =========================================================================
       if (hubChoice === '2') {
         while (true) {
@@ -9336,14 +9501,14 @@ async function startServer() {
           const ffChoice = await ask(
             `ניהול מודל סינון וניהול פורומים חכם. מוגדרים כעת ${ffRules.length} כללי סינון ו-${ffRej.length} הודעות הממתינות לבדיקה. ` +
               'לשמיעת כללי הסינון הפעילים בקו הקישו 1. ' +
-              'להקלטת כלל סינון חדש בקול הקישו 2. ' +
+              'להקלטת כלל סינון חדש ובדיקת הבנת הרובוט הקישו 2. ' +
               'למחיקת כלל סינון לפי מספר הקישו 3. ' +
               'לשינוי ועריכת כלל קיים בקול הקישו 4. ' +
               'לאיפוס ומחיקת כל כללי הסינון הקישו 5. ' +
               'להגדרת והתקנת שלוחות הפורום ובחירת קולות הקישו 6. ' +
               'לשמיעת הסבר מפורט על כלל סינון ספציפי הקישו 7. ' +
-              'לשמיעת סיכום הגדרות הפורום וטיפול בהודעות שנפסלו הקישו 8. ' +
-              'לחזרה לתפריט הראשי של השלוחה החכמה המאוחדת הקישו 9 או 0'
+              'לשמיעת סיכום הפורום וטיפול בהודעות שנפסלו הקישו 8. ' +
+              'לחזרה לתפריט הראשי של השלוחה החכמה הקישו 9 או 0'
           );
 
           if (!ffChoice || ffChoice === '0' || ffChoice === '9' || ffChoice.toLowerCase().includes('hangup')) {
@@ -9365,48 +9530,56 @@ async function startServer() {
           }
 
           if (ffChoice === '2') {
-            const spokenRule = await recordAndTranscribeAdminInput(
-              call,
-              yemotToken,
-              'אמרו כעת באופן ברור את כלל הסינון החדש שתרצו להוסיף לקו. למשל: נושא הקו הוא שיעורי תורה, או אסור להעלות פוליטיקה ולשון הרע.',
-              callId,
-              ++stepIdx
-            );
-            if (!spokenRule) {
-              await notice('לא נקלט דיבור. נסו שנית');
-              continue;
-            }
-            const parsedRules = await parseForumRuleFromVoice(spokenRule, yemotNum);
-            const firstParsed = parsedRules[0];
-            if (!firstParsed) {
-              await notice('לא הצלחנו לפענח את הכלל. נסו שנית');
-              continue;
-            }
-            const kindHe =
-              firstParsed.kind === 'topic'
-                ? 'נושא הקו'
-                : firstParsed.kind === 'allow'
-                ? 'מותר להעלות'
-                : firstParsed.kind === 'notify'
-                ? 'צינתוק לרשימת תפוצה'
-                : 'אסור להעלות';
-            const confirmRule = await ask(
-              `נקלט כלל חדש מסוג ${kindHe}: ${firstParsed.text}. לאישור ושמירת הכלל הקישו 1. לביטול הקישו 9`
-            );
-            if (confirmRule === '1') {
-              const newRules = [
-                ...ffRules,
-                ...parsedRules.map((pr, idx) => ({
-                  id: String(ffRules.length + idx + 1),
-                  k: pr.kind,
-                  t: pr.text,
-                  d: pr.detail,
-                  w: pr.when,
-                  l: pr.list,
-                })),
-              ];
-              await saveForumFilterRulesFromPhone(yemotNum, yemotPass, newRules);
-              await notice(`הכלל נשמר וסונכרן בהצלחה. כעת מוגדרים ${newRules.length} כללי סינון בקו`);
+            while (true) {
+              const spokenRule = await recordAndTranscribeAdminInput(
+                call,
+                yemotToken,
+                'אמרו כעת באופן ברור את כלל הסינון החדש שתרצו להוסיף לקו. למשל: נושא הקו הוא שיעורי תורה, או אסור להעלות פוליטיקה ולשון הרע.',
+                callId,
+                ++stepIdx
+              );
+              if (!spokenRule) {
+                await notice('לא נקלט דיבור. נסו שנית');
+                break;
+              }
+              const parsedRules = await parseForumRuleFromVoice(spokenRule, yemotNum);
+              const firstParsed = parsedRules[0];
+              if (!firstParsed) {
+                await notice('לא הצלחנו לפענח את הכלל. נסו שנית');
+                break;
+              }
+              const robotCheckText = buildRoboticRuleVerificationSpeech(firstParsed);
+              const robotMsgs = await toRoboticVerificationMessages(
+                yemotToken,
+                robotCheckText,
+                yemotNum
+              );
+              const confirmRule = await call.read(robotMsgs, 'tap', {
+                max_digits: 1,
+                min_digits: 1,
+                sec_wait: 10,
+              });
+              if (confirmRule === '1') {
+                const newRules = [
+                  ...ffRules,
+                  ...parsedRules.map((pr, idx) => ({
+                    id: String(ffRules.length + idx + 1),
+                    k: pr.kind,
+                    t: pr.text,
+                    d: pr.detail,
+                    w: pr.when,
+                    l: pr.list,
+                  })),
+                ];
+                await saveForumFilterRulesFromPhone(yemotNum, yemotPass, newRules);
+                await notice(`הכלל נשמר וסונכרן בהצלחה. כעת מוגדרים ${newRules.length} כללי סינון בקו`);
+                break;
+              } else if (confirmRule === '2') {
+                continue;
+              } else {
+                await notice('הוספת הכלל בוטלה');
+                break;
+              }
             }
             continue;
           }
@@ -9451,27 +9624,53 @@ async function startServer() {
             const idx = Number(numToEdit) - 1;
             if (idx >= 0 && idx < ffRules.length) {
               const oldRule = ffRules[idx];
-              const spokenNew = await recordAndTranscribeAdminInput(
-                call,
-                yemotToken,
-                `הכלל הנוכחי הוא: ${oldRule.t}. אמרו כעת את הניסוח החדש של הכלל.`,
-                callId,
-                ++stepIdx
-              );
-              if (spokenNew) {
+              while (true) {
+                const spokenNew = await recordAndTranscribeAdminInput(
+                  call,
+                  yemotToken,
+                  `הכלל הנוכחי הוא: ${oldRule.t}. אמרו כעת את הניסוח החדש של הכלל.`,
+                  callId,
+                  ++stepIdx
+                );
+                if (!spokenNew) {
+                  await notice('לא נקלט דיבור');
+                  break;
+                }
                 const parsed = await parseForumRuleFromVoice(spokenNew, yemotNum);
-                if (parsed[0]) {
+                const firstParsed = parsed[0];
+                if (!firstParsed) {
+                  await notice('לא הצלחנו לפענח את הכלל');
+                  break;
+                }
+                const robotCheckText = buildRoboticRuleVerificationSpeech(firstParsed);
+                const robotMsgs = await toRoboticVerificationMessages(
+                  yemotToken,
+                  robotCheckText,
+                  yemotNum
+                );
+                const confEdit = await call.read(robotMsgs, 'tap', {
+                  max_digits: 1,
+                  min_digits: 1,
+                  sec_wait: 10,
+                });
+                if (confEdit === '1') {
                   const updatedRules = [...ffRules];
                   updatedRules[idx] = {
                     id: String(idx + 1),
-                    k: parsed[0].kind,
-                    t: parsed[0].text,
-                    d: parsed[0].detail,
-                    w: parsed[0].when,
-                    l: parsed[0].list,
+                    k: firstParsed.kind,
+                    t: firstParsed.text,
+                    d: firstParsed.detail,
+                    w: firstParsed.when,
+                    l: firstParsed.list,
                   };
                   await saveForumFilterRulesFromPhone(yemotNum, yemotPass, updatedRules);
-                  await notice(`כלל מספר ${idx + 1} עודכן בהצלחה ל: ${parsed[0].text}`);
+                  await notice(`כלל מספר ${idx + 1} עודכן בהצלחה ל: ${firstParsed.text}`);
+                  break;
+                } else if (confEdit === '2') {
+                  continue;
+                } else {
+                  await notice('עריכת הכלל בוטלה');
+                  break;
                 }
               }
             } else {
@@ -9498,7 +9697,7 @@ async function startServer() {
                 'להגדרת שלוחת השמעת הודעות מאושרות הקישו 2. ' +
                 'להגדרת שלוחת הודעות הממתינות לאישור מנהל הקישו 3. ' +
                 'להגדרת שלוחות ארכיון מאושרות ודחויות הקישו 4. ' +
-                'לבחירת קול להודעות המערכת והסברי הפסילה הקישו 5. ' +
+                'לבחירת קולות נפרדים לתפריטים, להודעות מאזינים ולפסילות הקישו 5. ' +
                 'להתקנה אוטומטית של כל שלוחות הפורום בימות המשיח כעת הקישו 6. ' +
                 'לחזרה הקישו 9'
             );
@@ -9534,41 +9733,45 @@ async function startServer() {
               await saveForumFilterSetupFromPhone(yemotNum, yemotPass, nextS, nextV);
               await notice('שלוחות הארכיון נשמרו בהצלחה');
             } else if (setupChoice === '5') {
-              const vPick = await ask(
-                'לבחירת קול גוגל אולפני אורוס הקישו 1. לקול גוגל אולפני כרון הקישו 2. לקול גוגל נשי זפיר הקישו 3. לקול אברי חינמי הקישו 4. לקול הילה חינמי הקישו 5. לסנכרון אוטומטי של הקול מתוך מודל המענה הקולי איי איי הקישו 6'
+              const roleTarget = await ask(
+                'איזה קול תרצו להגדיר? לקול התפריטים הקישו 1. לקול ההודעות המאושרות למאזינים הקישו 2. לקול הסברי הפסילה הקישו 3. להחלת אותו הקול על כל השלושה יחד הקישו 4'
               );
-              if (vPick === '1') {
-                nextV.msg = { mode: 'gemini', gv: 'Orus' };
-                nextV.rsn = { mode: 'gemini', gv: 'Orus' };
-              } else if (vPick === '2') {
-                nextV.msg = { mode: 'gemini', gv: 'Charon' };
-                nextV.rsn = { mode: 'gemini', gv: 'Charon' };
-              } else if (vPick === '3') {
-                nextV.msg = { mode: 'gemini', gv: 'Zephyr' };
-                nextV.rsn = { mode: 'gemini', gv: 'Zephyr' };
-              } else if (vPick === '4') {
-                nextV.msg = { mode: 'edge', ev: 'he-IL-AvriNeural' };
-                nextV.rsn = { mode: 'edge', ev: 'he-IL-AvriNeural' };
-              } else if (vPick === '5') {
-                nextV.msg = { mode: 'edge', ev: 'he-IL-HilaNeural' };
-                nextV.rsn = { mode: 'edge', ev: 'he-IL-HilaNeural' };
-              } else if (vPick === '6') {
-                const activeExtVoice = getTenantExtConfig(tenant, activeExtKey).voice?.name || '';
-                const matchedChirp = activeExtVoice.match(/Chirp3-HD-(\w+)/i)?.[1];
-                if (activeExtVoice.includes('HilaNeural')) {
-                  nextV.msg = { mode: 'edge', ev: 'he-IL-HilaNeural' };
-                  nextV.rsn = { mode: 'edge', ev: 'he-IL-HilaNeural' };
-                } else if (activeExtVoice.includes('AvriNeural')) {
-                  nextV.msg = { mode: 'edge', ev: 'he-IL-AvriNeural' };
-                  nextV.rsn = { mode: 'edge', ev: 'he-IL-AvriNeural' };
-                } else {
-                  const gVoice = matchedChirp || 'Orus';
-                  nextV.msg = { mode: 'gemini', gv: gVoice };
-                  nextV.rsn = { mode: 'gemini', gv: gVoice };
+              if (['1', '2', '3', '4'].includes(String(roleTarget))) {
+                const vPick = await ask(
+                  'לקול המקורי של המקליט או הקראת ימות המשיח הקישו 0. לקול גוגל סטודיו אורוס הקישו 1. לקול גוגל סטודיו כרון הקישו 2. לקול גוגל נשי זפיר הקישו 3. לקול מיקרוסופט אברי חינמי הקישו 4. לקול מיקרוסופט הילה חינמית הקישו 5. לסנכרון אוטומטי ממודל המענה הקולי איי איי הקישו 6'
+                );
+                let pickedVoiceObj: any = null;
+                if (vPick === '0') {
+                  pickedVoiceObj = { mode: 'yemot' };
+                } else if (vPick === '1') {
+                  pickedVoiceObj = { mode: 'gemini', gv: 'Orus' };
+                } else if (vPick === '2') {
+                  pickedVoiceObj = { mode: 'gemini', gv: 'Charon' };
+                } else if (vPick === '3') {
+                  pickedVoiceObj = { mode: 'gemini', gv: 'Zephyr' };
+                } else if (vPick === '4') {
+                  pickedVoiceObj = { mode: 'edge', ev: 'he-IL-AvriNeural' };
+                } else if (vPick === '5') {
+                  pickedVoiceObj = { mode: 'edge', ev: 'he-IL-HilaNeural' };
+                } else if (vPick === '6') {
+                  const activeExtVoice = getTenantExtConfig(tenant, activeExtKey).voice?.name || '';
+                  const matchedChirp = activeExtVoice.match(/Chirp3-HD-(\w+)/i)?.[1];
+                  if (activeExtVoice.includes('HilaNeural')) {
+                    pickedVoiceObj = { mode: 'edge', ev: 'he-IL-HilaNeural' };
+                  } else if (activeExtVoice.includes('AvriNeural')) {
+                    pickedVoiceObj = { mode: 'edge', ev: 'he-IL-AvriNeural' };
+                  } else {
+                    pickedVoiceObj = { mode: 'gemini', gv: matchedChirp || 'Orus' };
+                  }
+                }
+                if (pickedVoiceObj) {
+                  if (roleTarget === '1' || roleTarget === '4') nextV.menu = pickedVoiceObj;
+                  if (roleTarget === '2' || roleTarget === '4') nextV.msg = pickedVoiceObj;
+                  if (roleTarget === '3' || roleTarget === '4') nextV.rsn = pickedVoiceObj;
+                  await saveForumFilterSetupFromPhone(yemotNum, yemotPass, nextS, nextV);
+                  await notice('קולות מודל הסינון עודכנו וסונכרנו בהצלחה');
                 }
               }
-              await saveForumFilterSetupFromPhone(yemotNum, yemotPass, nextS, nextV);
-              await notice('קולות סינון הפורומים עודכנו וסונכרנו בהצלחה');
             } else if (setupChoice === '6') {
               const publicOrigin = getPublicOrigin(call.req);
               const unifiedAdminLink = `${publicOrigin}/a/${tenant.apiLinkSecret}`;
@@ -9609,16 +9812,48 @@ async function startServer() {
                 `סיכום מערכת הסינון: מוגדרים ${ffRules.length} כללי סינון, שלוחת הקלטה ${ffSetup.rec || 'לא הוגדרה'}, שלוחת השמעה ${ffSetup.tgtOk || 'לא הוגדרה'}. אין כעת הודעות שנפסלו הממתינות לבדיקה.`
               );
             } else {
-              const item = ffRej[0];
-              const act = await ask(
-                `קיימות ${ffRej.length} הודעות שנפסלו. הודעה מאת ${item.callerPhone || 'מתקשר'}: ${item.x || item.transcript || 'ללא תמלול'}. סיבת הפסילה: ${item.rsn || item.reason || 'חריגה מכללי הקו'}. לאישור ההודעה והעברתה לשלוחת ההשמעה הקישו 1. למחיקת ההודעה לצמיתות הקישו 2. לחזרה הקישו 9`
-              );
-              if (act === '1') {
-                await approveOrDeleteRejectedFromPhone(yemotNum, yemotPass, 'approve', item.id, item.f);
-                await notice('ההודעה אושרה והועברה לשלוחת ההשמעה');
-              } else if (act === '2') {
-                await approveOrDeleteRejectedFromPhone(yemotNum, yemotPass, 'delete', item.id, item.f);
-                await notice('ההודעה נמחקה לצמיתות');
+              let rejIdx = 0;
+              while (rejIdx < ffRej.length) {
+                const item = ffRej[rejIdx];
+                const callerLabel = item.callerPhone ? `מאת ${item.callerPhone}` : 'ממתקשר בקו';
+                const transcriptLabel = item.x || item.transcript || 'ללא תמלול';
+                const reasonLabel = item.rsn || item.reason || 'חריגה מכללי הקו';
+                const introMsgs = await toForumRoleMessages(
+                  yemotToken,
+                  `הודעה ${rejIdx + 1} מתוך ${ffRej.length} ממתינות, ${callerLabel}. תוכן ההודעה: ${transcriptLabel}. סיבת הפסילה: ${reasonLabel}.`,
+                  ffData.v?.rsn,
+                  yemotNum
+                );
+                const audioRel = item.f ? String(item.f).replace(/^ivr2:/i, '') : '';
+                const menuMsgs = await toCachedAdminMessages(
+                  yemotToken,
+                  'לאישור ההודעה והעברתה לשלוחת ההודעות המאושרות הקישו 1. למחיקה לצמיתות הקישו 2. לדילוג לטיפול מאוחר יותר והמשך להודעה הבאה הקישו 3. לשמיעה חוזרת הקישו 4. לחזרה הקישו 9'
+                );
+                const fullPrompt: YemotMessage[] = [
+                  ...introMsgs,
+                  ...(audioRel ? [{ type: 'file' as const, data: audioRel }] : []),
+                  ...menuMsgs,
+                ];
+                const act = await call.read(fullPrompt, 'tap', {
+                  max_digits: 1,
+                  min_digits: 1,
+                  sec_wait: 10,
+                });
+                if (act === '1') {
+                  await approveOrDeleteRejectedFromPhone(yemotNum, yemotPass, 'approve', item.id, item.f);
+                  await notice('ההודעה אושרה והועברה לשלוחת ההשמעה המאושרת');
+                  rejIdx++;
+                } else if (act === '2') {
+                  await approveOrDeleteRejectedFromPhone(yemotNum, yemotPass, 'delete', item.id, item.f);
+                  await notice('ההודעה נמחקה לצמיתות');
+                  rejIdx++;
+                } else if (act === '3') {
+                  rejIdx++;
+                } else if (act === '4') {
+                  continue;
+                } else {
+                  break;
+                }
               }
             }
             continue;
@@ -9628,11 +9863,287 @@ async function startServer() {
       }
 
       // =========================================================================
-      // HUB OPTION 3: QUICK TELEPHONE INSTALLER FOR BOTH MODELS
+      // HUB OPTION 3: MODEL 3 — VOICEOVER, MUSIC & IVR STUDIO ("הקריינות החכמה")
       // =========================================================================
       if (hubChoice === '3') {
+        while (true) {
+          const tenantArchive = listVoiceoverArchiveForTenant(yemotNum);
+          const voChoice = await ask(
+            `מודל הקריינות החכמה והלחנת מנגינות רקע של טלבוט. במאגר שלך שמורות כעת ${tenantArchive.length} קריינויות. ` +
+              'להקלטת קריינות חדשה, התאמת קול ומנגינת רקע והעלאה מיידית לשלוחה בקו הקישו 1. ' +
+              'לשמיעת ארכיון הקריינויות, פריסה חוזרת או החזרה למצב קודם הקישו 2. ' +
+              'לחזרה לתפריט הראשי הקישו 9'
+          );
+          if (!voChoice || voChoice === '9' || voChoice === '0') {
+            break;
+          }
+
+          if (voChoice === '1') {
+            if (!hasSufficientRetailCredits(yemotNum, 2)) {
+              await notice('יתרת הקרדיטים אינה מספיקה להפקת קריינות. יש לטעון קרדיטים באתר');
+              continue;
+            }
+            const spokenScript = await recordAndTranscribeAdminInput(
+              call,
+              yemotToken,
+              'שלב 1: הקליטו כעת בקול ברור את המלל המלא שברצונכם שהקריין יאמר, ובסיום לחצו סולמית.',
+              callId,
+              ++stepIdx
+            );
+            if (!spokenScript) {
+              await notice('לא נקלט טקסט לקריינות');
+              continue;
+            }
+            const purposeText = await recordAndTranscribeAdminInput(
+              call,
+              yemotToken,
+              'שלב 2: תארו בחופשיות מה תפקיד הקריינות ולמה היא מיועדת, כדי שהבוט יתאים את הסגנון והמנגינה. או הקישו סולמית לדילוג.',
+              callId,
+              ++stepIdx
+            );
+            const vPick = await ask(
+              'שלב 3 — בחירת קול הקריין: לגוגל אולפני אורוס הקישו 1. לגוגל כרון עמוק הקישו 2. לקול נשי הילה גוגל הקישו 3. לקול מאיה הקישו 4. לקול אברי מיקרוסופט הקישו 5'
+            );
+            const chosenVoice =
+              vPick === '2'
+                ? 'he-IL-Chirp3-HD-Charon'
+                : vPick === '3'
+                ? 'he-IL-Chirp3-HD-Aoede'
+                : vPick === '4'
+                ? 'he-IL-Chirp3-HD-Zephyr'
+                : vPick === '5'
+                ? 'he-IL-Azure-AvriNeural'
+                : 'he-IL-Chirp3-HD-Orus';
+            const chosenVoiceLabel =
+              VOICES.find((v) => v.name === chosenVoice)?.label || chosenVoice;
+
+            const mPick = await ask(
+              'שלב 4 — מוזיקת רקע: לבחירה אוטומטית על ידי הבוט לפי מטרת הקריינות הקישו 1. למנגינה עסקית הקישו 2. לפסנתר שקט הקישו 3. לניגון תורני חם הקישו 4. לתאר מנגינה בקולכם הקישו 5. ללא מנגינה כלל הקישו 6'
+            );
+            let musicMode: VoiceoverMusicMode = 'auto_by_bot';
+            let musicPreset: MusicPresetId = 'corporate_inspiring';
+            let musicPrompt = '';
+            if (mPick === '2') {
+              musicMode = 'preset';
+              musicPreset = 'corporate_inspiring';
+            } else if (mPick === '3') {
+              musicMode = 'preset';
+              musicPreset = 'calm_piano';
+            } else if (mPick === '4') {
+              musicMode = 'preset';
+              musicPreset = 'spiritual_niggun';
+            } else if (mPick === '5') {
+              musicMode = 'custom_prompt';
+              musicPrompt = await recordAndTranscribeAdminInput(
+                call,
+                yemotToken,
+                'תארו איזו מנגינת רקע תרצו שהבוט יחבר עבורכם.',
+                callId,
+                ++stepIdx
+              );
+            } else if (mPick === '6') {
+              musicMode = 'none';
+              musicPreset = 'none';
+            }
+
+            const sfxPick = await ask(
+              'שלב 5 — צלילי מעבר וביפ: להתאמה אוטומטית הקישו 1. להוספת ביפ הקלטה בסיום הקישו 2. לפעמון פתיחה יוקרתי הקישו 3. ללא צלילים הקישו 4'
+            );
+            let sfxMode: VoiceoverSfxMode = 'auto_by_bot';
+            let introSfx: SfxPresetId = 'chime_soft';
+            let outroSfx: SfxPresetId = 'none';
+            if (sfxPick === '2') {
+              sfxMode = 'preset';
+              introSfx = 'none';
+              outroSfx = 'beep_1012';
+            } else if (sfxPick === '3') {
+              sfxMode = 'preset';
+              introSfx = 'chime_soft';
+              outroSfx = 'chime_outro';
+            } else if (sfxPick === '4') {
+              sfxMode = 'none';
+              introSfx = 'none';
+              outroSfx = 'none';
+            }
+
+            await notice('מפיק כעת את הקריינות והמיקס עם מוזיקת הרקע. אנא המתינו מספר שניות');
+            try {
+              const ttsOut = await synthesizeSpeechAudio(
+                spokenScript,
+                chosenVoice,
+                1.0,
+                yemotNum,
+                'auto',
+                'broadcast',
+                false
+              );
+              const apiKey = getAllValidGeminiApiKeys(yemotNum)[0];
+              const design = await planVoiceoverAudioDesign({
+                scriptText: spokenScript,
+                purposeDescription: purposeText || '',
+                musicMode,
+                musicPreset,
+                musicPrompt,
+                sfxMode,
+                introSfxPreset: introSfx,
+                outroSfxPreset: outroSfx,
+                apiKey,
+              });
+              const mixed = await produceMixedVoiceoverWav({
+                speechAudioBuf: ttsOut.buf,
+                musicPreset: design.chosenPreset,
+                customSynthParams: design.customSynthParams,
+                musicVolume: 0.24,
+                introSfx: design.introSfx,
+                outroSfx: design.outroSfx,
+              });
+              const savedItem = saveVoiceoverToArchive({
+                tenantSys: yemotNum,
+                title: spokenScript.slice(0, 42),
+                scriptText: spokenScript,
+                purposeDescription: purposeText || '',
+                inputSource: 'phone_recorded',
+                voiceName: chosenVoice,
+                voiceLabel: chosenVoiceLabel,
+                voiceProvider: 'auto',
+                speakingRate: 1.0,
+                expressiveness: 'broadcast',
+                musicMode,
+                musicPreset: design.chosenPreset?.id || 'none',
+                musicPrompt,
+                musicVolume: 0.24,
+                sfxMode,
+                introSfxPreset: design.introSfx,
+                outroSfxPreset: design.outroSfx,
+                botDesignNote: design.reasoningHe,
+                durationSec: mixed.durationSec,
+                wavBuf: mixed.wavBuf,
+              });
+              trackUnifiedAiUsage(
+                'voiceover',
+                1500,
+                yemotNum,
+                resolveUsageTrackingMeta('voiceover', yemotNum, chosenVoice)
+              );
+
+              const previewRemote = `/ApiAudio/vo_prev_${savedItem.id}`;
+              await uploadAudioToYemot(yemotToken, mixed.wavBuf, 'audio/wav', `${previewRemote}.wav`);
+              const afterGenMsgs = await toCachedAdminMessages(
+                yemotToken,
+                'האזינו כעת לקריינות המוכנה. להעלאה והפעלה בשלוחה בקו הקישו 1. לחזרה ללא פריסה הקישו 9'
+              );
+              const deployConfirm = await call.read(
+                [{ type: 'file', data: previewRemote }, ...afterGenMsgs],
+                'tap',
+                { max_digits: 1, min_digits: 1, sec_wait: 10 }
+              );
+              if (deployConfirm === '1') {
+                const targetMode = await ask(
+                  'לאן להעלות? להודעת ברוכים הבאים במקום הודעת המערכת הקישו 1. לתפריט או הודעת מערכת 0000 הקישו 2. להודעת הקלטה 1012 הקישו 3. לשלוחת השמעת קבצים הקישו 4'
+                );
+                const extNum = await ask(
+                  'הקישו את מספר השלוחה היעד ובסיום סולמית. לשלוחה הראשית הקישו 0 ומיד סולמית',
+                  6
+                );
+                const cleanExtTarget = extNum === '0' || !extNum ? '' : extNum.replace(/\*/g, '/');
+                const depType: VoiceoverDeployTargetType =
+                  targetMode === '1'
+                    ? 'welcome'
+                    : targetMode === '4'
+                    ? 'playfile'
+                    : 'system_msg';
+                const sysCode = targetMode === '3' ? '1012' : targetMode === '2' ? '0000' : '1000';
+                const depRes = await deployVoiceoverToYemot({
+                  sys: yemotNum,
+                  secret: yemotPass,
+                  item: savedItem,
+                  targetType: depType,
+                  targetExt: cleanExtTarget,
+                  sysMsgCode: sysCode,
+                });
+                await notice(depRes.message);
+              }
+            } catch (err) {
+              await notice(err instanceof Error ? err.message : 'הפקת הקריינות נכשלה');
+            }
+          } else if (voChoice === '2') {
+            if (tenantArchive.length === 0) {
+              await notice('ארכיון הקריינויות ריק כעת');
+              continue;
+            }
+            for (let i = 0; i < Math.min(tenantArchive.length, 8); i++) {
+              const item = tenantArchive[i];
+              const buf = readVoiceoverAudioBuffer(item);
+              const prevRemote = `/ApiAudio/vo_prev_${item.id}`;
+              if (buf) {
+                await uploadAudioToYemot(yemotToken, buf, 'audio/wav', `${prevRemote}.wav`).catch(() => {});
+              }
+              const itemMenu = await toCachedAdminMessages(
+                yemotToken,
+                `קריינות ${i + 1} מתוך ${tenantArchive.length}: ${item.title}.` +
+                  (item.deployedRemotePath ? ' קריינות זו מופעלת כעת בקו.' : '') +
+                  ' לפריסה בשלוחה הקישו 1.' +
+                  (item.deployedRemotePath ? ' להסרה והחזרה למצב הקודם הקישו 2.' : '') +
+                  ' לקריינות הבאה הקישו 3. למחיקה הקישו 4. לחזרה הקישו 9'
+              );
+              const pAct = await call.read(
+                buf ? [{ type: 'file', data: prevRemote }, ...itemMenu] : itemMenu,
+                'tap',
+                { max_digits: 1, min_digits: 1, sec_wait: 10 }
+              );
+              if (pAct === '1') {
+                const targetMode = await ask(
+                  'להודעת ברוכים הבאים הקישו 1. להודעת תפריט 0000 הקישו 2. להודעת הקלטה 1012 הקישו 3. לשלוחת קבצים הקישו 4'
+                );
+                const extNum = await ask(
+                  'הקישו את מספר השלוחה היעד ובסיום סולמית. לשלוחה הראשית הקישו 0 ומיד סולמית',
+                  6
+                );
+                const cleanExtTarget = extNum === '0' || !extNum ? '' : extNum.replace(/\*/g, '/');
+                const depType: VoiceoverDeployTargetType =
+                  targetMode === '1'
+                    ? 'welcome'
+                    : targetMode === '4'
+                    ? 'playfile'
+                    : 'system_msg';
+                const sysCode = targetMode === '3' ? '1012' : targetMode === '2' ? '0000' : '1000';
+                const depRes = await deployVoiceoverToYemot({
+                  sys: yemotNum,
+                  secret: yemotPass,
+                  item,
+                  targetType: depType,
+                  targetExt: cleanExtTarget,
+                  sysMsgCode: sysCode,
+                });
+                await notice(depRes.message);
+                break;
+              } else if (pAct === '2' && item.deployedRemotePath) {
+                const restRes = await restoreVoiceoverOnYemot({
+                  sys: yemotNum,
+                  secret: yemotPass,
+                  item,
+                });
+                await notice(restRes.message);
+                break;
+              } else if (pAct === '4') {
+                deleteVoiceoverArchiveItem(yemotNum, item.id);
+                await notice('הקריינות נמחקה מהארכיון');
+                break;
+              } else if (pAct !== '3') {
+                break;
+              }
+            }
+          }
+        }
+        continue hubLoop;
+      }
+
+      // =========================================================================
+      // HUB OPTION 9: QUICK TELEPHONE INSTALLER FOR MODELS 1 & 2
+      // =========================================================================
+      if (hubChoice === '9') {
         const quickPick = await ask(
-          'אשף התקנה מאוחד לשלוחות המודלים במערכת. ' +
+          'אשף התקנה מאוחד לשלוחות המודלים במערכת טלבוט. ' +
             'להתקנת שלוחת מענה קולי חכם ובוט איי איי הקישו 1. ' +
             'להתקנת שלוחות מודל סינון וניהול פורומים הקישו 2. ' +
             'להתקנה מלאה ומשולבת של שני המודלים יחד בשיחה אחת הקישו 3. ' +
@@ -10142,7 +10653,7 @@ async function startServer() {
       }
 
     // =========================================================================
-    // HUB OPTION 1: MODEL 1 — AI VOICE CHAT & BOT MANAGEMENT ("ימות AI")
+    // HUB OPTION 1: MODEL 1 — AI VOICE CHAT & BOT MANAGEMENT ("טלבוט — השלוחה החכמה")
     // =========================================================================
     while (true) {
       const cfg = getTenantExtConfig(tenant, activeExtKey);
@@ -13292,6 +13803,281 @@ async function startServer() {
       return;
     }
 
+    // --- Model 3: Smart Voiceover, Music & Yemot Studio Routes ---
+    if (req.method === 'GET' && subPath === '/voiceover/options') {
+      const tenantScopeId = tenant.yemotNumber || tenant.id;
+      res.json({
+        ok: true,
+        voices: VOICES,
+        musicPresets: VOICEOVER_MUSIC_PRESETS,
+        sfxPresets: VOICEOVER_SFX_PRESETS,
+        sysMsgPresets: YEMOT_SYSTEM_MESSAGE_PRESETS,
+        archive: listVoiceoverArchiveForTenant(tenantScopeId),
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && subPath === '/voiceover/transcribe') {
+      const tenantScopeId = tenant.yemotNumber || tenant.id;
+      const audioBase64 = String(req.body?.audioBase64 || '').trim();
+      if (!audioBase64) {
+        res.status(400).json({ error: 'לא התקבל שמע לתמלול.' });
+        return;
+      }
+      try {
+        const rawBuf = Buffer.from(audioBase64, 'base64');
+        const wavBuf = await normalizeAudioBufferToWav(rawBuf, 16000).catch(() => rawBuf);
+        const yemotToken =
+          tenant.yemotNumber && tenant.yemotPassword
+            ? `${tenant.yemotNumber}:${tenant.yemotPassword}`
+            : MASTER_REGISTRY_TOKEN;
+        let text = await transcribeCallerAudio(wavBuf, yemotToken, undefined, tenantScopeId, true);
+        if (text && (!/[.?!,]/.test(text) || text.length > 18)) {
+          text = await restoreHebrewPunctuation(text, tenantScopeId);
+        }
+        res.json({ ok: true, text: text || '' });
+      } catch (err) {
+        res.status(500).json({ error: err instanceof Error ? err.message : 'תמלול ההקלטה נכשל.' });
+      }
+      return;
+    }
+
+    if (req.method === 'POST' && subPath === '/voiceover/generate') {
+      const tenantScopeId = tenant.yemotNumber || tenant.id;
+      if (!hasSufficientRetailCredits(tenantScopeId, 2)) {
+        res.status(402).json({
+          ok: false,
+          insufficientCredits: true,
+          error: 'יתרת הקרדיטים במערכת הסתיימה. יש לטעון קרדיטים בלשונית "קרדיטים ומסחר".',
+        });
+        return;
+      }
+
+      const scriptText = String(req.body?.scriptText || '').trim();
+      if (!scriptText) {
+        res.status(400).json({ error: 'יש להזין טקסט לקריינות או להקליט בקול.' });
+        return;
+      }
+
+      const title = String(req.body?.title || scriptText.slice(0, 42)).trim();
+      const purposeDescription = String(req.body?.purposeDescription || '').trim();
+      const inputSource =
+        req.body?.inputSource === 'mic_recorded' || req.body?.inputSource === 'phone_recorded'
+          ? req.body.inputSource
+          : 'typed';
+      const voiceName = String(req.body?.voiceName || tenant.config?.voice?.name || 'he-IL-Chirp3-HD-Orus');
+      const voiceObj = VOICES.find((v) => v.name === voiceName);
+      const voiceLabel = voiceObj?.label || voiceName;
+      const voiceProvider = String(req.body?.voiceProvider || 'auto');
+      const speakingRate = Math.min(1.35, Math.max(0.75, Number(req.body?.speakingRate) || 1.0));
+      const expressiveness = String(req.body?.expressiveness || 'broadcast');
+      const useNikud = Boolean(req.body?.useNikud);
+      const musicMode: VoiceoverMusicMode =
+        req.body?.musicMode === 'preset' || req.body?.musicMode === 'custom_prompt' || req.body?.musicMode === 'none'
+          ? req.body.musicMode
+          : 'auto_by_bot';
+      const musicPreset = (req.body?.musicPreset || 'corporate_inspiring') as MusicPresetId;
+      const musicPrompt = String(req.body?.musicPrompt || '').trim();
+      const musicVolume = Math.max(0.06, Math.min(0.55, Number(req.body?.musicVolume) || 0.24));
+      const sfxMode: VoiceoverSfxMode =
+        req.body?.sfxMode === 'preset' || req.body?.sfxMode === 'none'
+          ? req.body.sfxMode
+          : 'auto_by_bot';
+      const introSfxPreset = (req.body?.introSfxPreset || 'chime_soft') as SfxPresetId;
+      const outroSfxPreset = (req.body?.outroSfxPreset || 'none') as SfxPresetId;
+      const existingId = typeof req.body?.id === 'string' ? req.body.id.trim() : undefined;
+
+      try {
+        const ttsOut = await synthesizeSpeechAudio(
+          scriptText,
+          voiceName,
+          speakingRate,
+          tenantScopeId,
+          voiceProvider,
+          expressiveness,
+          useNikud
+        );
+        const apiKey = getAllValidGeminiApiKeys(tenantScopeId)[0];
+        const design = await planVoiceoverAudioDesign({
+          scriptText,
+          purposeDescription,
+          musicMode,
+          musicPreset,
+          musicPrompt,
+          sfxMode,
+          introSfxPreset,
+          outroSfxPreset,
+          apiKey,
+        });
+        const mixed = await produceMixedVoiceoverWav({
+          speechAudioBuf: ttsOut.buf,
+          musicPreset: design.chosenPreset,
+          customSynthParams: design.customSynthParams,
+          musicVolume,
+          introSfx: design.introSfx,
+          outroSfx: design.outroSfx,
+        });
+
+        const item = saveVoiceoverToArchive({
+          id: existingId,
+          tenantSys: tenantScopeId,
+          title,
+          scriptText,
+          purposeDescription,
+          inputSource,
+          voiceName,
+          voiceLabel,
+          voiceProvider,
+          speakingRate,
+          expressiveness,
+          musicMode,
+          musicPreset: design.chosenPreset?.id || 'none',
+          musicPrompt,
+          musicVolume,
+          sfxMode,
+          introSfxPreset: design.introSfx,
+          outroSfxPreset: design.outroSfx,
+          botDesignNote: design.reasoningHe,
+          durationSec: mixed.durationSec,
+          wavBuf: mixed.wavBuf,
+        });
+
+        trackUnifiedAiUsage(
+          'voiceover',
+          1500,
+          tenantScopeId,
+          resolveUsageTrackingMeta('voiceover', tenantScopeId, voiceName)
+        );
+
+        res.json({
+          ok: true,
+          item,
+          audioBase64: mixed.wavBuf.toString('base64'),
+          mime: 'audio/wav',
+          archive: listVoiceoverArchiveForTenant(tenantScopeId),
+          message: 'הקריינות והמוזיקה הופקו בהצלחה ונשמרו בארכיון!',
+        });
+      } catch (err) {
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'הפקת הקריינות נכשלה.',
+        });
+      }
+      return;
+    }
+
+    if (req.method === 'GET' && /^\/voiceover\/archive\/[^/]+\/audio$/.test(subPath)) {
+      const tenantScopeId = tenant.yemotNumber || tenant.id;
+      const itemId = decodeURIComponent(
+        subPath.replace(/^\/voiceover\/archive\//, '').replace(/\/audio$/, '')
+      ).trim();
+      const item = getVoiceoverArchiveItem(tenantScopeId, itemId);
+      if (!item) {
+        res.status(404).json({ error: 'הקריינות לא נמצאה.' });
+        return;
+      }
+      const buf = readVoiceoverAudioBuffer(item);
+      if (!buf) {
+        res.status(404).json({ error: 'קובץ השמע לא נמצא.' });
+        return;
+      }
+      res.setHeader('Content-Type', 'audio/wav');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(buf);
+      return;
+    }
+
+    if (req.method === 'POST' && /^\/voiceover\/archive\/[^/]+\/deploy$/.test(subPath)) {
+      const tenantScopeId = tenant.yemotNumber || tenant.id;
+      const itemId = decodeURIComponent(
+        subPath.replace(/^\/voiceover\/archive\//, '').replace(/\/deploy$/, '')
+      ).trim();
+      const item = getVoiceoverArchiveItem(tenantScopeId, itemId);
+      if (!item) {
+        res.status(404).json({ error: 'הקריינות לא נמצאה במאגר.' });
+        return;
+      }
+      if (!tenant.yemotPassword) {
+        res.status(400).json({ error: 'נדרשת סיסמת מערכת ימות המשיח כדי להעלות ישירות לקו.' });
+        return;
+      }
+      const targetType: VoiceoverDeployTargetType =
+        req.body?.targetType === 'welcome' || req.body?.targetType === 'playfile'
+          ? req.body.targetType
+          : 'system_msg';
+      try {
+        const result = await deployVoiceoverToYemot({
+          sys: tenantScopeId,
+          secret: tenant.yemotPassword,
+          item,
+          targetType,
+          targetExt: String(req.body?.targetExt || ''),
+          sysMsgCode: String(req.body?.sysMsgCode || ''),
+        });
+        res.json({
+          ok: true,
+          item: result.item,
+          remotePath: result.remotePath,
+          archive: listVoiceoverArchiveForTenant(tenantScopeId),
+          message: result.message,
+        });
+      } catch (err) {
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'העלאת הקריינות לשלוחה נכשלה.',
+        });
+      }
+      return;
+    }
+
+    if (req.method === 'POST' && /^\/voiceover\/archive\/[^/]+\/restore$/.test(subPath)) {
+      const tenantScopeId = tenant.yemotNumber || tenant.id;
+      const itemId = decodeURIComponent(
+        subPath.replace(/^\/voiceover\/archive\//, '').replace(/\/restore$/, '')
+      ).trim();
+      const item = getVoiceoverArchiveItem(tenantScopeId, itemId);
+      if (!item) {
+        res.status(404).json({ error: 'הקריינות לא נמצאה במאגר.' });
+        return;
+      }
+      if (!tenant.yemotPassword) {
+        res.status(400).json({ error: 'נדרשת סיסמת מערכת ימות המשיח כדי לשחזר בשלוחה.' });
+        return;
+      }
+      try {
+        const result = await restoreVoiceoverOnYemot({
+          sys: tenantScopeId,
+          secret: tenant.yemotPassword,
+          item,
+        });
+        res.json({
+          ok: true,
+          item: result.item,
+          archive: listVoiceoverArchiveForTenant(tenantScopeId),
+          message: result.message,
+        });
+      } catch (err) {
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'שחזור השלוחה נכשל.',
+        });
+      }
+      return;
+    }
+
+    if (req.method === 'DELETE' && subPath.startsWith('/voiceover/archive/')) {
+      const tenantScopeId = tenant.yemotNumber || tenant.id;
+      const itemId = decodeURIComponent(subPath.replace('/voiceover/archive/', '')).trim();
+      const ok = deleteVoiceoverArchiveItem(tenantScopeId, itemId);
+      if (!ok) {
+        res.status(404).json({ error: 'הקריינות לא נמצאה.' });
+        return;
+      }
+      res.json({
+        ok: true,
+        archive: listVoiceoverArchiveForTenant(tenantScopeId),
+        message: 'הקריינות הוסרה מהארכיון.',
+      });
+      return;
+    }
+
     res.status(404).json({ error: 'נקודת הקצה לא נמצאה.' });
   });
 
@@ -14498,6 +15284,7 @@ self.addEventListener('fetch', (event) => {
   // Register Unified Hub Routes (Credits Store, Company Inbox, Global CS Chat, P2P Marketplace, User Forum)
   registerPlatformHubRoutes(app, {
     verifySuperAdminAuth,
+    getActiveGeminiKey: () => getAllValidGeminiApiKeys()[0],
     verifyTenantAccess: async (req) => {
       const rawId = String(req.get('x-tenant-id') || req.body?.tenantId || req.query?.tenantId || '').trim();
       const authHeader = String(req.get('authorization') || '');

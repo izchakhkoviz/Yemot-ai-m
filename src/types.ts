@@ -236,6 +236,7 @@ export interface UnifiedSystemCreditsSummary {
   forumRequests: number;
   ttsSttRequests: number;
   customerServiceRequests?: number;
+  voiceoverRequests?: number;
   totalRequests?: number;
   estimatedTokens?: number;
   estimatedCostIls?: number;
@@ -283,6 +284,7 @@ export interface UnifiedCreditsSummary {
   forumFilterRequests: number;
   ttsSttRequests: number;
   customerServiceRequests?: number;
+  voiceoverRequests?: number;
   estimatedTokens?: number;
   estimatedCostIls?: number;
   actualCreditsTotal?: number;
@@ -600,7 +602,7 @@ export const DEFAULT_ROLE_PARAMS: RoleSpecificParams = {
     empathyLevel: 'high',
   },
   free_chat: {
-    botPersonaName: 'ימות AI',
+    botPersonaName: 'טלבוט',
     personaBackground: 'בן שיח חכם, רחב אופקים, נעים הליכות ובעל ידע עשיר במגוון תחומים',
     favoriteTopics: 'מדע, היסטוריה, טכנולוגיה, יהדות, סיפורים, חידות וייעוץ לחיים',
     contentFilterLevel: 'strict_kosher',
@@ -951,5 +953,93 @@ export const DEFAULT_CONFIG: TenantConfig = {
   notificationEmail: '',
   ownerPhones: [],
 };
+
+// =============================================================================
+// MODEL 3: SMART VOICEOVER, MUSIC & YEMOT STUDIO TYPES
+// =============================================================================
+
+export type VoiceoverMusicMode = 'auto_by_bot' | 'preset' | 'custom_prompt' | 'none';
+export type VoiceoverSfxMode = 'auto_by_bot' | 'preset' | 'none';
+export type VoiceoverDeployTargetType = 'welcome' | 'system_msg' | 'playfile';
+
+export type MusicPresetId =
+  | 'none'
+  | 'corporate_inspiring'
+  | 'warm_acoustic'
+  | 'calm_piano'
+  | 'festive_upbeat'
+  | 'news_pulse'
+  | 'gentle_ambient'
+  | 'spiritual_niggun';
+
+export type SfxPresetId =
+  | 'none'
+  | 'chime_soft'
+  | 'broadcast_stinger'
+  | 'beep_1012'
+  | 'warm_swell'
+  | 'chime_outro';
+
+export interface VoiceoverMusicPreset {
+  id: MusicPresetId;
+  label: string;
+  description: string;
+  bpm: number;
+}
+
+export interface VoiceoverSfxPreset {
+  id: SfxPresetId;
+  label: string;
+  description: string;
+}
+
+export interface YemotSysMsgPreset {
+  code: string;
+  label: string;
+  description: string;
+}
+
+export interface VoiceoverArchiveItem {
+  id: string;
+  tenantSys: string;
+  title: string;
+  scriptText: string;
+  purposeDescription: string;
+  inputSource: 'typed' | 'mic_recorded' | 'phone_recorded';
+  voiceName: string;
+  voiceLabel: string;
+  voiceProvider: string;
+  speakingRate: number;
+  expressiveness: string;
+  musicMode: VoiceoverMusicMode;
+  musicPreset: MusicPresetId;
+  musicPrompt: string;
+  musicVolume: number;
+  sfxMode: VoiceoverSfxMode;
+  introSfxPreset: SfxPresetId;
+  outroSfxPreset: SfxPresetId;
+  botDesignNote?: string;
+  durationSec: number;
+  audioFileName: string;
+  deployedTargetType?: VoiceoverDeployTargetType;
+  deployedTargetExt?: string;
+  deployedSysMsgCode?: string;
+  deployedRemotePath?: string;
+  deployedAt?: string;
+  hadPreviousBackup?: boolean;
+  backupFileName?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VoiceoverOptionsResponse {
+  ok: boolean;
+  voices: VoiceOption[];
+  musicPresets: VoiceoverMusicPreset[];
+  sfxPresets: VoiceoverSfxPreset[];
+  sysMsgPresets: YemotSysMsgPreset[];
+  archive: VoiceoverArchiveItem[];
+}
+
 
 

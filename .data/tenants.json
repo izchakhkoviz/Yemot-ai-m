@@ -3017,5 +3017,311 @@
     "adminSystemPassword": "317304103",
     "yemotSyncedAt": "2026-12-03T23:16:30.784Z",
     "adminSystemNumber": "0772610845"
+  },
+  "0779999991": {
+    "id": "0779999991",
+    "name": "בדיקה טלבוט",
+    "tokenSalt": "65c1a4c5209922e09f74d9aaebebb63b",
+    "tokenHash": "9bb53eb66d8d4befe81956ff55aa656f4e109522f62c6401b899fc8eb3e851f3",
+    "yemotNumber": "0779999991",
+    "yemotPassword": "testpass123",
+    "dailyCallLimit": 200,
+    "callsToday": 0,
+    "lastCallDay": "2026-12-06",
+    "yemotChatExt": "1",
+    "yemotAdminExt": "2",
+    "apiLinkSecret": "030b0122ebcab96ec4a40c6f",
+    "governance": {
+      "authorized": true,
+      "creditsExempt": true,
+      "roleMode": "manager_choice",
+      "lockedFields": [],
+      "notes": "",
+      "createdBySuperAdminAt": "2026-12-06T12:14:52.139Z"
+    },
+    "config": {
+      "enabled": true,
+      "role": "free_chat",
+      "businessName": "",
+      "businessInfo": "",
+      "customInstructions": "",
+      "topicsMode": "all",
+      "topics": [],
+      "offTopicReply": "סליחה, בנושא הזה אני לא יכול לעזור. אפשר לעזור במשהו אחר?",
+      "style": "warm",
+      "voice": {
+        "provider": "auto",
+        "name": "he-IL-Chirp3-HD-Charon",
+        "speakingRate": 1,
+        "expressiveness": "natural"
+      },
+      "greeting": "שלום, איך אפשר לעזור?",
+      "goodbye": "תודה רבה ולהתראות.",
+      "consentMessage": "",
+      "access": {
+        "mode": "all",
+        "numbers": []
+      },
+      "deniedMessage": "מצטערים, אין לך הרשאה להשתמש בשירות זה.",
+      "closedMessage": "השירות סגור כעת. אנא חזרו בשעות הפעילות.",
+      "schedule": {
+        "enabled": false,
+        "tz": "Asia/Jerusalem",
+        "days": [
+          {
+            "open": true,
+            "from": "08:00",
+            "to": "20:00"
+          },
+          {
+            "open": true,
+            "from": "08:00",
+            "to": "20:00"
+          },
+          {
+            "open": true,
+            "from": "08:00",
+            "to": "20:00"
+          },
+          {
+            "open": true,
+            "from": "08:00",
+            "to": "20:00"
+          },
+          {
+            "open": true,
+            "from": "08:00",
+            "to": "20:00"
+          },
+          {
+            "open": true,
+            "from": "08:00",
+            "to": "20:00"
+          },
+          {
+            "open": false,
+            "from": "08:00",
+            "to": "20:00"
+          }
+        ]
+      },
+      "tools": {
+        "email": true,
+        "fax": false,
+        "images": true,
+        "songs": true,
+        "videos": true,
+        "documents": true
+      },
+      "maxMinutes": 10,
+      "useNikud": false,
+      "yemotChatExt": "1",
+      "yemotAdminExt": "2",
+      "notificationEmail": "",
+      "ownerPhones": [],
+      "autoSyncYemot": true,
+      "handsFreeMode": true,
+      "handsFreeAutoStopSec": 2,
+      "instantBargeIn": true,
+      "roleParams": {
+        "receptionist": {
+          "ownerName": "",
+          "ownerTitle": "מנהל המשרד",
+          "availabilityStatus": "נמצא בפגישה ואינו פנוי כרגע למענה ישיר",
+          "collectFields": "תוכן ההודעה או מטרת הפנייה (ושם המתקשר אם ציין אותו)",
+          "faqAnswers": "",
+          "urgentPolicy": "במקרה דחוף במיוחד, ציין שהפנייה תסומן כדחופה ותועבר לטיפול מיידי.",
+          "sendSummaryNote": true
+        },
+        "sales": {
+          "productsCatalog": "",
+          "uniqueSellingPoints": "שירות אישי ומקצועי, איכות ללא פשרות, מחיר משתלם ואחריות מלאה",
+          "currentPromo": "",
+          "objectionHandling": "אם הלקוח אומר שיקר - הדגש את הערך והחיסכון לטווח ארוך. אם מבקש לחשוב - הצע לשריין לו את ההטבה ללא התחייבות.",
+          "closingGoal": "קבלת אישור עקרוני מהלקוח או תיאום שיחת סגירה עם נציג בכיר",
+          "persuasionStyle": "charismatic"
+        },
+        "customer_service": {
+          "supportedServices": "",
+          "troubleshootingGuide": "",
+          "refundWarrantyPolicy": "בדיקת זכאות להחזר או החלפה בהתאם לתקנון השירות ובגישה הוגנת ללקוח",
+          "escalationPolicy": "אם הבעיה דורשת בדיקה טכנית מעמיקה, קח פרטים מלאים והבטח חזרה של נציג בכיר",
+          "slaPromise": "חזרה תוך 24 שעות בימי עסקים",
+          "empathyLevel": "high"
+        },
+        "free_chat": {
+          "botPersonaName": "רובי",
+          "personaBackground": "בן שיח חכם, שנון, נעים הליכות, בעל ידע עשיר בתורה, מדע, היסטוריה, טכנולוגיה וחיי היום-יום",
+          "favoriteTopics": "חדשות מעניינות, חידות, סיפורים, ייעוץ יומיומי, מדע והעשרה",
+          "contentFilterLevel": "strict_kosher",
+          "conversationMode": "warm_friend"
+        },
+        "voice_collector": {
+          "documentType": "newsletter",
+          "outputFormat": "pdf",
+          "writingStyle": "עלוני, מרתק, ברור ומכבד בעברית תקנית ועשירה",
+          "writingInstructions": "אחד את כל ההקלטות והדיווחים למסמך מסודר עם כותרות משנה ברורות, שפה קולחת, עריכה לשונית מלאה וללא השמטת פרטים חשובים מהדוברים.",
+          "documentTitlePrefix": "עלון ועדכוני המערכת",
+          "afterRecordAction": "hangup",
+          "returnToExt": "/",
+          "recordMaxSec": 180,
+          "recipientEmails": [],
+          "clearAfterPublish": false,
+          "scheduleEnabled": false,
+          "scheduleFrequency": "weekly",
+          "scheduleDayOfWeek": 5,
+          "scheduleDayOfMonth": 1,
+          "scheduleTime": "09:00",
+          "lastScheduledSentAt": ""
+        }
+      }
+    },
+    "extensions": {
+      "1": {
+        "enabled": true,
+        "role": "free_chat",
+        "businessName": "",
+        "businessInfo": "",
+        "customInstructions": "",
+        "topicsMode": "all",
+        "topics": [],
+        "offTopicReply": "סליחה, בנושא הזה אני לא יכול לעזור. אפשר לעזור במשהו אחר?",
+        "style": "warm",
+        "voice": {
+          "provider": "auto",
+          "name": "he-IL-Chirp3-HD-Charon",
+          "speakingRate": 1,
+          "expressiveness": "natural"
+        },
+        "greeting": "שלום, איך אפשר לעזור?",
+        "goodbye": "תודה רבה ולהתראות.",
+        "consentMessage": "",
+        "access": {
+          "mode": "all",
+          "numbers": []
+        },
+        "deniedMessage": "מצטערים, אין לך הרשאה להשתמש בשירות זה.",
+        "closedMessage": "השירות סגור כעת. אנא חזרו בשעות הפעילות.",
+        "schedule": {
+          "enabled": false,
+          "tz": "Asia/Jerusalem",
+          "days": [
+            {
+              "open": true,
+              "from": "08:00",
+              "to": "20:00"
+            },
+            {
+              "open": true,
+              "from": "08:00",
+              "to": "20:00"
+            },
+            {
+              "open": true,
+              "from": "08:00",
+              "to": "20:00"
+            },
+            {
+              "open": true,
+              "from": "08:00",
+              "to": "20:00"
+            },
+            {
+              "open": true,
+              "from": "08:00",
+              "to": "20:00"
+            },
+            {
+              "open": true,
+              "from": "08:00",
+              "to": "20:00"
+            },
+            {
+              "open": false,
+              "from": "08:00",
+              "to": "20:00"
+            }
+          ]
+        },
+        "tools": {
+          "email": true,
+          "fax": false,
+          "images": true,
+          "songs": true,
+          "videos": true,
+          "documents": true
+        },
+        "maxMinutes": 10,
+        "useNikud": false,
+        "yemotChatExt": "1",
+        "yemotAdminExt": "2",
+        "notificationEmail": "",
+        "ownerPhones": [],
+        "autoSyncYemot": true,
+        "handsFreeMode": true,
+        "handsFreeAutoStopSec": 2,
+        "instantBargeIn": true,
+        "roleParams": {
+          "receptionist": {
+            "ownerName": "",
+            "ownerTitle": "מנהל המשרד",
+            "availabilityStatus": "נמצא בפגישה ואינו פנוי כרגע למענה ישיר",
+            "collectFields": "תוכן ההודעה או מטרת הפנייה (ושם המתקשר אם ציין אותו)",
+            "faqAnswers": "",
+            "urgentPolicy": "במקרה דחוף במיוחד, ציין שהפנייה תסומן כדחופה ותועבר לטיפול מיידי.",
+            "sendSummaryNote": true
+          },
+          "sales": {
+            "productsCatalog": "",
+            "uniqueSellingPoints": "שירות אישי ומקצועי, איכות ללא פשרות, מחיר משתלם ואחריות מלאה",
+            "currentPromo": "",
+            "objectionHandling": "אם הלקוח אומר שיקר - הדגש את הערך והחיסכון לטווח ארוך. אם מבקש לחשוב - הצע לשריין לו את ההטבה ללא התחייבות.",
+            "closingGoal": "קבלת אישור עקרוני מהלקוח או תיאום שיחת סגירה עם נציג בכיר",
+            "persuasionStyle": "charismatic"
+          },
+          "customer_service": {
+            "supportedServices": "",
+            "troubleshootingGuide": "",
+            "refundWarrantyPolicy": "בדיקת זכאות להחזר או החלפה בהתאם לתקנון השירות ובגישה הוגנת ללקוח",
+            "escalationPolicy": "אם הבעיה דורשת בדיקה טכנית מעמיקה, קח פרטים מלאים והבטח חזרה של נציג בכיר",
+            "slaPromise": "חזרה תוך 24 שעות בימי עסקים",
+            "empathyLevel": "high"
+          },
+          "free_chat": {
+            "botPersonaName": "רובי",
+            "personaBackground": "בן שיח חכם, שנון, נעים הליכות, בעל ידע עשיר בתורה, מדע, היסטוריה, טכנולוגיה וחיי היום-יום",
+            "favoriteTopics": "חדשות מעניינות, חידות, סיפורים, ייעוץ יומיומי, מדע והעשרה",
+            "contentFilterLevel": "strict_kosher",
+            "conversationMode": "warm_friend"
+          },
+          "voice_collector": {
+            "documentType": "newsletter",
+            "outputFormat": "pdf",
+            "writingStyle": "עלוני, מרתק, ברור ומכבד בעברית תקנית ועשירה",
+            "writingInstructions": "אחד את כל ההקלטות והדיווחים למסמך מסודר עם כותרות משנה ברורות, שפה קולחת, עריכה לשונית מלאה וללא השמטת פרטים חשובים מהדוברים.",
+            "documentTitlePrefix": "עלון ועדכוני המערכת",
+            "afterRecordAction": "hangup",
+            "returnToExt": "/",
+            "recordMaxSec": 180,
+            "recipientEmails": [],
+            "clearAfterPublish": false,
+            "scheduleEnabled": false,
+            "scheduleFrequency": "weekly",
+            "scheduleDayOfWeek": 5,
+            "scheduleDayOfMonth": 1,
+            "scheduleTime": "09:00",
+            "lastScheduledSentAt": ""
+          }
+        }
+      }
+    },
+    "memory": {},
+    "extensionMemories": {
+      "1": {}
+    },
+    "updatedAt": "2026-12-06T12:14:52.141Z",
+    "inquiries": [],
+    "collectedRecordings": [],
+    "publications": []
   }
 }

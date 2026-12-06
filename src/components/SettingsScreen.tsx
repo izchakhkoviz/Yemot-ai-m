@@ -1082,7 +1082,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                               },
                             })
                           }
-                          placeholder="לדוגמה: החכם היומי / ימות AI"
+                          placeholder="לדוגמה: החכם היומי / טלבוט"
                           className="w-full px-3.5 py-2.5 text-sm glass-input rounded-xl"
                         />
                       </div>

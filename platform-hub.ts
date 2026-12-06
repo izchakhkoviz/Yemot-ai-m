@@ -391,19 +391,19 @@ export interface GlobalCompanyCsConfig {
 
 const DEFAULT_COMPANY_CS_CONFIG: GlobalCompanyCsConfig = {
   enabled: true,
-  companyName: 'ימות AI — השלוחה החכמה המאוחדת',
-  tagline: 'פלטפורמה אחת מאוחדת למענה קולי AI, סינון פורומים מתקדם ומסחר בקרדיטים',
+  companyName: 'טלבוט',
+  tagline: 'השלוחה החכמה — פלטפורמה אחת מאוחדת למענה קולי AI, סינון פורומים מתקדם, אולפן קריינות והלחנה ומסחר בקרדיטים',
   aboutCompany:
-    'חברת ימות AI מספקת פתרונות בינה מלאכותית מתקדמים לקווי טלפון של ימות המשיח: מוקד מענה קולי אנושי חכם, סינון פורומים אוטומטי בקו, מערכת קהילה ופורום טלפוני, ושלוחת ניהול מאוחדת.',
+    'חברת טלבוט מפתחת ומפעילה את "השלוחה החכמה" לקווי הטלפון של ימות המשיח: שלושה מודלים משולבים בפלטפורמה אחת — מודל מענה קולי AI אנושי, מודל סינון וניהול פורומים אוטומטי בקו, ומודל הקריינות החכמה עם הלחנת מנגינות רקע והעלאה ישירה לימות המשיח.',
   servicesAndPackages:
-    'המערכת מציעה רכישת קרדיטים בכרטיס אשראי במספר חבילות (חבילת סינונים קטנה, חבילה רגילה, חבילה גדולה וחבילת ארגון), מחשבון הערכת צריכה וזירת מסחר P2P בין משתמשים.',
+    'המערכת פועלת עם כספת מפתחות וקרדיטים מאוחדת לכל המודלים, רכישת חבילות קרדיטים בכרטיס אשראי (חבילת סינונים קטנה, רגילה, גדולה וארגון), מחשבון הערכת עלויות, זירת מסחר P2P בין משתמשים ופורום קהילה מסונכרן בטלפון ובאתר.',
   supportHours: 'ימים א׳–ה׳ 09:00–18:00, ומוקד שירות דיגיטלי וטלפוני 24/6.',
   contactPhone: '',
   contactEmail: '',
   greetingText:
-    'שלום וברכה! הגעתם לשירות הלקוחות של החברה. אפשר לשאול כל שאלה על השירותים, החבילות, השלוחות והתמיכה שלנו.',
+    'שלום וברכה! הגעתם לשירות הלקוחות של טלבוט — השלוחה החכמה. אפשר לשאול כל שאלה על המודלים שלנו, החבילות, ההתקנה בשלוחות והתמיכה.',
   systemInstructions:
-    'ענה בעברית מכבדת, ברורה, מדויקת ומסבירת פנים. עזור ללקוחות להבין איך להפעיל שלוחות, לנהל קרדיטים, ולהשאיר הודעה להנהלה במקרה של צורך בטיפול אישי. לעולם אל תחשוף עלויות ספק פנימיות או מפתחות API.',
+    'ענה בעברית מכבדת, ברורה, מדויקת ומסבירת פנים בשם חברת טלבוט. עזור ללקוחות להכיר את שלושת המודלים של השלוחה החכמה (מענה קולי, סינון פורומים וקריינות חכמה), לנהל קרדיטים ולהשאיר הודעה להנהלה במקרה הצורך. לעולם אל תחשוף עלויות ספק פנימיות או מפתחות API.',
   updatedAt: new Date().toISOString(),
 };
 
@@ -1077,8 +1077,8 @@ function seedDefaultPostsIfEmpty(): ForumPost[] {
       id: 'post_welcome_1',
       topicId: 'general',
       topicLabel: 'דיונים כלליים והמלצות',
-      title: 'ברוכים הבאים לפורום המשתמשים המאוחד של ימות AI',
-      body: 'כאן תוכלו לשתף טיפים על בניית תסריטי שיחה, הגדרות קול אנושי, ניהול חוקי סינון לקווי פורומים והתייעצות עם בעלי מערכות נוספים. הפורום פעיל ומסונכרן במלואו גם באתר וגם בשלוחת הפורום הטלפונית!',
+      title: 'ברוכים הבאים לפורום המשתמשים המאוחד של טלבוט — השלוחה החכמה',
+      body: 'כאן תוכלו לשתף טיפים על בניית תסריטי שיחה, הגדרות קול אנושי, ניהול חוקי סינון לקווי פורומים, הפקת קריינויות ומנגינות רקע, והתייעצות עם בעלי מערכות נוספים. הפורום פעיל ומסונכרן במלואו גם באתר וגם בשלוחת הפורום הטלפונית!',
       authorId: 'system',
       authorUsername: 'yemot_team',
       authorDisplayName: 'הנהלת הפלטפורמה',
@@ -1331,6 +1331,91 @@ export function moderateForumPost(input: {
   return { ok: true, post: all[idx] };
 }
 
+export async function scanSystemCapabilitiesForCsDraft(
+  apiKey?: string,
+  currentConfig?: Partial<GlobalCompanyCsConfig>
+): Promise<Partial<GlobalCompanyCsConfig>> {
+  const packagesLines = CREDIT_PACKAGES.map(
+    (p) => `- ${p.name}: ${p.credits.toLocaleString('he-IL')} קרדיטים${p.bonusCredits ? ` + ${p.bonusCredits} בונוס` : ''} במחיר ${p.priceIls} ש״ח (${p.subtitle})`
+  ).join('\n');
+
+  const rawInventoryText = [
+    'מודל 1 — מענה קולי חכם ובוט שיחה AI (מקש 1 בשלוחת הניהול):',
+    'מענה טלפוני רציף וטבעי בעברית ללא הקשת סולמית, עם 59+ קולות אולפן פרימיום (גוגל סטודיו Chirp3-HD, אילבן-לאבס V3, OpenAI, Azure), זיהוי דוברים, זיכרון שיחות חוזר, 5 תפקידים מובנים (מזכירות, מכירות, שירות לקוחות, שיחה חופשית ואיסוף הקלטות), הפקת עלונים ומסמכי PDF/Word/Excel ושליחתם במייל.',
+    '',
+    'מודל 2 — סינון תוכן וניהול פורומים AI (מקש 2 בשלוחת הניהול):',
+    'בדיקת כל הקלטה בקו בזמן אמת מול כללי סינון גמישים (נושא הקו, מותר להעלות, אסור להעלות, צינתוק התראות). כולל אישור מהיר והקראת הבנת הכלל בקול רובוטי בטלפון כדי לוודא שהמערכת הבינה נכון, 3 מצבי קול נפרדים (קול המקליט המקורי, גוגל סטודיו או מיקרוסופט חינמי), וטיפול טלפוני בהודעות שנפסלו (אישור לשלוחה, מחיקה או דילוג).',
+    '',
+    'מודל 3 — מודל הקריינות החכמה והלחנת מוזיקה (מקש 3 בשלוחת הניהול):',
+    'יצירת קריינויות שידור מקצועיות מהקלדה באתר או מהקלטה בקול/בטלפון, תיאור חופשי של מטרת הקריינות והוספת מנגינת רקע אוטומטית על ידי הבוט (או מבחירה מתוך מאגר סגנונות ותיאור מותאם + צלילי פתיחה וסיום וביפ הקלטה), עם פריסה בלחיצה לשלוחת ברוכים הבאים (M1000), החלפת הודעות מערכת של ימות המשיח (M0000/M1012/M1021) או שלוחת השמעת קבצים, ואפשרות החזרה לברירת המחדל.',
+    '',
+    'שלוחת השירות, הקרדיטים והקהילה:',
+    'מקש 4 ליתרת קרדיטים וסנכרון קולות; מקש 5 לצ׳אט שירות לקוחות; מקש 6 להשארת הודעה להנהלת טלבוט ושמיעת תשובה פרטית; מקש 7 לזירת מסחר קרדיטים P2P בין משתמשים; מקש 8 לפורום משתמשים טלפוני וקהילתי; מקש 9 לאשף התקנה אוטומטית של השלוחות.',
+  ].join('\n');
+
+  const fallbackDraft: Partial<GlobalCompanyCsConfig> = {
+    companyName: currentConfig?.companyName?.trim() || 'טלבוט',
+    tagline:
+      'טלבוט מציגה את השלוחה החכמה — מערכת אחת מאוחדת למענה קולי AI, סינון פורומים וקריינות מקצועית בימות המשיח',
+    aboutCompany:
+      'חברת טלבוט פיתחה את "השלוחה החכמה" — פלטפורמה אחת מאוחדת לימות המשיח שמרכזת את כל כלי הבינה המלאכותית לקו הטלפון במקום אחד:\n\n' +
+      rawInventoryText,
+    servicesAndPackages:
+      'אצלנו כל הפעולות במודל המענה הקולי, בסינון הפורומים ובמודל הקריינות החכמה עובדות על אותה יתרת קרדיטים משותפת.\n' +
+      'ניתן לרכוש קרדיטים אונליין בחבילות הבאות:\n' +
+      packagesLines +
+      '\n\nבנוסף פועלת זירת מסחר בין משתמשים לקנייה ומכירה של קרדיטים בנאמנות מאובטחת.',
+    greetingText:
+      'שלום וברוכים הבאים לשירות הלקוחות של טלבוט! אני כאן כדי להסביר לכם על השלוחה החכמה, המודלים שלנו, החבילות והחיבור לקו ימות המשיח שלכם. במה אוכל לעזור?',
+    systemInstructions:
+      'ענה בעברית טבעית, אדיבה ומדויקת בשם חברת טלבוט על "השלוחה החכמה".\n' +
+      'הסבר לפי הצורך על שלושת המודלים (מענה קולי חכם, סינון פורומים והקראת כללים רובוטית, ומודל הקריינות ומוזיקת הרקע), על ההתקנה המהירה מהאתר או ממקש 9 בשלוחה, על חבילות הקרדיטים, ועל האפשרות להשאיר הודעה אישית להנהלה במקש 6 או באתר.\n' +
+      'אל תציין שמות קבצים פנימיים, מפתחות API או עלויות ספק.',
+  };
+
+  if (!apiKey) {
+    return fallbackDraft;
+  }
+
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const prompt = `אתה עורך תוכן ראשי בחברת "טלבוט" המפתחת את מערכת "השלוחה החכמה" לימות המשיח.
+סרקנו את כלל היכולות והפונקציות הפעילות במערכת היום:
+${rawInventoryText}
+
+חבילות הקרדיטים במערכת:
+${packagesLines}
+
+כתוב טיוטה טבעית, קריאה וזורמת בעברית — כאילו המנהל הקליד אותה בעצמו כדי שיוכל לערוך, למחוק שורות או להוסיף הערות חופשיות (בלי קוד, בלי JSON, בלי כוכביות מארקדאון).
+החזר בדיוק JSON עם השדות האלה:
+{
+  "companyName": "טלבוט",
+  "tagline": "שורת סלוגן קצרה וחמה בעברית",
+  "aboutCompany": "סקירה טבעית ומסודרת בשורות על המערכת ושלושת המודלים (מענה קולי AI, סינון פורומים והקריינות החכמה + הקהילה)",
+  "servicesAndPackages": "הסבר טבעי ונעים על החבילות והקרדיטים ומסחר ה-P2P",
+  "greetingText": "משפט פתיחה מזמין ללקוח בשירות הלקוחות של טלבוט",
+  "systemInstructions": "הנחיות קצרות וברורות לנציג הבוט בטון אנושי שאפשר לערוך בחופשיות"
+}`;
+    const res = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      config: { responseMimeType: 'application/json' },
+    });
+    const raw = (res.text || '{}').replace(/```json/gi, '').replace(/```/g, '').trim();
+    const parsed = JSON.parse(raw) as Partial<GlobalCompanyCsConfig>;
+    return {
+      companyName: String(parsed.companyName || fallbackDraft.companyName).trim(),
+      tagline: String(parsed.tagline || fallbackDraft.tagline).trim(),
+      aboutCompany: String(parsed.aboutCompany || fallbackDraft.aboutCompany).trim(),
+      servicesAndPackages: String(parsed.servicesAndPackages || fallbackDraft.servicesAndPackages).trim(),
+      greetingText: String(parsed.greetingText || fallbackDraft.greetingText).trim(),
+      systemInstructions: String(parsed.systemInstructions || fallbackDraft.systemInstructions).trim(),
+    };
+  } catch {
+    return fallbackDraft;
+  }
+}
+
 // =============================================================================
 // EXPRESS ROUTER REGISTRATION
 // =============================================================================
@@ -1340,6 +1425,7 @@ export interface PlatformHubDeps {
   verifyTenantAccess: (
     req: express.Request
   ) => Promise<{ ok: boolean; tenantSys?: string; tenantName?: string; error?: string }>;
+  getActiveGeminiKey?: () => string | undefined;
 }
 
 export function registerPlatformHubRoutes(
@@ -1765,6 +1851,31 @@ export function registerPlatformHubRoutes(
       return;
     }
     res.json({ ok: true, companyCsConfig: getCompanyCsConfig() });
+  });
+
+  app.post('/api/super-admin/company-cs/scan-capabilities', async (req, res) => {
+    if (!deps.verifySuperAdminAuth(req)) {
+      res.status(403).json({ error: 'גישה נדחתה.' });
+      return;
+    }
+    try {
+      const current = getCompanyCsConfig();
+      const apiKey = deps.getActiveGeminiKey?.() || process.env.GEMINI_API_KEY;
+      const scanned = await scanSystemCapabilitiesForCsDraft(apiKey, current);
+      res.json({
+        ok: true,
+        draft: {
+          ...current,
+          ...scanned,
+        },
+        message:
+          'נסרקו כלל הפונקציות במערכת והוטענו כטקסט חופשי לעריכה! אפשר לשנות, למחוק שורות או להוסיף מידע ולשמור.',
+      });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'סריקת הפונקציות במערכת נכשלה.',
+      });
+    }
   });
 
   app.post('/api/super-admin/phone-forum-config', (req, res) => {

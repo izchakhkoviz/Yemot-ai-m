@@ -1,0 +1,44 @@
+{
+  "0772610845": {
+    "sys": "0772610845",
+    "name": "מערכת 0772610845",
+    "isAuthorized": true,
+    "openToAllCallers": true,
+    "allowedVoiceProviders": [
+      "gemini",
+      "edge",
+      "yemot"
+    ],
+    "allowedVoiceIds": [],
+    "notes": "",
+    "validity": "פתוח לכלל המערכות (ללא הגבלת זמן)",
+    "daysRemaining": 365,
+    "source": "app",
+    "hasPassword": true,
+    "password": "317304103",
+    "hasApiKey": true,
+    "apiKey": "",
+    "updatedAt": "6.12.2026"
+  },
+  "0779999991": {
+    "sys": "0779999991",
+    "name": "מערכת 0779999991",
+    "isAuthorized": true,
+    "openToAllCallers": true,
+    "allowedVoiceProviders": [
+      "gemini",
+      "edge",
+      "yemot"
+    ],
+    "allowedVoiceIds": [],
+    "notes": "",
+    "validity": "פטור מקרדיטים — מערכת בדיקה חופשית",
+    "daysRemaining": 365,
+    "source": "app",
+    "hasPassword": true,
+    "password": "testpass123",
+    "hasApiKey": true,
+    "apiKey": "",
+    "updatedAt": "6.12.2026"
+  }
+}

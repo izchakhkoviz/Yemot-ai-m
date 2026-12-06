@@ -206,16 +206,17 @@ export const YemotConnectionScreen: React.FC<YemotConnectionScreenProps> = ({
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-xs font-extrabold text-amber-300">
               <Zap className="w-3.5 h-3.5" />
-              <span>השלוחה החכמה המאוחדת · שליטה שווה בשני המודלים</span>
+              <span>טלבוט · השלוחה החכמה · שליטה שווה בכל 3 המודלים</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-white">
-              התקנת השלוחה החכמה המאוחדת (מענה AI + סינון פורומים בשלוחה אחת)
+              התקנת השלוחה החכמה המאוחדת (מענה AI + סינון פורומים + קריינות בשלוחה אחת)
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
-              שלוחת ניהול אחת במערכת ימות המשיח שלך מאגדת את שני המודלים כשווה אל שווה:
-              <strong className="text-amber-300"> מקש 1</strong> לניהול מודל המענה הקולי וה-AI,{' '}
-              <strong className="text-amber-200">מקש 2</strong> לניהול מודל סינון הפורומים בקול,{' '}
-              <strong className="text-emerald-300">מקש 3</strong> לאשף ההתקנה המשולב של שני המודלים, ו-<strong className="text-amber-300">מקש 4</strong> למצב המפתחות והקרדיטים המאוחד.
+              שלוחת ניהול אחת במערכת ימות המשיח שלך מאגדת את שלושת המודלים כשווה אל שווה:
+              <strong className="text-amber-300"> מקש 1</strong> למענה קולי וה-AI,{' '}
+              <strong className="text-amber-200">מקש 2</strong> לסינון וניהול פורומים בקול,{' '}
+              <strong className="text-amber-300">מקש 3</strong> לקריינות חכמה והלחנת מוזיקה,{' '}
+              <strong className="text-amber-200">מקש 4</strong> למפתחות וקרדיטים ו-<strong className="text-emerald-300">מקש 9</strong> לאשף ההתקנה המשולב.
             </p>
             {status.forumSummary && (
               <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
@@ -274,7 +275,7 @@ export const YemotConnectionScreen: React.FC<YemotConnectionScreenProps> = ({
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-extrabold text-amber-300">
               <PhoneCall className="w-4 h-4" />
-              <span>שלוחת התקנה טלפונית לכלל המערכות (התקנת שני המודלים בחיוג מכל טלפון)</span>
+              <span>שלוחת התקנה טלפונית לכלל המערכות (התקנת כל המודלים בחיוג מכל טלפון)</span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
               כל בעל מערכת שיתקשר לשלוחה זו יקיש מספר מערכת, סיסמה ומספר שלוחה — והמערכת תתקין עבורו את השלוחה החכמה המאוחדת, מענה AI ו/או שלוחות סינון פורומים בשיחה אחת.
@@ -642,10 +643,10 @@ export const YemotConnectionScreen: React.FC<YemotConnectionScreenProps> = ({
           </div>
           <div>
             <h2 className="text-lg font-extrabold text-white">
-              מה כוללת השלוחה החכמה המאוחדת בטלפון? (שני המודלים בתפריט אחד)
+              מה כוללת השלוחה החכמה של טלבוט בטלפון? (כל 3 המודלים והשירותים בתפריט אחד)
             </h2>
             <p className="text-xs text-slate-400">
-              בחיוג לשלוחת הניהול והקשת סיסמת המערכת נשמע סיכום מצב חי של שני המודלים עם ארבע שלוחות ראשיות:
+              בחיוג לשלוחת הניהול והקשת סיסמת המערכת נשמע סיכום מצב חי של כל המודלים עם תפריט ניהול מאוחד:
             </p>
           </div>
         </div>
@@ -660,17 +661,17 @@ export const YemotConnectionScreen: React.FC<YemotConnectionScreenProps> = ({
             {
               key: 'תפריט ראשי · מקש 2',
               title: 'ניהול מודל סינון פורומים',
-              desc: 'שמיעה והקלטה של כללי סינון בקול, עריכה, אישור הודעות פסולות, בחירת קול/סנכרון והתקנת שלוחות פורום.',
+              desc: 'שמיעה והקלטה של כללי סינון בקול (עם חזרה רובוטית לאימות), עריכה, מעבר על פסילות ובחירת קולות.',
             },
             {
               key: 'תפריט ראשי · מקש 3',
-              title: 'אשף התקנה משולב לשני המודלים',
-              desc: 'התקנת שלוחת מענה AI (מקש 1), שלוחות פורום (מקש 2) או התקנת שני המודלים יחד בשיחה אחת (מקש 3).',
+              title: 'מודל קריינות חכמה ומוזיקה',
+              desc: 'הקלטת תסריט בטלפון, בחירת קריין ומנגינת רקע אוטומטית והעלאה כהודעת ברוכים הבאים M1000 או מערכת.',
             },
             {
-              key: 'תפריט ראשי · מקש 4',
-              title: 'מפתחות AI, קרדיטים וסנכרון',
-              desc: 'בדיקת מפתחות הכספת הפעילים, מונה הפעולות והקרדיט בשני המודלים, וסנכרון הקול בין המודלים בלחיצה.',
+              key: 'מקשים 4-9 · מרכז שירות',
+              title: 'קרדיטים, תמיכה, פורום והתקנה',
+              desc: 'מקש 4 מפתחות וקרדיט, 5 נציג טלבוט, 6 תיבת תמיכה, 7 מסחר P2P, מקש 8 פורום טלפוני, מקש 9 התקנת שלוחות.',
             },
           ].map((item) => (
             <div key={item.key} className="p-4 rounded-2xl glass-subcard border border-amber-400/20 space-y-1.5">
