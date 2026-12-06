@@ -357,11 +357,14 @@ function saveSuperAdminApiKeys(keys: SuperAdminApiKeyItem[]): void {
       console.error('Failed to write super_admin_keys.json:', e);
     }
   }
-  firestore
-    .collection(FIRESTORE_COLLECTION)
-    .doc('__super_admin_api_keys__')
-    .set({ keys: memorySuperAdminKeys, updatedAt: new Date().toISOString() })
-    .catch(() => {});
+  if (isFirestoreAvailable()) {
+    withFirestoreTimeout(() =>
+      firestore
+        .collection(FIRESTORE_COLLECTION)
+        .doc('__super_admin_api_keys__')
+        .set({ keys: memorySuperAdminKeys, updatedAt: new Date().toISOString() })
+    ).catch(() => {});
+  }
 }
 
 function getScopedApiKeyItemsForTenant(
