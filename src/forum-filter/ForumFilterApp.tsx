@@ -62,6 +62,8 @@ export interface ForumFilterAppProps {
   initialSys?: string;
   initialSecret?: string;
   initialAdminExt?: string;
+  onNotify?: (type: 'success' | 'error', text: string) => void;
+  onSyncStatus?: () => Promise<void>;
 }
 
 export default function App({
@@ -69,6 +71,8 @@ export default function App({
   initialSys = '',
   initialSecret = '',
   initialAdminExt = '',
+  onNotify,
+  onSyncStatus,
 }: ForumFilterAppProps = {}) {
   const [system, setSystem] = useState<SystemData | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -117,7 +121,7 @@ export default function App({
   const [loginWorkerUrl, setLoginWorkerUrl] = useState(DEFAULT_WORKER_URL);
   const [showLoginAdvanced, setShowLoginAdvanced] = useState(false);
 
-  // System authorization & trial status
+  // System authorization, unified credits & trial status
   const [systemStatus, setSystemStatus] = useState<{
     isAuthorized: boolean;
     validity: string;
@@ -127,6 +131,17 @@ export default function App({
     trialExpiresAt?: number;
     isOwner?: boolean;
     hasApiKey?: boolean;
+    paymentEnabled?: boolean;
+    freeMode?: boolean;
+    unifiedCredits?: {
+      totalRequests?: number;
+      chatRequests?: number;
+      forumRequests?: number;
+      ttsSttRequests?: number;
+      estimatedCostIls?: number;
+      userCustomBalanceIls?: number;
+      hasUserSetBalance?: boolean;
+    };
   } | null>(null);
   const [isClaimingTrial, setIsClaimingTrial] = useState(false);
 
@@ -213,6 +228,10 @@ export default function App({
   };
 
   const showNotification = (message: string, type: 'success' | 'error' = 'success') => {
+    if (embedded && onNotify) {
+      onNotify(type, message);
+      return;
+    }
     setStatusNotification({ message, type });
     setTimeout(() => setStatusNotification(null), 4000);
   };
@@ -469,6 +488,7 @@ export default function App({
           }));
         } catch {}
         showNotification(`כל ההגדרות וההרשאות נשמרו בהצלחה במערכת ${system.sys}!`);
+        onSyncStatus?.().catch(() => {});
       } else {
         showNotification(setupData.error || rulesData.error || 'חלק מההגדרות לא נשמרו', 'error');
       }
@@ -580,35 +600,40 @@ export default function App({
 
   // Full Screen Login Gate (When not logged in)
   if (!system) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 relative overflow-hidden" dir="rtl">
-        
-        {/* Glow ambient backgrounds */}
-        <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-1/4 left-1/4 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />
+    if (embedded) {
+      return (
+        <div className="glass-card rounded-3xl p-8 text-center space-y-3" dir="rtl">
+          <RefreshCw className="w-6 h-6 text-amber-400 animate-spin mx-auto" />
+          <p className="text-sm font-bold text-white">טוען את מודל סינון וניהול הפורומים AI...</p>
+          <p className="text-xs text-slate-400">מסתנכרן עם החיבור המאוחד של ימות AI.</p>
+        </div>
+      );
+    }
 
-        <div className="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-3xl p-8 shadow-2xl backdrop-blur-xl relative z-10 text-right space-y-6">
+    return (
+      <div className="min-h-screen ambient-canvas flex flex-col items-center justify-center p-4 relative overflow-hidden" dir="rtl">
+        <div className="w-full max-w-md glass-card rounded-3xl p-8 relative z-10 text-right space-y-6">
           
           {/* Forum Logo Emblem & Title */}
           <div className="flex flex-col items-center text-center space-y-3">
             <ForumLogo size="xl" showText={false} />
             <div>
-              <h1 className="text-2xl font-black text-white tracking-wide">
-                שלוחת ניהול פורומים
+              <h1 className="text-2xl font-black text-gold-gradient tracking-wide">
+                מודל סינון וניהול פורומים AI
               </h1>
               <p className="text-xs text-slate-400 mt-1">
-                פורטל ניהול שלוחות, קולות והגדרות סינון בימות המשיח
+                פורטל ניהול שלוחות, קולות וכללי סינון בימות המשיח
               </p>
             </div>
 
             {/* Multi-System Isolation & Fresh Connection Assurance Badge */}
-            <div className="p-3 bg-indigo-950/40 border border-indigo-500/30 rounded-2xl text-[11px] text-slate-300 leading-relaxed text-center space-y-1 w-full">
-              <span className="font-bold text-indigo-300 flex items-center justify-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <div className="p-3 glass-subcard rounded-2xl text-[11px] text-slate-300 leading-relaxed text-center space-y-1 w-full">
+              <span className="font-bold text-amber-300 flex items-center justify-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span>בידוד מוחלט בין קווים ומערכות שונות</span>
               </span>
               <p className="text-slate-400 text-[10.5px]">
-                כל כניסה לקישור פותחת חיבור מאובטח חדש לקו המבוקש. כל מערכת מנוהלת בנפרד לחלוטין מול שרתי ימות המשיח ללא כל התנגשות.
+                כל מערכת מנוהלת בנפרד מול שרתי ימות המשיח, תוך סנכרון מלא עם מפתחות ויתרת הקרדיטים המאוחדת.
               </p>
             </div>
           </div>
@@ -650,7 +675,7 @@ export default function App({
                   autoComplete="off"
                   value={loginSys}
                   onChange={(e) => setLoginSys(e.target.value.replace(/\D/g, ''))}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 transition-colors text-right pl-10 font-mono"
+                  className="w-full glass-input rounded-xl px-4 py-3 text-sm text-right pl-10 font-mono"
                 />
                 <Phone className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5 pointer-events-none" />
               </div>
@@ -672,7 +697,7 @@ export default function App({
                   autoComplete="new-password"
                   value={loginSecret}
                   onChange={(e) => setLoginSecret(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 transition-colors text-right pl-10"
+                  className="w-full glass-input rounded-xl px-4 py-3 text-sm text-right pl-10"
                 />
                 <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5 pointer-events-none" />
               </div>
@@ -686,7 +711,7 @@ export default function App({
               <button
                 type="button"
                 onClick={() => setShowLoginAdvanced(!showLoginAdvanced)}
-                className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium transition-colors"
+                className="text-xs text-amber-400 hover:text-amber-300 flex items-center gap-1 font-medium transition-colors cursor-pointer"
               >
                 <span>{showLoginAdvanced ? 'הסתר מפתח API ושרת' : 'אפשרויות נוספות (מפתח API ייעודי למערכת / שרת)'}</span>
                 {showLoginAdvanced ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -694,7 +719,7 @@ export default function App({
             </div>
 
             {showLoginAdvanced && (
-              <div className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-2xl space-y-3 animate-in fade-in">
+              <div className="p-3.5 glass-subcard rounded-2xl space-y-3 animate-in fade-in">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
                     מפתח API של המערכת בימות (אופציונלי):
@@ -706,7 +731,7 @@ export default function App({
                       placeholder="WU1BUElL.apik_..."
                       value={loginApiKey}
                       onChange={(e) => setLoginApiKey(e.target.value.trim())}
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 text-left pl-8"
+                      className="w-full glass-input rounded-xl px-3 py-2 text-xs font-mono text-left pl-8"
                     />
                     <Key className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5 pointer-events-none" />
                   </div>
@@ -725,7 +750,7 @@ export default function App({
                       dir="ltr"
                       value={loginWorkerUrl}
                       onChange={(e) => setLoginWorkerUrl(e.target.value.trim())}
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 text-left pl-8"
+                      className="w-full glass-input rounded-xl px-3 py-2 text-xs font-mono text-left pl-8"
                     />
                     <Globe className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5 pointer-events-none" />
                   </div>
@@ -737,7 +762,7 @@ export default function App({
               <button
                 type="submit"
                 disabled={isLoggingIn || !loginSys}
-                className="w-full py-3 px-4 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 disabled:opacity-50 text-white font-bold rounded-xl text-sm shadow-xl shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="w-full py-3 px-4 btn-glow disabled:opacity-50 rounded-xl text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 {isLoggingIn ? (
                   <>
@@ -754,16 +779,16 @@ export default function App({
             </div>
           </form>
 
-          <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2">
             <p className="text-[11px] text-slate-500">
               מאובטח ישירות מול שרתי ימות המשיח (call2all).
             </p>
             <button
               type="button"
               onClick={handleShareLink}
-              className="text-xs text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1.5 cursor-pointer transition-colors px-3 py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 rounded-xl"
+              className="text-xs text-amber-300 hover:text-amber-200 font-bold flex items-center gap-1.5 cursor-pointer transition-colors px-3 py-1.5 glass-subcard rounded-xl"
             >
-              <Share2 className="w-3.5 h-3.5 text-indigo-400" />
+              <Share2 className="w-3.5 h-3.5 text-amber-400" />
               <span>שיתוף קישור לדפדפן</span>
             </button>
           </div>
@@ -781,30 +806,147 @@ export default function App({
     );
   }
 
-  // Authenticated Dashboard Layout
+  const embeddedTabs = [
+    { id: 'extensions', label: 'שלוחות והתקנה', icon: FolderTree },
+    { id: 'voices', label: 'קולות והקראה', icon: Volume2 },
+    { id: 'filter', label: 'כללי סינון ו-AI', icon: Sliders },
+    { id: 'info', label: 'קוד חיבור והנחיות', icon: Info },
+    ...(isPermissionsUnlocked
+      ? [{ id: 'permissions', label: 'ניהול ראשי ומפתחות', icon: Lock }]
+      : []),
+  ];
+
+  // Authenticated Dashboard Layout (Unified Embedded or Standalone Obsidian Gold)
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col" dir="rtl">
+    <div className={embedded ? 'space-y-5 text-slate-100' : 'min-h-screen ambient-canvas text-slate-100 flex flex-col'} dir="rtl">
       
       {/* Top Header */}
-      <Header
-        system={system}
-        onOpenLogin={() => setIsLoginModalOpen(true)}
-        onLogout={handleLogout}
-        onSave={handleSaveAll}
-        isSaving={isSaving}
-        hasUnsavedChanges={hasUnsavedChanges}
-        activeTab={activeTab}
-        setActiveTab={changeTab}
-        onRefresh={handleRefresh}
-        isRefreshing={isRefreshing}
-        onOpenConnectionTest={() => setIsConnectionTestOpen(true)}
-        onOpenPermissions={handleOpenPermissions}
-        isPermissionsUnlocked={isPermissionsUnlocked}
-        onShareLink={handleShareLink}
-      />
+      {!embedded ? (
+        <Header
+          system={system}
+          onOpenLogin={() => setIsLoginModalOpen(true)}
+          onLogout={handleLogout}
+          onSave={handleSaveAll}
+          isSaving={isSaving}
+          hasUnsavedChanges={hasUnsavedChanges}
+          activeTab={activeTab}
+          setActiveTab={changeTab}
+          onRefresh={handleRefresh}
+          isRefreshing={isRefreshing}
+          onOpenConnectionTest={() => setIsConnectionTestOpen(true)}
+          onOpenPermissions={handleOpenPermissions}
+          isPermissionsUnlocked={isPermissionsUnlocked}
+          onShareLink={handleShareLink}
+        />
+      ) : (
+        <div className="glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5 text-amber-400" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-base sm:text-lg font-extrabold text-gold-gradient">
+                    מודל סינון תוכן וניהול פורומים AI
+                  </h2>
+                  <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-lg bg-white/[0.04] border border-white/10 text-amber-300">
+                    קו {system.sys}
+                  </span>
+                  {systemStatus?.hasApiKey && (
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold">
+                      מפתח AI מאוחד פעיל
+                    </span>
+                  )}
+                  {systemStatus?.unifiedCredits && (
+                    <span className="text-[11px] font-mono tabular-nums px-2.5 py-0.5 rounded-lg bg-amber-500/10 border border-amber-400/25 text-amber-200">
+                      {systemStatus.unifiedCredits.hasUserSetBalance
+                        ? `יתרה: ${(systemStatus.unifiedCredits.userCustomBalanceIls || 0).toFixed(2)} ₪`
+                        : `${systemStatus.unifiedCredits.totalRequests || 0} בקשות AI מאוחדות`}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  ניהול שלוחות סינון (1/8/2/3), קולות הקראה וכללי בינה מלאכותית — מסונכרן עם המענה הקולי והטלפון
+                </p>
+              </div>
+            </div>
 
-      {/* Toast Notification */}
-      {statusNotification && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                className="px-3 py-2 rounded-xl glass-subcard text-slate-200 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-amber-400 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <span>רענן</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsConnectionTestOpen(true)}
+                className="px-3 py-2 rounded-xl glass-subcard text-slate-200 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Server className="w-3.5 h-3.5 text-emerald-400" />
+                <span>בדיקת חיבור</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSaveAll}
+                disabled={isSaving}
+                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 ${
+                  hasUnsavedChanges
+                    ? 'btn-glow'
+                    : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30'
+                }`}
+              >
+                <Save className={`w-3.5 h-3.5 ${isSaving ? 'animate-spin' : ''}`} />
+                <span>{isSaving ? 'שומר...' : hasUnsavedChanges ? 'שמור שינויים בימות *' : 'שמור בימות'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenPermissions}
+                title="כניסה לניהול ראשי ומפתחות"
+                className={`p-2 rounded-xl border transition-colors cursor-pointer ${
+                  isPermissionsUnlocked
+                    ? 'bg-amber-500/20 border-amber-400/40 text-amber-300'
+                    : 'glass-subcard text-slate-400 hover:text-amber-300'
+                }`}
+              >
+                <Lock className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <nav className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-white/10">
+            {embeddedTabs.map((t) => {
+              const Icon = t.icon;
+              const isActive = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => changeTab(t.id)}
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'btn-glow'
+                      : 'glass-subcard text-slate-300 hover:text-white font-semibold'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      )}
+
+      {/* Toast Notification (standalone only; embedded forwards to main app toast) */}
+      {!embedded && statusNotification && (
         <div
           className={`fixed bottom-5 left-5 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-bold animate-in fade-in slide-in-from-bottom-2 ${
             statusNotification.type === 'success'
@@ -822,26 +964,26 @@ export default function App({
       )}
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className={embedded ? 'w-full space-y-5' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6'}>
         
-        {/* System Authorization & 1-Day Trial Banner (For lines without an active trial or subscription) */}
-        {system && systemStatus && !systemStatus.isOwner && !systemStatus.isAuthorized && !systemStatus.hasApiKey && (
-          <div className="mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in">
+        {/* System Authorization & 1-Day Trial Banner (Shown only when advanced payment billing is enabled) */}
+        {system && systemStatus && Boolean(systemStatus.paymentEnabled) && !systemStatus.isOwner && !systemStatus.isAuthorized && !systemStatus.hasApiKey && (
+          <div className="mb-6 p-4 rounded-2xl glass-card border-amber-400/35 text-amber-100 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
                 <ShieldAlert className="w-5 h-5" />
               </div>
               <div>
                 <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                  <span>מערכת {system.sys} אינה מורשית עדיין במודל ה-AI</span>
-                  <span className="text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-full font-bold">
-                    נדרש מנוי או אישור
+                  <span>מערכת {system.sys} אינה מורשית עדיין במודל הסינון</span>
+                  <span className="text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-lg font-bold">
+                    נדרש מנוי או מפתח
                   </span>
                 </h4>
-                <p className="text-xs text-amber-300/80 mt-0.5">
+                <p className="text-xs text-slate-300 mt-0.5">
                   {systemStatus.trialClaimed 
-                    ? 'תקופת הניסיון החינם נוצלה או הסתיימה. ניתן להפעיל מנוי מיידי באפליקציה (הפעלה אוטומטית) או לפנות למנהל המערכת.' 
-                    : 'כל מערכת מתחברת ללא הרשאה עד להפעלת מנוי או אישור. ניתן להתחיל עם יום ניסיון חינם (24 שעות) או להפעיל מנוי מלא.'}
+                    ? 'תקופת הניסיון החינם נוצלה או הסתיימה. ניתן להפעיל מנוי מיידי או להגדיר מפתח AI מאוחד במערכת.' 
+                    : 'ניתן להתחיל עם יום ניסיון חינם (24 שעות), להגדיר מפתח AI מאוחד או להפעיל מנוי מלא.'}
                 </p>
               </div>
             </div>
@@ -852,7 +994,7 @@ export default function App({
                   type="button"
                   onClick={handleClaimTrial}
                   disabled={isClaimingTrial}
-                  className="flex-1 md:flex-none px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 disabled:opacity-50"
+                  className="flex-1 md:flex-none px-4 py-2.5 btn-glow text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0 disabled:opacity-50"
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>{isClaimingTrial ? 'מפעיל יום ניסיון...' : 'קבל יום ניסיון חינם (24 שעות)'}</span>
@@ -862,9 +1004,9 @@ export default function App({
               <button
                 type="button"
                 onClick={() => setIsPaymentModalOpen(true)}
-                className="flex-1 md:flex-none px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+                className="flex-1 md:flex-none px-4 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
               >
-                <CreditCard className="w-4 h-4 text-emerald-200" />
+                <CreditCard className="w-4 h-4 text-emerald-300" />
                 <span>הפעל מנוי (פייבוקס / תשלום)</span>
               </button>
             </div>
@@ -872,8 +1014,8 @@ export default function App({
         )}
 
         {/* Active Free Trial Notice */}
-        {system && systemStatus && !systemStatus.isOwner && !systemStatus.hasApiKey && systemStatus.isTrial && systemStatus.isAuthorized && (
-          <div className="mb-6 p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 to-indigo-500/15 border border-amber-500/30 text-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
+        {system && systemStatus && Boolean(systemStatus.paymentEnabled) && !systemStatus.isOwner && !systemStatus.hasApiKey && systemStatus.isTrial && systemStatus.isAuthorized && (
+          <div className="mb-6 p-3.5 rounded-2xl glass-card border-amber-400/35 text-amber-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
             <div className="flex items-center gap-2.5">
               <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
               <span className="text-xs">
@@ -881,13 +1023,13 @@ export default function App({
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-700 text-slate-300">
+              <span className="text-[11px] font-mono glass-subcard px-2.5 py-1 rounded-lg text-amber-200">
                 ניסיון 24 שעות
               </span>
               <button
                 type="button"
                 onClick={() => setIsPaymentModalOpen(true)}
-                className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg shadow flex items-center gap-1.5 transition-all cursor-pointer"
+                className="px-3 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all cursor-pointer"
               >
                 <CreditCard className="w-3.5 h-3.5" />
                 <span>הסדר מנוי חודשי/שנתי</span>
@@ -1027,24 +1169,26 @@ export default function App({
         }}
       />
 
-      {/* Bottom Footer */}
-      <footer className="border-t border-slate-900 bg-slate-950/80 py-4 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>שלוחת ניהול פורומים בימות המשיח</span>
-          <div className="flex items-center gap-3">
-            <span>מערכת פעילה: <strong className="text-slate-300 font-mono">{system.sys}</strong></span>
-            <span className="text-slate-800">•</span>
-            <button
-              onClick={handleOpenPermissions}
-              className="text-[11px] text-slate-600 hover:text-slate-400 flex items-center gap-1 transition-colors cursor-pointer"
-              title="כניסת מנהל ראשי"
-            >
-              <Lock className="w-3 h-3 text-slate-600" />
-              <span>מנהל ראשי</span>
-            </button>
+      {/* Bottom Footer (standalone only) */}
+      {!embedded && (
+        <footer className="border-t border-white/10 bg-[#07090f]/90 py-4 text-center text-xs text-slate-500">
+          <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>ימות AI · מודל סינון וניהול פורומים</span>
+            <div className="flex items-center gap-3">
+              <span>מערכת פעילה: <strong className="text-amber-300 font-mono">{system.sys}</strong></span>
+              <span className="text-slate-700">•</span>
+              <button
+                onClick={handleOpenPermissions}
+                className="text-[11px] text-slate-500 hover:text-amber-300 flex items-center gap-1 transition-colors cursor-pointer"
+                title="כניסת מנהל ראשי"
+              >
+                <Lock className="w-3 h-3 text-amber-400/70" />
+                <span>מנהל ראשי</span>
+              </button>
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      )}
 
       {/* Floating Share Link Toast */}
       {shareToast && (

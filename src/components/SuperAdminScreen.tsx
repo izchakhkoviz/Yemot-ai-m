@@ -30,24 +30,47 @@ import {
   Ban,
   Unlock,
   SlidersHorizontal,
+  Inbox,
+  Send,
+  Headphones,
+  MessageSquare,
+  Coins,
+  ArrowLeftRight,
+  Pin,
 } from 'lucide-react';
 import {
   createSuperAdminSystem,
   deleteSuperAdminApiKey,
   deleteSuperAdminSystem,
+  fetchSuperAdminForumPosts,
+  fetchSuperAdminMarketplaceOverview,
   fetchSuperAdminOverview,
+  fetchSuperAdminSupportMessages,
+  moderateSuperAdminForumPost,
+  replySuperAdminSupportMessage,
+  resolveSuperAdminMarketplaceDispute,
   saveSuperAdminApiKey,
+  saveSuperAdminCompanyCsConfig,
   saveSuperAdminGlobalPolicy,
+  saveSuperAdminPhoneForumConfig,
+  setSuperAdminKeyPoolCredits,
   syncAllSuperAdminSystems,
+  updateSuperAdminCredits,
   updateSuperAdminGovernance,
   verifySuperAdminApiKeys,
 } from '../api';
 import {
   ApiKeyProviderType,
+  CompanySupportMessage,
+  CreditMarketplaceListing,
+  CreditPurchaseRecord,
   DEFAULT_PRESETS,
+  ForumPost,
+  GlobalCompanyCsConfig,
   GlobalSuperAdminPolicy,
   LOCKABLE_FIELD_LABELS_HE,
   LockableSettingKey,
+  PhoneForumConfig,
   RoleType,
   SuperAdminApiKeyItem,
   SuperAdminExtensionDetail,
@@ -298,7 +321,9 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
   const [expandedExtKey, setExpandedExtKey] = useState<Record<string, boolean>>({});
 
   // API Keys Vault State
-  const [activeVaultTab, setActiveVaultTab] = useState<'systems' | 'apikeys' | 'global_policy'>('systems');
+  const [activeVaultTab, setActiveVaultTab] = useState<
+    'systems' | 'apikeys' | 'support_inbox' | 'cs_and_forum' | 'global_policy'
+  >('systems');
   const [selectedProvider, setSelectedProvider] = useState<ApiKeyProviderType>('groq_free');
   const [keyLabel, setKeyLabel] = useState('');
   const [keyValue, setKeyValue] = useState('');
@@ -343,6 +368,74 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
   const [newGlobalBlockedTopic, setNewGlobalBlockedTopic] = useState('');
   const [savingGlobalPolicy, setSavingGlobalPolicy] = useState(false);
 
+  // Unified Credits & Key Pool Controls
+  const [creditBalanceInput, setCreditBalanceInput] = useState('');
+  const [defaultAllowanceInput, setDefaultAllowanceInput] = useState('25');
+  const [savingCredits, setSavingCredits] = useState(false);
+  const [keyPoolInputs, setKeyPoolInputs] = useState<Record<string, string>>({});
+  const [savingKeyPoolId, setSavingKeyPoolId] = useState<string | null>(null);
+  const [sysGrantInputs, setSysGrantInputs] = useState<Record<string, string>>({});
+  const [grantingSysId, setGrantingSysId] = useState<string | null>(null);
+
+  // Company Support Inbox & P2P Oversight State
+  const [supportMessages, setSupportMessages] = useState<CompanySupportMessage[]>([]);
+  const [supportFilter, setSupportFilter] = useState<'all' | 'pending' | 'replied'>('all');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [sendingReplyId, setSendingReplyId] = useState<string | null>(null);
+  const [marketListings, setMarketListings] = useState<CreditMarketplaceListing[]>([]);
+  const [marketPurchases, setMarketPurchases] = useState<CreditPurchaseRecord[]>([]);
+  const [resolvingDisputeId, setResolvingDisputeId] = useState<string | null>(null);
+
+  // Global Customer Service AI & Centralized Forum Config State
+  const [csDraft, setCsDraft] = useState<GlobalCompanyCsConfig>({
+    enabled: true,
+    companyName: 'ימות AI',
+    tagline: '',
+    aboutCompany: '',
+    servicesAndPackages: '',
+    supportHours: '',
+    contactPhone: '',
+    contactEmail: '',
+    greetingText: '',
+    systemInstructions: '',
+  });
+  const [savingCs, setSavingCs] = useState(false);
+  const [phoneForumDraft, setPhoneForumDraft] = useState<PhoneForumConfig>({
+    enabled: true,
+    welcomePrompt: '',
+    allowPhonePosting: true,
+    allowPhoneReplies: true,
+    allowPhoneRating: true,
+    requireModerationForPhonePosts: false,
+    maxRecordingSeconds: 90,
+    readRepliesCount: 3,
+    topics: [],
+    moderationNotes: '',
+  });
+  const [savingPhoneForum, setSavingPhoneForum] = useState(false);
+  const [forumPosts, setForumPosts] = useState<ForumPost[]>([]);
+  const [moderatingPostId, setModeratingPostId] = useState<string | null>(null);
+
+  const loadHubAdminData = async (passToUse = password, codeToUse = managerCode) => {
+    if (!passToUse.trim() || !codeToUse.trim()) return;
+    try {
+      const [inboxRes, mktRes, forumRes] = await Promise.all([
+        fetchSuperAdminSupportMessages(passToUse, codeToUse),
+        fetchSuperAdminMarketplaceOverview(passToUse, codeToUse),
+        fetchSuperAdminForumPosts(passToUse, codeToUse),
+      ]);
+      setSupportMessages(inboxRes.messages || []);
+      setMarketListings(mktRes.listings || []);
+      setMarketPurchases(mktRes.purchases || []);
+      setForumPosts(forumRes.posts || []);
+      if (forumRes.phoneForumConfig) {
+        setPhoneForumDraft(forumRes.phoneForumConfig);
+      }
+    } catch {
+      // non-fatal background load
+    }
+  };
+
   const syncDraftsFromOverview = (res: SuperAdminOverviewResponse) => {
     const drafts: Record<string, TenantGovernance> = {};
     for (const sys of res.systems || []) {
@@ -365,6 +458,169 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
         enforceStrictKosherFilter: res.globalPolicy.enforceStrictKosherFilter !== false,
         updatedAt: res.globalPolicy.updatedAt,
       });
+    }
+    if (res.unifiedCredits) {
+      setCreditBalanceInput(
+        res.unifiedCredits.hasUserSetBalance
+          ? String(res.unifiedCredits.userCustomBalanceIls ?? '')
+          : ''
+      );
+      setDefaultAllowanceInput(String(res.unifiedCredits.defaultPerSystemAllowanceIls ?? 25));
+      const poolInputs: Record<string, string> = {};
+      for (const [kid, pool] of Object.entries(res.unifiedCredits.keyPools || {})) {
+        poolInputs[kid] = String(pool.loadedCredits ?? 0);
+      }
+      setKeyPoolInputs((prev) => ({ ...poolInputs, ...prev }));
+    }
+    if (res.companyCsConfig) {
+      setCsDraft(res.companyCsConfig);
+    }
+    if (res.phoneForumConfig) {
+      setPhoneForumDraft(res.phoneForumConfig);
+    }
+  };
+
+  const handleSaveKeyPool = async (item: SuperAdminApiKeyItem) => {
+    const raw = keyPoolInputs[item.id] ?? '0';
+    const loadedCredits = Math.max(0, Number(raw) || 0);
+    setSavingKeyPoolId(item.id);
+    try {
+      const res = await setSuperAdminKeyPoolCredits(password, managerCode, {
+        keyId: item.id,
+        loadedCredits,
+        provider: item.provider,
+        keyLabel: item.label,
+      });
+      setData((prev) => (prev ? { ...prev, unifiedCredits: res.unifiedCredits } : prev));
+      onNotify('success', res.message);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'טעינת תקציב המפתח נכשלה.');
+    } finally {
+      setSavingKeyPoolId(null);
+    }
+  };
+
+  const handleGrantSystemCredits = async (sysNum: string) => {
+    const delta = Number(sysGrantInputs[sysNum] || 0);
+    if (!Number.isFinite(delta) || delta === 0) {
+      onNotify('error', 'יש להזין כמות קרדיטים להוספה.');
+      return;
+    }
+    setGrantingSysId(sysNum);
+    try {
+      const res = await updateSuperAdminCredits(password, managerCode, {
+        sys: sysNum,
+        grantCreditsDelta: delta,
+      });
+      setData((prev) => (prev ? { ...prev, unifiedCredits: res.unifiedCredits } : prev));
+      setSysGrantInputs((prev) => ({ ...prev, [sysNum]: '' }));
+      onNotify('success', res.message);
+      await handleRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'עדכון הקרדיטים נכשל.');
+    } finally {
+      setGrantingSysId(null);
+    }
+  };
+
+  const handleReplySupportMessage = async (msgId: string) => {
+    const text = (replyDrafts[msgId] || '').trim();
+    if (!text) {
+      onNotify('error', 'יש להקליד תשובה לפני השליחה.');
+      return;
+    }
+    setSendingReplyId(msgId);
+    try {
+      const res = await replySuperAdminSupportMessage(password, managerCode, msgId, text);
+      setSupportMessages(res.messages || []);
+      setReplyDrafts((prev) => ({ ...prev, [msgId]: '' }));
+      onNotify('success', res.message);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'שליחת התשובה נכשלה.');
+    } finally {
+      setSendingReplyId(null);
+    }
+  };
+
+  const handleResolveDispute = async (listingId: string, action: 'release' | 'cancel') => {
+    setResolvingDisputeId(listingId);
+    try {
+      const res = await resolveSuperAdminMarketplaceDispute(password, managerCode, listingId, action);
+      setMarketListings(res.listings || []);
+      onNotify('success', res.message);
+      await handleRefresh();
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'טיפול הבוררות נכשל.');
+    } finally {
+      setResolvingDisputeId(null);
+    }
+  };
+
+  const handleSaveCompanyCs = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingCs(true);
+    try {
+      const res = await saveSuperAdminCompanyCsConfig(password, managerCode, csDraft);
+      setCsDraft(res.companyCsConfig);
+      onNotify('success', res.message);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'שמירת הגדרות שירות הלקוחות נכשלה.');
+    } finally {
+      setSavingCs(false);
+    }
+  };
+
+  const handleSavePhoneForum = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPhoneForum(true);
+    try {
+      const res = await saveSuperAdminPhoneForumConfig(password, managerCode, phoneForumDraft);
+      setPhoneForumDraft(res.phoneForumConfig);
+      onNotify('success', res.message);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'שמירת הגדרות הפורום נכשלה.');
+    } finally {
+      setSavingPhoneForum(false);
+    }
+  };
+
+  const handleModerateForumPost = async (
+    postId: string,
+    action: 'approve' | 'pin' | 'unpin' | 'delete'
+  ) => {
+    setModeratingPostId(postId);
+    try {
+      const res = await moderateSuperAdminForumPost(password, managerCode, postId, action);
+      setForumPosts(res.posts || []);
+      onNotify('success', 'סטטוס הפוסט עודכן בהצלחה.');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'עדכון הפוסט נכשל.');
+    } finally {
+      setModeratingPostId(null);
+    }
+  };
+
+  const handleSaveUnifiedCredits = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingCredits(true);
+    try {
+      const payload: {
+        userCustomBalanceIls?: number;
+        defaultPerSystemAllowanceIls?: number;
+      } = {};
+      if (creditBalanceInput.trim() !== '') {
+        payload.userCustomBalanceIls = Math.max(0, Number(creditBalanceInput) || 0);
+      }
+      if (defaultAllowanceInput.trim() !== '') {
+        payload.defaultPerSystemAllowanceIls = Math.max(0, Number(defaultAllowanceInput) || 25);
+      }
+      const res = await updateSuperAdminCredits(password, managerCode, payload);
+      setData((prev) => (prev ? { ...prev, unifiedCredits: res.unifiedCredits } : prev));
+      onNotify('success', res.message);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'עדכון הקרדיטים והתקרות נכשל.');
+    } finally {
+      setSavingCredits(false);
     }
   };
 
@@ -404,6 +660,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
         setExpandedSystemId(res.systems[0].id);
       }
       runLiveKeyVerification(password, managerCode).catch(() => {});
+      loadHubAdminData(password, managerCode).catch(() => {});
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'אימות מנהל ראשי נכשל.');
     } finally {
@@ -418,6 +675,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
       const res = await fetchSuperAdminOverview(password, managerCode);
       setData(res);
       syncDraftsFromOverview(res);
+      loadHubAdminData(password, managerCode).catch(() => {});
       onNotify('success', 'נתוני כלל המערכות, ההרשאות והמפתחות רועננו בהצלחה.');
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'רענון הנתונים נכשל.');
@@ -993,7 +1251,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
         </div>
 
         {/* Navigation Switcher inside Super-Admin */}
-        <div className="flex flex-wrap items-center gap-3 mt-6 pt-5 border-t border-slate-800/80">
+        <div className="flex flex-wrap items-center gap-2.5 mt-6 pt-5 border-t border-slate-800/80">
           <button
             type="button"
             onClick={() => setActiveVaultTab('systems')}
@@ -1004,7 +1262,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
             }`}
           >
             <Phone className="w-4 h-4" />
-            <span>כלל המערכות והשלוחות ({data.totalSystems})</span>
+            <span>כלל המערכות והקרדיטים ({data.totalSystems})</span>
           </button>
 
           <button
@@ -1018,8 +1276,40 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
           >
             <KeyRound className="w-4 h-4" />
             <span>
-              כספת מפתחות API לדיבור רציף וקולות אנושיים בעברית ({savedKeys.length})
+              כספת מפתחות, עלויות 2× ומאגרי קרדיט ({savedKeys.length})
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveVaultTab('support_inbox')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+              activeVaultTab === 'support_inbox'
+                ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20'
+                : 'bg-slate-900 text-emerald-300 hover:text-emerald-200 border border-emerald-500/30'
+            }`}
+          >
+            <Inbox className="w-4 h-4" />
+            <span>
+              פניות מהמשתמשים ומסחר P2P (
+              {supportMessages.filter((m) => m.status === 'pending').length ||
+                data.pendingSupportCount ||
+                0}
+              )
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveVaultTab('cs_and_forum')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+              activeVaultTab === 'cs_and_forum'
+                ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20'
+                : 'bg-slate-900 text-sky-300 hover:text-sky-200 border border-sky-500/30'
+            }`}
+          >
+            <Headphones className="w-4 h-4" />
+            <span>שירות לקוחות גלובלי והגדרות פורום</span>
           </button>
 
           <button
@@ -1033,7 +1323,7 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
           >
             <ShieldAlert className="w-4 h-4" />
             <span>
-              מדיניות וסינון חובה גלובלי לכל המערכות ({globalPolicyDraft.forcedBlockedTopics.length})
+              מדיניות וסינון חובה ({globalPolicyDraft.forcedBlockedTopics.length})
             </span>
           </button>
         </div>
@@ -1174,19 +1464,169 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
         </form>
       )}
 
-      {/* TAB 2: API KEYS VAULT & STEP-BY-STEP GUIDES */}
+      {/* TAB 2: UNIFIED API KEYS VAULT, CREDITS & STEP-BY-STEP GUIDES */}
       {activeVaultTab === 'apikeys' && (
         <div className="space-y-6">
+          {/* Hidden Dual-Ledger Margin, Actual vs 2x Retail & Platform Analytics */}
+          {data.unifiedCredits && (
+            <form
+              onSubmit={handleSaveUnifiedCredits}
+              className="glass-card rounded-2xl p-6 border border-amber-400/35 space-y-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-amber-400" />
+                    מאזן עלויות נסתר: קרדיטים אמיתיים מול קרדיטים של המודל (2× למשתמשים)
+                  </h2>
+                  <p className="text-xs text-slate-300 mt-1">
+                    פאנל זה גלוי למנהל הראשי בלבד. המשתמשים רואים רק את קרדיטי המודל (פי 2 מעלות הספק) ללא חשיפת עלויות האמת או מפתחות ה-API.
+                  </p>
+                </div>
+                <div className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-xs font-extrabold text-emerald-200 tabular-nums">
+                  מרווח רווח נקי: ₪
+                  {(
+                    (data.unifiedCredits.retailRevenueIlsTotal ?? 0) -
+                    (data.unifiedCredits.actualCostIlsTotal ?? 0)
+                  ).toFixed(2)}{' '}
+                  ({data.unifiedCredits.retailMarkupMultiplier ?? 2}× תמחור)
+                </div>
+              </div>
+
+              {/* Dual Ledger Executive KPIs */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div className="p-3.5 rounded-xl glass-subcard border border-amber-400/25">
+                  <div className="text-slate-400 mb-1">צריכת משתמשים (קרדיטים 2×)</div>
+                  <div className="text-xl font-extrabold text-amber-300 font-mono tabular-nums">
+                    {Math.round(data.unifiedCredits.retailCreditsTotal ?? 0).toLocaleString('he-IL')}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5 font-mono">
+                    שווי חיוב: ₪{(data.unifiedCredits.retailRevenueIlsTotal ?? 0).toFixed(2)}
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl glass-subcard border border-rose-500/25">
+                  <div className="text-slate-400 mb-1">עלות ספק בפועל (אמיתי)</div>
+                  <div className="text-xl font-extrabold text-rose-300 font-mono tabular-nums">
+                    {(data.unifiedCredits.actualCreditsTotal ?? 0).toFixed(1)}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5 font-mono">
+                    עלות אמת: ₪{(data.unifiedCredits.actualCostIlsTotal ?? 0).toFixed(2)}
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl glass-subcard border border-emerald-500/25">
+                  <div className="text-slate-400 mb-1">רווח גולמי מצטבר (2× - 1×)</div>
+                  <div className="text-xl font-extrabold text-emerald-300 font-mono tabular-nums">
+                    ₪
+                    {(
+                      (data.unifiedCredits.retailRevenueIlsTotal ?? 0) -
+                      (data.unifiedCredits.actualCostIlsTotal ?? 0)
+                    ).toFixed(2)}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    {data.creditPurchasesCount ?? 0} רכישות חבילות בכרטיס/ביט
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl glass-subcard">
+                  <div className="text-slate-400 mb-1">פילוח בקשות AI מאוחד</div>
+                  <div className="text-xl font-extrabold text-white font-mono tabular-nums">
+                    {data.unifiedCredits.totalRequests.toLocaleString('he-IL')}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    קולי {data.unifiedCredits.chatAiRequests} · פורום {data.unifiedCredits.forumFilterRequests} · שירות{' '}
+                    {data.unifiedCredits.customerServiceRequests ?? 0}
+                  </div>
+                </div>
+              </div>
+
+              {/* Per-Platform Breakdown Table */}
+              {data.unifiedCredits.byPlatform &&
+                Object.keys(data.unifiedCredits.byPlatform).length > 0 && (
+                  <div className="p-4 rounded-xl bg-[#070A12] border border-slate-800 space-y-2.5">
+                    <div className="text-xs font-extrabold text-amber-300">
+                      פילוח שימוש ועלויות אמיתיות לפי פלטפורמת AI:
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+                      {Object.entries(data.unifiedCredits.byPlatform).map(([prov, stat]) => (
+                        <div
+                          key={prov}
+                          className="p-3 rounded-xl bg-slate-950 border border-slate-800/90 space-y-1"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono font-bold text-white">{prov}</span>
+                            <span className="text-[11px] text-slate-400 font-mono">
+                              {stat.requests} בקשות
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="text-rose-300 font-mono">
+                              אמיתי: {stat.actualCredits.toFixed(1)} (₪{stat.actualCostIls.toFixed(2)})
+                            </span>
+                            <span className="text-amber-300 font-mono">
+                              2×: {Math.round(stat.retailCredits)}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end pt-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                    יתרת תקציב כללית בקופה (בש״ח)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    dir="ltr"
+                    value={creditBalanceInput}
+                    onChange={(e) => setCreditBalanceInput(e.target.value)}
+                    placeholder="למשל: 50.00"
+                    className="w-full rounded-xl bg-[#070A12] border border-slate-800 focus:border-amber-400/60 px-4 py-2.5 text-xs text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                    תקרת ברירת מחדל למערכת חדשה (בש״ח)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    dir="ltr"
+                    value={defaultAllowanceInput}
+                    onChange={(e) => setDefaultAllowanceInput(e.target.value)}
+                    placeholder="25"
+                    className="w-full rounded-xl bg-[#070A12] border border-slate-800 focus:border-amber-400/60 px-4 py-2.5 text-xs text-white font-mono"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingCredits}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl btn-glow text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>{savingCredits ? 'מעדכן קרדיטים...' : 'שמור הגדרות קופה ותקרות'}</span>
+                </button>
+              </div>
+            </form>
+          )}
+
           <div className="glass-card rounded-2xl p-6 border border-amber-500/35 space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
               <div>
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
                   <KeyRound className="w-5 h-5 text-amber-400" />
-                  הוספת מפתח API חדש לדיבור רציף ולקולות אנושיים 100% בעברית
+                  הוספת מפתח API מאוחד — משרת אוטומטית את מודל המענה הקולי ואת מודל סינון הפורומים
                 </h2>
                 <p className="text-xs text-slate-300 mt-1">
-                  ניתן להגדיר שכל מפתח ישמש את <strong className="text-amber-300">כל המערכות באתר</strong> או רק{' '}
-                  <strong className="text-amber-300">מערכות נבחרות</strong> שתסמן ברשימה. לכל סוג מפתח מצורף מדריך מפורט וקישורים ישירים להנפקה.
+                  כל מפתח <strong className="text-amber-300">Gemini</strong> שתשמור כאן מסונכרן אוטומטית גם כמפתח הראשי של סינון הפורומים! ניתן להגדיר שכל מפתח ישמש את{' '}
+                  <strong className="text-amber-300">כל המערכות באתר</strong> או רק <strong className="text-amber-300">מערכות נבחרות</strong>.
                 </p>
               </div>
             </div>
@@ -1584,6 +2024,71 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
                         </div>
                       </div>
 
+                      {/* Per-Key Loaded Credits Pool & Remaining Actual Balance */}
+                      {(() => {
+                        const pool = data.unifiedCredits?.keyPools?.[item.id];
+                        return (
+                          <div className="p-3 rounded-xl bg-slate-950/90 border border-amber-400/20 flex flex-wrap items-center justify-between gap-3 text-xs">
+                            <div className="flex flex-wrap items-center gap-4">
+                              <div>
+                                <span className="text-slate-400">טעון במפתח: </span>
+                                <strong className="text-white font-mono tabular-nums">
+                                  {(pool?.loadedCredits ?? 0).toLocaleString('he-IL')}
+                                </strong>
+                              </div>
+                              <div>
+                                <span className="text-slate-400">נוצל בפועל: </span>
+                                <strong className="text-rose-300 font-mono tabular-nums">
+                                  {(pool?.actualSpentCredits ?? 0).toFixed(1)} (₪
+                                  {(pool?.actualSpentIls ?? 0).toFixed(2)})
+                                </strong>
+                              </div>
+                              <div>
+                                <span className="text-slate-400">יתרה שנותרה: </span>
+                                <strong className="text-emerald-300 font-mono tabular-nums">
+                                  {Math.max(
+                                    0,
+                                    (pool?.loadedCredits ?? 0) - (pool?.actualSpentCredits ?? 0)
+                                  ).toFixed(1)}
+                                </strong>
+                              </div>
+                              <div>
+                                <span className="text-slate-400">חויבו למשתמשים (2×): </span>
+                                <strong className="text-amber-300 font-mono tabular-nums">
+                                  {Math.round(pool?.retailBilledCredits ?? 0).toLocaleString('he-IL')}
+                                </strong>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="number"
+                                min={0}
+                                step={100}
+                                dir="ltr"
+                                value={keyPoolInputs[item.id] ?? String(pool?.loadedCredits ?? 0)}
+                                onChange={(e) =>
+                                  setKeyPoolInputs((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="קרדיטים טעונים"
+                                className="w-28 px-2.5 py-1.5 rounded-lg bg-[#070A12] border border-slate-800 text-xs text-white font-mono"
+                              />
+                              <button
+                                type="button"
+                                disabled={savingKeyPoolId === item.id}
+                                onClick={() => handleSaveKeyPool(item)}
+                                className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold cursor-pointer disabled:opacity-50"
+                              >
+                                {savingKeyPoolId === item.id ? 'שומר...' : 'עדכן יתרת מפתח'}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })()}
+
                       {vStatus && (
                         <div
                           className={`p-3 rounded-lg border text-xs flex flex-wrap items-center justify-between gap-2 ${
@@ -1941,17 +2446,25 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 mt-1">
                           <span>
-                            שלוחת צ׳אט ראשית:{' '}
+                            שלוחת צ׳אט AI:{' '}
                             <strong className="text-slate-200 font-mono">
                               {sys.yemotChatExt === 'main' ? 'ראשית' : sys.yemotChatExt}
                             </strong>
                           </span>
                           <span>
-                            שלוחת ניהול טלפוני:{' '}
+                            שלוחת ניהול מאוחדת:{' '}
                             <strong className="text-slate-200 font-mono">
                               {sys.yemotAdminExt || 'לא הוגדרה'}
                             </strong>
                           </span>
+                          {sys.forumSummary && (
+                            <span>
+                              מודל סינון פורומים:{' '}
+                              <strong className="text-amber-300 font-mono">
+                                {sys.forumSummary.extensions?.rec || '—'} → {sys.forumSummary.extensions?.tgtOk || '—'} ({sys.forumSummary.rulesCount} חוקים)
+                              </strong>
+                            </span>
+                          )}
                           <span>
                             שיחות היום:{' '}
                             <strong className="text-emerald-300 font-mono tabular-nums">
@@ -1964,6 +2477,20 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
                               {sys.totalCallersInMemory}
                             </strong>
                           </span>
+                          {sys.unifiedSystemCredits && (
+                            <span>
+                              חישוב כפול:{' '}
+                              <strong className="text-amber-300 font-mono tabular-nums">
+                                משתמש 2×: {Math.round(sys.unifiedSystemCredits.retailCreditsUsed || 0)} נוצלו (יתרה{' '}
+                                {Math.round(sys.unifiedSystemCredits.retailCreditsBalance || 0)})
+                              </strong>{' '}
+                              |{' '}
+                              <strong className="text-rose-300 font-mono tabular-nums">
+                                אמיתי: {(sys.unifiedSystemCredits.actualCreditsUsed || 0).toFixed(1)} (₪
+                                {(sys.unifiedSystemCredits.actualCostIls || 0).toFixed(2)})
+                              </strong>
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -2102,6 +2629,73 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
                           )}
                         </div>
                       </div>
+
+                      {/* Per-System Dual-Ledger Breakdown & Credit Grant */}
+                      {sys.unifiedSystemCredits && (
+                        <div className="p-3.5 rounded-xl bg-slate-950 border border-amber-400/25 space-y-3 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-4">
+                              <span className="font-bold text-amber-300">
+                                קרדיטים של המודל (2×): יתרה{' '}
+                                <span className="font-mono">
+                                  {Math.round(sys.unifiedSystemCredits.retailCreditsBalance || 0)}
+                                </span>{' '}
+                                · נוצלו{' '}
+                                <span className="font-mono">
+                                  {Math.round(sys.unifiedSystemCredits.retailCreditsUsed || 0)}
+                                </span>
+                              </span>
+                              <span className="font-bold text-rose-300">
+                                עלות ספק בפועל: אמיתי{' '}
+                                <span className="font-mono">
+                                  {(sys.unifiedSystemCredits.actualCreditsUsed || 0).toFixed(1)} (₪
+                                  {(sys.unifiedSystemCredits.actualCostIls || 0).toFixed(2)})
+                                </span>
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="number"
+                                step={50}
+                                dir="ltr"
+                                value={sysGrantInputs[sys.yemotNumber] || ''}
+                                onChange={(e) =>
+                                  setSysGrantInputs((prev) => ({
+                                    ...prev,
+                                    [sys.yemotNumber]: e.target.value,
+                                  }))
+                                }
+                                placeholder="+/- קרדיטים"
+                                className="w-28 px-2.5 py-1.5 rounded-lg bg-[#070A12] border border-slate-800 text-xs text-white font-mono"
+                              />
+                              <button
+                                type="button"
+                                disabled={grantingSysId === sys.yemotNumber}
+                                onClick={() => handleGrantSystemCredits(sys.yemotNumber)}
+                                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                              >
+                                {grantingSysId === sys.yemotNumber ? 'מעדכן...' : 'הוסף/הפחת קרדיטים'}
+                              </button>
+                            </div>
+                          </div>
+
+                          {sys.unifiedSystemCredits.byKeyId &&
+                            Object.keys(sys.unifiedSystemCredits.byKeyId).length > 0 && (
+                              <div className="flex flex-wrap gap-2 pt-1">
+                                {Object.entries(sys.unifiedSystemCredits.byKeyId).map(([kid, ks]) => (
+                                  <span
+                                    key={kid}
+                                    className="px-2.5 py-1 rounded-lg bg-black/50 border border-slate-800 text-[11px] text-slate-300 font-mono"
+                                  >
+                                    {ks.keyLabel} ({ks.provider}): אמיתי {ks.actualCredits.toFixed(1)} · 2×{' '}
+                                    {Math.round(ks.retailCredits)}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                        </div>
+                      )}
 
                       {/* Bound Anti-Cloning Links */}
                       <div className="p-3 rounded-xl bg-slate-950 border border-cyan-500/25 space-y-1.5 text-xs">
@@ -2490,6 +3084,576 @@ export const SuperAdminScreen: React.FC<SuperAdminScreenProps> = ({
             })}
           </div>
         </>
+      )}
+
+      {/* TAB 4: COMPANY SUPPORT INBOX (ISOLATED REPLIES TO USER TTS/WEB) + P2P MARKETPLACE OVERSIGHT */}
+      {activeVaultTab === 'support_inbox' && (
+        <div className="space-y-6">
+          <div className="glass-card rounded-2xl p-6 border border-emerald-500/30 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+              <div>
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Inbox className="w-5 h-5 text-emerald-400" />
+                  פניות והודעות שהשאירו משתמשים לחברה ({supportMessages.length})
+                </h2>
+                <p className="text-xs text-slate-300 mt-1">
+                  הקלד כאן תשובה לכל פנייה — התשובה תישמר <strong className="text-emerald-300">בנפרד רק למשתמש ששלח אותה</strong> ותוקרא לו בקול אוטומטית בהקראת טקסט בשלוחת &quot;הודעות מהחברה&quot; (שלוחה 6) ובאתר.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {(['all', 'pending', 'replied'] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setSupportFilter(f)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                      supportFilter === f
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'bg-slate-900 text-slate-300 border border-slate-800'
+                    }`}
+                  >
+                    {f === 'all' ? 'הכל' : f === 'pending' ? 'ממתינות לתשובה' : 'נענו'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {supportMessages.length === 0 ? (
+              <div className="p-8 rounded-xl bg-[#070A12] border border-slate-800 text-center text-xs text-slate-400">
+                לא התקבלו עדיין הודעות לחברה מהאתר או משלוחת הטלפון.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {supportMessages
+                  .filter((m) => (supportFilter === 'all' ? true : m.status === supportFilter))
+                  .map((m) => (
+                    <div
+                      key={m.id}
+                      className="p-4 rounded-xl bg-[#070A12] border border-slate-800 space-y-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`px-2 py-0.5 rounded font-bold text-[11px] ${
+                              m.status === 'replied'
+                                ? 'bg-emerald-500/15 border border-emerald-500/35 text-emerald-300'
+                                : 'bg-amber-500/15 border border-amber-500/35 text-amber-300'
+                            }`}
+                          >
+                            {m.status === 'replied' ? 'נענתה (מוכנה לשמיעה בשלוחה)' : 'ממתינה לתשובתך'}
+                          </span>
+                          <span dir="ltr" className="px-2 py-0.5 rounded bg-slate-900 text-amber-300 font-mono font-bold">
+                            מערכת {m.tenantSys}
+                          </span>
+                          <span className="font-bold text-white">{m.subject}</span>
+                          <span className="text-slate-400">
+                            · {m.senderName} ({m.senderPhone || 'ללא טלפון'}) ·{' '}
+                            {m.source === 'phone' ? 'הוקלט בטלפון' : 'מהאתר'}
+                          </span>
+                        </div>
+                        <span className="text-slate-500 font-mono">
+                          {new Date(m.createdAt).toLocaleString('he-IL')}
+                        </span>
+                      </div>
+
+                      <p className="text-slate-200 whitespace-pre-wrap leading-relaxed bg-slate-950/80 p-3 rounded-lg border border-slate-800/80">
+                        {m.message}
+                      </p>
+
+                      {m.adminReply && (
+                        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-100">
+                          <strong className="text-emerald-300 block mb-1">
+                            תשובתך שנשלחה למשתמש {m.tenantSys}:
+                          </strong>
+                          {m.adminReply}
+                        </div>
+                      )}
+
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <textarea
+                          rows={2}
+                          value={replyDrafts[m.id] ?? ''}
+                          onChange={(e) =>
+                            setReplyDrafts((prev) => ({ ...prev, [m.id]: e.target.value }))
+                          }
+                          placeholder="הקלד כאן תשובה מותאמת שתישלח למשתמש ותוקרא לו בקול בשלוחת ההודעות מהחברה..."
+                          className="flex-1 rounded-xl bg-slate-950 border border-slate-800 focus:border-emerald-400/60 px-3.5 py-2 text-xs text-white"
+                        />
+                        <button
+                          type="button"
+                          disabled={sendingReplyId === m.id}
+                          onClick={() => handleReplySupportMessage(m.id)}
+                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer disabled:opacity-50 shrink-0"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>{sendingReplyId === m.id ? 'שולח...' : 'שלח והפעל הקראת טקסט'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+
+          {/* P2P Marketplace & Escrow Dispute Oversight */}
+          <div className="glass-card rounded-2xl p-6 border border-amber-500/30 space-y-4">
+            <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <ArrowLeftRight className="w-5 h-5 text-amber-400" />
+              פיקוח ובקרת מסחר P2P בקרדיטים ({marketListings.length} עסקאות) · {marketPurchases.length} רכישות חבילות
+            </h3>
+
+            {marketListings.length === 0 ? (
+              <div className="p-6 rounded-xl bg-[#070A12] border border-slate-800 text-xs text-slate-400 text-center">
+                אין עדיין הצעות מסחר בקרדיטים.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {marketListings.map((l) => (
+                  <div
+                    key={l.id}
+                    className="p-3.5 rounded-xl bg-[#070A12] border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs"
+                  >
+                    <div>
+                      <span className="font-bold text-amber-300 font-mono">
+                        {l.creditsAmount} קרדיטים
+                      </span>{' '}
+                      ב-₪{l.askingPriceIls} · מוכר: <span className="font-mono">{l.sellerSys}</span>
+                      {l.buyerSys ? ` · קונה: ${l.buyerSys}` : ''} ·{' '}
+                      <span className="text-sky-300 font-bold">{l.status}</span>
+                    </div>
+
+                    {(l.status === 'awaiting_transfer' || l.status === 'transfer_marked') && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={resolvingDisputeId === l.id}
+                          onClick={() => handleResolveDispute(l.id, 'release')}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold cursor-pointer"
+                        >
+                          שחרר קרדיטים לקונה
+                        </button>
+                        <button
+                          type="button"
+                          disabled={resolvingDisputeId === l.id}
+                          onClick={() => handleResolveDispute(l.id, 'cancel')}
+                          className="px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 font-bold cursor-pointer"
+                        >
+                          החזר למוכר
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: GLOBAL COMPANY CUSTOMER SERVICE AI CHAT + PHONE/WEB FORUM SETTINGS & MODERATION */}
+      {activeVaultTab === 'cs_and_forum' && (
+        <div className="space-y-6">
+          {/* Global Company Customer Service Chat Configuration */}
+          <form
+            onSubmit={handleSaveCompanyCs}
+            className="glass-card rounded-2xl p-6 border border-sky-500/30 space-y-5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <Headphones className="w-5 h-5 text-sky-400" />
+                  שלוחת צ׳אט שירות לקוחות גלובלית על החברה (זהה בכל המערכות והאתר)
+                </h2>
+                <p className="text-xs text-slate-300 mt-1">
+                  מגדירים כאן פעם אחת בלבד — המידע משרת אוטומטית את כל מערכות הלקוחות באתר ובשלוחה 5 בטלפון!
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-white cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={csDraft.enabled}
+                  onChange={(e) => setCsDraft((prev) => ({ ...prev, enabled: e.target.checked }))}
+                  className="w-4 h-4 accent-sky-400"
+                />
+                <span>הפעל שירות לקוחות AI גלובלי</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">שם החברה</label>
+                <input
+                  type="text"
+                  value={csDraft.companyName}
+                  onChange={(e) => setCsDraft((prev) => ({ ...prev, companyName: e.target.value }))}
+                  className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">סלוגן / תיאור קצר</label>
+                <input
+                  type="text"
+                  value={csDraft.tagline}
+                  onChange={(e) => setCsDraft((prev) => ({ ...prev, tagline: e.target.value }))}
+                  className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">שעות פעילות ותמיכה</label>
+                <input
+                  type="text"
+                  value={csDraft.supportHours}
+                  onChange={(e) => setCsDraft((prev) => ({ ...prev, supportHours: e.target.value }))}
+                  className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">טלפון תמיכה</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={csDraft.contactPhone}
+                    onChange={(e) => setCsDraft((prev) => ({ ...prev, contactPhone: e.target.value }))}
+                    className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">מייל תמיכה</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={csDraft.contactEmail}
+                    onChange={(e) => setCsDraft((prev) => ({ ...prev, contactEmail: e.target.value }))}
+                    className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">אודות החברה (מידע שמוזרק לצ׳אט)</label>
+                <textarea
+                  rows={3}
+                  value={csDraft.aboutCompany}
+                  onChange={(e) => setCsDraft((prev) => ({ ...prev, aboutCompany: e.target.value }))}
+                  className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">שירותים וחבילות קרדיטים</label>
+                <textarea
+                  rows={3}
+                  value={csDraft.servicesAndPackages}
+                  onChange={(e) =>
+                    setCsDraft((prev) => ({ ...prev, servicesAndPackages: e.target.value }))
+                  }
+                  className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">משפט פתיחה של נציג החברה</label>
+                <textarea
+                  rows={2}
+                  value={csDraft.greetingText}
+                  onChange={(e) => setCsDraft((prev) => ({ ...prev, greetingText: e.target.value }))}
+                  className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">הנחיות מיוחדות לנציג AI</label>
+                <textarea
+                  rows={2}
+                  value={csDraft.systemInstructions}
+                  onChange={(e) =>
+                    setCsDraft((prev) => ({ ...prev, systemInstructions: e.target.value }))
+                  }
+                  className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={savingCs}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-glow text-xs font-extrabold cursor-pointer disabled:opacity-50"
+              >
+                <Check className="w-4 h-4" />
+                <span>{savingCs ? 'שומר...' : 'שמור הגדרות שירות לקוחות גלובלי'}</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Centralized Phone Forum Configuration */}
+          <form
+            onSubmit={handleSavePhoneForum}
+            className="glass-card rounded-2xl p-6 border border-amber-500/30 space-y-5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <MessageSquare className="w-5 h-5 text-amber-400" />
+                  שליטה מרכזית על פורום המשתמשים הטלפוני (שלוחה 8) והאתר
+                </h2>
+                <p className="text-xs text-slate-300 mt-1">
+                  קבע כאן את הפתיח, הנושאים (מקשי DTMF), הרשאות פרסום/תגובה/דירוג מהטלפון ואישור פוסטים מוקלטים.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-white cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={phoneForumDraft.enabled}
+                  onChange={(e) =>
+                    setPhoneForumDraft((prev) => ({ ...prev, enabled: e.target.checked }))
+                  }
+                  className="w-4 h-4 accent-amber-400"
+                />
+                <span>הפעל פורום טלפוני בשלוחה 8</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">הודעת פתיחה בשלוחה 8</label>
+                <input
+                  type="text"
+                  value={phoneForumDraft.welcomePrompt}
+                  onChange={(e) =>
+                    setPhoneForumDraft((prev) => ({ ...prev, welcomePrompt: e.target.value }))
+                  }
+                  className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">אורך הקלטה מקסימלי (שנ׳)</label>
+                  <input
+                    type="number"
+                    min={15}
+                    max={300}
+                    dir="ltr"
+                    value={phoneForumDraft.maxRecordingSeconds}
+                    onChange={(e) =>
+                      setPhoneForumDraft((prev) => ({
+                        ...prev,
+                        maxRecordingSeconds: Number(e.target.value) || 90,
+                      }))
+                    }
+                    className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">תגובות להקראה לכל פוסט</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    dir="ltr"
+                    value={phoneForumDraft.readRepliesCount}
+                    onChange={(e) =>
+                      setPhoneForumDraft((prev) => ({
+                        ...prev,
+                        readRepliesCount: Number(e.target.value) || 3,
+                      }))
+                    }
+                    className="w-full rounded-xl bg-[#070A12] border border-slate-800 px-3.5 py-2.5 text-white font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              {(
+                [
+                  ['allowPhonePosting', 'אפשר פתיחת נושאים חדשים בטלפון'],
+                  ['allowPhoneReplies', 'אפשר הקלטת תגובות בטלפון'],
+                  ['allowPhoneRating', 'אפשר דירוג והמלצה מהטלפון'],
+                  ['requireModerationForPhonePosts', 'דרוש אישור מנהל לפני פרסום מהטלפון'],
+                ] as const
+              ).map(([key, label]) => (
+                <label
+                  key={key}
+                  className="p-3 rounded-xl bg-[#070A12] border border-slate-800 flex items-center gap-2 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={phoneForumDraft[key]}
+                    onChange={(e) =>
+                      setPhoneForumDraft((prev) => ({ ...prev, [key]: e.target.checked }))
+                    }
+                    className="accent-amber-400"
+                  />
+                  <span className="text-slate-200">{label}</span>
+                </label>
+              ))}
+            </div>
+
+            {/* Editable Forum Topics */}
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-amber-300">נושאי הפורום ומקשי בחירה בטלפון:</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPhoneForumDraft((prev) => ({
+                      ...prev,
+                      topics: [
+                        ...(prev.topics || []),
+                        {
+                          id: `topic_${Date.now()}`,
+                          label: 'נושא חדש',
+                          description: '',
+                          dtmfKey: String((prev.topics?.length || 0) + 1),
+                        },
+                      ],
+                    }))
+                  }
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>הוסף נושא</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {(phoneForumDraft.topics || []).map((t, idx) => (
+                  <div
+                    key={t.id}
+                    className="p-3 rounded-xl bg-[#070A12] border border-slate-800 flex items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={t.dtmfKey}
+                      onChange={(e) => {
+                        const next = [...phoneForumDraft.topics];
+                        next[idx] = { ...t, dtmfKey: e.target.value };
+                        setPhoneForumDraft((prev) => ({ ...prev, topics: next }));
+                      }}
+                      className="w-12 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-amber-300 font-mono text-center"
+                      title="מקש טלפון"
+                    />
+                    <input
+                      type="text"
+                      value={t.label}
+                      onChange={(e) => {
+                        const next = [...phoneForumDraft.topics];
+                        next[idx] = { ...t, label: e.target.value };
+                        setPhoneForumDraft((prev) => ({ ...prev, topics: next }));
+                      }}
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-white"
+                      placeholder="שם הנושא"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPhoneForumDraft((prev) => ({
+                          ...prev,
+                          topics: prev.topics.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="p-1.5 rounded-lg text-rose-300 hover:bg-rose-500/15 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={savingPhoneForum}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl btn-glow text-xs font-extrabold cursor-pointer disabled:opacity-50"
+              >
+                <Check className="w-4 h-4" />
+                <span>{savingPhoneForum ? 'שומר...' : 'שמור הגדרות פורום טלפוני וקהילה'}</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Forum Posts Moderation */}
+          <div className="glass-card rounded-2xl p-6 border border-slate-800 space-y-4">
+            <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <Coins className="w-4 h-4 text-amber-400" />
+              ניהול, נעיצה ואישור הודעות בפורום ({forumPosts.length})
+            </h3>
+            {forumPosts.length === 0 ? (
+              <div className="p-6 rounded-xl bg-[#070A12] border border-slate-800 text-xs text-slate-400 text-center">
+                אין עדיין פוסטים בפורום הקהילה.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {forumPosts.map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-4 rounded-xl bg-[#070A12] border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="space-y-1 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`px-2 py-0.5 rounded font-bold text-[10px] ${
+                            p.approved
+                              ? 'bg-emerald-500/15 text-emerald-300'
+                              : 'bg-amber-500/15 text-amber-300'
+                          }`}
+                        >
+                          {p.approved ? 'מאושר' : 'ממתין לאישור'}
+                        </span>
+                        {p.pinned && (
+                          <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px] inline-flex items-center gap-1">
+                            <Pin className="w-3 h-3" />
+                            נעוץ
+                          </span>
+                        )}
+                        <span className="font-bold text-white">{p.title}</span>
+                        <span className="text-slate-400">
+                          ({p.topicLabel} · @{p.authorUsername} ·{' '}
+                          {p.source === 'phone' ? 'טלפון' : 'אתר'})
+                        </span>
+                      </div>
+                      <p className="text-slate-400 line-clamp-2">{p.body}</p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {!p.approved && (
+                        <button
+                          type="button"
+                          disabled={moderatingPostId === p.id}
+                          onClick={() => handleModerateForumPost(p.id, 'approve')}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold cursor-pointer"
+                        >
+                          אשר לפרסום
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={moderatingPostId === p.id}
+                        onClick={() =>
+                          handleModerateForumPost(p.id, p.pinned ? 'unpin' : 'pin')
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-200 font-bold cursor-pointer"
+                      >
+                        {p.pinned ? 'בטל נעיצה' : 'נעץ למעלה'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={moderatingPostId === p.id}
+                        onClick={() => handleModerateForumPost(p.id, 'delete')}
+                        className="p-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 cursor-pointer"
+                        title="מחק פוסט"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

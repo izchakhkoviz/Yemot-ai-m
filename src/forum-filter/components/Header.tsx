@@ -37,84 +37,82 @@ export const Header: React.FC<HeaderProps> = ({
   onShareLink,
 }) => {
   return (
-    <header className="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-50">
+    <header className="bg-[#07090f]/90 backdrop-blur-xl border-b border-white/10 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           
-          {/* Logo & Brand for שלוחת ניהול פורומים */}
-          <ForumLogo size="sm" subtitle="בימות המשיח" />
+          {/* Logo & Brand */}
+          <ForumLogo size="sm" subtitle="השלוחה החכמה המאוחדת · בימות המשיח" />
 
           {/* Center Tabs Navigation */}
           {system && (
-            <nav className="hidden md:flex items-center gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+            <nav className="hidden md:flex items-center gap-1 bg-black/50 p-1 rounded-2xl border border-white/10">
               <button
                 onClick={() => setActiveTab('extensions')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'extensions'
-                    ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'btn-glow font-extrabold'
+                    : 'text-slate-400 hover:text-amber-200 hover:bg-white/5 font-medium'
                 }`}
               >
-                ⚙️ ניהול שלוחות והתקנה
+                ניהול שלוחות והתקנה
               </button>
               <button
                 onClick={() => setActiveTab('voices')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'voices'
-                    ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'btn-glow font-extrabold'
+                    : 'text-slate-400 hover:text-amber-200 hover:bg-white/5 font-medium'
                 }`}
               >
-                🎙️ קולות והקראה
+                קולות והקראה
               </button>
               <button
                 onClick={() => setActiveTab('filter')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'filter'
-                    ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'btn-glow font-extrabold'
+                    : 'text-slate-400 hover:text-amber-200 hover:bg-white/5 font-medium'
                 }`}
               >
-                🛡️ הגדרות הסינון ו-AI
+                כללי סינון ו-AI
               </button>
               <button
                 onClick={() => setActiveTab('info')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'info'
-                    ? 'bg-indigo-600 text-white shadow-sm font-semibold'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'btn-glow font-extrabold'
+                    : 'text-slate-400 hover:text-amber-200 hover:bg-white/5 font-medium'
                 }`}
               >
-                🔌 פרטי השלוחה בקיצור
+                פרטי שלוחה וקוד
               </button>
             </nav>
           )}
 
-          {/* Action buttons & Account (Scrollable horizontally if needed on smaller screens) */}
+          {/* Action buttons & Account */}
           <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto scroll-touch no-scrollbar py-1 shrink-0 max-w-[68%] sm:max-w-none">
             
-            {/* Connection Test Button ("בדיקה") - Always visible and accessible on all screens */}
             {system && (
               <button
                 type="button"
                 onClick={onOpenConnectionTest}
                 title="בדוק חיבור לשרתי ימות המשיח"
-                className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 bg-cyan-950/40 hover:bg-cyan-900/60 text-cyan-300 hover:text-white rounded-xl text-xs font-bold border border-cyan-500/30 transition-all cursor-pointer shadow-sm shrink-0"
+                className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 rounded-xl text-xs font-bold border border-emerald-500/30 transition-all cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <Server className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <Server className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>בדיקה</span>
               </button>
             )}
 
-            {/* Share Link Button */}
             {onShareLink && (
               <button
                 type="button"
                 onClick={onShareLink}
                 title="שיתוף / העתקת קישור המערכת לפתיחה בדפדפן"
-                className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 hover:text-white rounded-xl text-xs font-bold border border-indigo-500/40 transition-all cursor-pointer shadow-sm shrink-0"
+                className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 rounded-xl text-xs font-bold border border-amber-500/30 transition-all cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <Share2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                <Share2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span className="hidden sm:inline">שיתוף קישור</span>
               </button>
             )}
@@ -126,18 +124,19 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={onRefresh}
                   disabled={isRefreshing}
                   title="רענן נתונים מימות המשיח"
-                  className="p-1.5 sm:p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-xl transition-colors cursor-pointer shrink-0"
+                  className="p-1.5 sm:p-2 text-slate-400 hover:text-amber-300 hover:bg-white/5 rounded-xl transition-colors cursor-pointer shrink-0"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isRefreshing ? 'animate-spin text-indigo-400' : ''}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isRefreshing ? 'animate-spin text-amber-400' : ''}`} />
                 </button>
 
-                {/* Discreet subtle lock trigger - disguised with no label */}
+                {/* Discreet subtle lock trigger */}
                 <button
                   type="button"
                   onClick={onOpenPermissions}
-                  className="p-1 sm:p-1.5 text-slate-600 hover:text-slate-400 rounded-lg transition-colors cursor-pointer shrink-0 opacity-40 hover:opacity-100"
+                  className="p-1 sm:p-1.5 text-slate-500 hover:text-amber-300 rounded-lg transition-colors cursor-pointer shrink-0 opacity-60 hover:opacity-100"
+                  title="מנהל ראשי והרשאות"
                 >
-                  <Lock className="w-3 h-3 text-slate-500" />
+                  <Lock className="w-3.5 h-3.5" />
                 </button>
 
                 {/* Save button */}
@@ -145,10 +144,10 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={onSave}
                   disabled={isSaving}
-                  className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold shadow transition-all shrink-0 ${
+                  className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs transition-all shrink-0 whitespace-nowrap cursor-pointer ${
                     hasUnsavedChanges
-                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white animate-pulse'
-                      : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                      ? 'btn-glow font-extrabold'
+                      : 'bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-semibold'
                   }`}
                 >
                   <Save className={`w-3.5 h-3.5 ${isSaving ? 'animate-spin' : ''}`} />
@@ -157,27 +156,27 @@ export const Header: React.FC<HeaderProps> = ({
                 </button>
 
                 {/* System Badge */}
-                <div className="flex items-center gap-1.5 bg-slate-950/80 border border-slate-800 px-2 sm:px-2.5 py-1.5 rounded-xl shrink-0">
-                  <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                <div className="flex items-center gap-1.5 bg-black/50 border border-white/10 px-2 sm:px-2.5 py-1.5 rounded-xl shrink-0">
+                  <div className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                   <div className="flex flex-col text-right leading-none">
                     <span className="text-[9px] text-slate-400">קו:</span>
-                    <span className="text-[11px] sm:text-xs font-bold text-white tracking-wider font-mono">
+                    <span className="text-[11px] sm:text-xs font-bold text-white tracking-wider font-mono tabular-nums">
                       {system.sys}
                     </span>
                   </div>
                   {system.isDemo && (
-                    <span className="text-[9px] bg-amber-500/20 text-amber-300 px-1 py-0.2 rounded border border-amber-500/30">
+                    <span className="text-[9px] bg-amber-500/20 text-amber-300 px-1 py-0.5 rounded border border-amber-500/30">
                       דמו
                     </span>
                   )}
                 </div>
 
-                {/* Prominent Switch System / Logout Button */}
+                {/* Switch System / Logout Button */}
                 <button
                   type="button"
                   onClick={onLogout}
                   title="החלף חיבור למערכת ימות המשיח אחרת (התנתקות)"
-                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-rose-950/30 hover:bg-rose-900/50 text-rose-300 hover:text-white border border-rose-500/30 hover:border-rose-500/50 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm shrink-0"
+                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-rose-950/30 hover:bg-rose-900/50 text-rose-300 hover:text-white border border-rose-500/30 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <LogOut className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                   <span className="hidden sm:inline">החלף מערכת</span>
@@ -188,7 +187,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onOpenLogin}
-                className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-indigo-600/30 transition-all shrink-0"
+                className="flex items-center gap-1.5 px-4 py-2 btn-glow rounded-xl text-xs transition-all shrink-0 cursor-pointer"
               >
                 <span>התחבר למערכת</span>
               </button>
@@ -197,91 +196,87 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Mobile navigation horizontal swipeable strip with ALL tabs and utility buttons */}
+      {/* Mobile navigation strip */}
       {system && (
-        <div className="md:hidden border-t border-slate-800/80 bg-slate-950/95 py-2 px-2.5 overflow-x-auto scroll-touch no-scrollbar whitespace-nowrap flex items-center gap-1.5">
+        <div className="md:hidden border-t border-white/10 bg-[#050609]/95 py-2 px-2.5 overflow-x-auto scroll-touch no-scrollbar whitespace-nowrap flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setActiveTab('extensions')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
-              activeTab === 'extensions' ? 'text-indigo-200 bg-indigo-600 shadow-sm' : 'text-slate-400 hover:text-white bg-slate-900/80 border border-slate-800'
+            className={`px-3 py-1.5 rounded-xl text-xs shrink-0 whitespace-nowrap transition-all ${
+              activeTab === 'extensions' ? 'btn-glow font-extrabold' : 'text-slate-400 hover:text-white bg-white/5 border border-white/10 font-bold'
             }`}
           >
-            ⚙️ שלוחות
+            שלוחות
           </button>
           
           <button
             type="button"
             onClick={() => setActiveTab('voices')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
-              activeTab === 'voices' ? 'text-indigo-200 bg-indigo-600 shadow-sm' : 'text-slate-400 hover:text-white bg-slate-900/80 border border-slate-800'
+            className={`px-3 py-1.5 rounded-xl text-xs shrink-0 whitespace-nowrap transition-all ${
+              activeTab === 'voices' ? 'btn-glow font-extrabold' : 'text-slate-400 hover:text-white bg-white/5 border border-white/10 font-bold'
             }`}
           >
-            🎙️ קולות
+            קולות
           </button>
           
           <button
             type="button"
             onClick={() => setActiveTab('filter')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
-              activeTab === 'filter' ? 'text-indigo-200 bg-indigo-600 shadow-sm' : 'text-slate-400 hover:text-white bg-slate-900/80 border border-slate-800'
+            className={`px-3 py-1.5 rounded-xl text-xs shrink-0 whitespace-nowrap transition-all ${
+              activeTab === 'filter' ? 'btn-glow font-extrabold' : 'text-slate-400 hover:text-white bg-white/5 border border-white/10 font-bold'
             }`}
           >
-            🛡️ סינון ו-AI
+            סינון ו-AI
           </button>
           
           <button
             type="button"
             onClick={() => setActiveTab('info')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
-              activeTab === 'info' ? 'text-indigo-200 bg-indigo-600 shadow-sm' : 'text-slate-400 hover:text-white bg-slate-900/80 border border-slate-800'
+            className={`px-3 py-1.5 rounded-xl text-xs shrink-0 whitespace-nowrap transition-all ${
+              activeTab === 'info' ? 'btn-glow font-extrabold' : 'text-slate-400 hover:text-white bg-white/5 border border-white/10 font-bold'
             }`}
           >
-            🔌 פרטי שלוחה
+            פרטי שלוחה
           </button>
 
-          {/* Connection Test Button ("בדיקה") prominently inside the swipeable strip */}
           <button
             type="button"
             onClick={onOpenConnectionTest}
             title="בדוק חיבור לשרתי ימות המשיח"
-            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-300 border border-cyan-500/40 flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-sm"
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-950/40 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5 shrink-0 transition-all cursor-pointer"
           >
-            <Server className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-            <span>🔍 בדיקה</span>
+            <Server className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span>בדיקה</span>
           </button>
 
-          {/* Switch System Button */}
           <button
             type="button"
             onClick={onLogout}
             title="החלף חיבור למערכת אחרת"
-            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-500/40 flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-sm"
+            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-950/40 text-rose-300 border border-rose-500/30 flex items-center gap-1.5 shrink-0 transition-all cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5 text-rose-400 shrink-0" />
             <span>החלף קו</span>
           </button>
 
-          {/* Share Link */}
           {onShareLink && (
             <button
               type="button"
               onClick={onShareLink}
               title="שיתוף קישור המערכת"
-              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-950/40 hover:bg-indigo-900/60 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5 shrink-0 transition-all cursor-pointer"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/10 text-amber-300 border border-amber-500/30 flex items-center gap-1.5 shrink-0 transition-all cursor-pointer"
             >
-              <Share2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+              <Share2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span>שיתוף</span>
             </button>
           )}
 
-          {/* Discreet lock icon at the very end of the scroll strip - small and unlabelled */}
           <button
             type="button"
             onClick={onOpenPermissions}
-            className="p-1.5 text-slate-700 hover:text-slate-400 transition-colors shrink-0 opacity-40 hover:opacity-90 cursor-pointer"
+            className="p-1.5 text-slate-500 hover:text-amber-300 transition-colors shrink-0 opacity-60 hover:opacity-100 cursor-pointer"
           >
-            <Lock className="w-3 h-3 text-slate-500" />
+            <Lock className="w-3.5 h-3.5" />
           </button>
         </div>
       )}

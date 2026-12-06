@@ -206,6 +206,135 @@ export interface ExtensionSummary {
   memoryCallersCount: number;
 }
 
+export interface ApiKeyCreditPool {
+  keyId: string;
+  keyLabel: string;
+  provider: string;
+  loadedCredits: number;
+  actualSpentCredits: number;
+  actualSpentIls: number;
+  retailBilledCredits: number;
+  retailBilledIls: number;
+  requests: number;
+  tokens: number;
+  lastUsedAt?: string;
+}
+
+export interface PlatformUsageStat {
+  provider: string;
+  requests: number;
+  tokens: number;
+  actualCredits: number;
+  actualCostIls: number;
+  retailCredits: number;
+  retailCostIls: number;
+  lastUsedAt?: string;
+}
+
+export interface UnifiedSystemCreditsSummary {
+  chatRequests: number;
+  forumRequests: number;
+  ttsSttRequests: number;
+  customerServiceRequests?: number;
+  totalRequests?: number;
+  estimatedTokens?: number;
+  estimatedCostIls?: number;
+  actualCreditsUsed?: number;
+  actualCostIls?: number;
+  retailCreditsUsed?: number;
+  retailCostIls?: number;
+  retailCreditsBalance?: number;
+  retailCreditsInEscrow?: number;
+  retailCreditsPurchased?: number;
+  retailCreditsSold?: number;
+  retailCreditsBoughtP2P?: number;
+  creditAllowanceIls?: number;
+  allowanceIls?: number;
+  remainingAllowanceIls?: number;
+  byProvider?: Record<
+    string,
+    {
+      requests: number;
+      tokens: number;
+      actualCredits: number;
+      actualCostIls: number;
+      retailCredits: number;
+    }
+  >;
+  byKeyId?: Record<
+    string,
+    {
+      keyLabel: string;
+      provider: string;
+      requests: number;
+      tokens: number;
+      actualCredits: number;
+      actualCostIls: number;
+      retailCredits: number;
+    }
+  >;
+  lastActivityAt?: string;
+}
+
+export interface UnifiedCreditsSummary {
+  totalRequests: number;
+  chatAiRequests: number;
+  forumFilterRequests: number;
+  ttsSttRequests: number;
+  customerServiceRequests?: number;
+  estimatedTokens?: number;
+  estimatedCostIls?: number;
+  actualCreditsTotal?: number;
+  actualCostIlsTotal?: number;
+  retailCreditsTotal?: number;
+  retailRevenueIlsTotal?: number;
+  retailMarkupMultiplier?: number;
+  retailCreditsBalance?: number;
+  retailCreditsInEscrow?: number;
+  retailCreditsPurchased?: number;
+  retailCreditsUsed?: number;
+  retailCreditsSold?: number;
+  retailCreditsBoughtP2P?: number;
+  userCustomBalanceIls?: number;
+  hasUserSetBalance?: boolean;
+  defaultPerSystemAllowanceIls?: number;
+  hasActiveAiKey?: boolean;
+  lastUpdated?: string;
+  systemStats?: UnifiedSystemCreditsSummary;
+  perSystem?: Record<string, UnifiedSystemCreditsSummary>;
+  keyPools?: Record<string, ApiKeyCreditPool>;
+  byPlatform?: Record<string, PlatformUsageStat>;
+}
+
+export interface ForumSummarySnapshot {
+  sys: string;
+  isAuthorized: boolean;
+  isTrial: boolean;
+  trialClaimed: boolean;
+  validity: string;
+  daysRemaining: number;
+  extensions: {
+    rec?: string;
+    adm?: string;
+    tgtOk?: string;
+    tgtPend?: string;
+    arcOk?: string;
+    arcNo?: string;
+    sysMsg?: number;
+  };
+  rulesCount: number;
+  rejectedCount: number;
+  voices?: {
+    menu?: { mode?: string; gv?: string; ev?: string };
+    msg?: { mode?: string; gv?: string; ev?: string };
+    rsn?: { mode?: string; gv?: string; ev?: string };
+    allowedEngineMode?: string;
+  };
+  allowedVoiceProviders: string[];
+  hasSystemAiKey: boolean;
+  source?: string;
+}
+
 export interface TenantStatus {
   id: string;
   name: string;
@@ -229,6 +358,8 @@ export interface TenantStatus {
   inquiriesCount?: number;
   inquiries?: InquiryRecord[];
   vaultCapabilities?: VaultCapabilitiesSummary;
+  forumSummary?: ForumSummarySnapshot | null;
+  unifiedCredits?: UnifiedCreditsSummary;
   governance?: TenantGovernance;
   globalPolicy?: GlobalSuperAdminPolicy;
   chatApiLink?: string;
@@ -540,6 +671,8 @@ export interface SuperAdminSystemItem {
   adminApiLink: string;
   governance?: TenantGovernance;
   extensions: SuperAdminExtensionDetail[];
+  forumSummary?: ForumSummarySnapshot | null;
+  unifiedSystemCredits?: UnifiedSystemCreditsSummary;
 }
 
 export type ApiKeyProviderType =
@@ -566,6 +699,176 @@ export interface SuperAdminApiKeyItem {
   createdAt: string;
 }
 
+export interface CreditPackage {
+  id: string;
+  name: string;
+  subtitle: string;
+  credits: number;
+  bonusCredits: number;
+  priceIls: number;
+  recommendedFor: string;
+  estimatedVoiceMinutes: number;
+  estimatedForumFilters: number;
+}
+
+export interface CreditEstimateResult {
+  voiceCredits: number;
+  forumCredits: number;
+  ttsCredits: number;
+  csCredits: number;
+  totalCredits: number;
+  estimatedPriceIls: number;
+  recommendedPackage: CreditPackage;
+  rates: {
+    voiceTurnCredits: number;
+    voiceMinuteCredits: number;
+    forumFilterCredits: number;
+    ttsAnnouncementCredits: number;
+    customerServiceTurnCredits: number;
+  };
+}
+
+export interface CreditPurchaseRecord {
+  id: string;
+  tenantSys: string;
+  packageId: string;
+  packageName: string;
+  creditsGranted: number;
+  priceIls: number;
+  paymentMethod: 'credit_card' | 'bit' | 'paybox';
+  cardLast4?: string;
+  cardHolderName?: string;
+  receiptNumber: string;
+  createdAt: string;
+}
+
+export interface CompanySupportMessage {
+  id: string;
+  tenantSys: string;
+  senderName: string;
+  senderPhone: string;
+  source: 'web' | 'phone';
+  subject: string;
+  message: string;
+  status: 'pending' | 'replied';
+  adminReply?: string;
+  repliedAt?: string;
+  heardOnPhone?: boolean;
+  createdAt: string;
+}
+
+export interface GlobalCompanyCsConfig {
+  enabled: boolean;
+  companyName: string;
+  tagline: string;
+  aboutCompany: string;
+  servicesAndPackages: string;
+  supportHours: string;
+  contactPhone: string;
+  contactEmail: string;
+  greetingText: string;
+  systemInstructions: string;
+  updatedAt?: string;
+}
+
+export type MarketplaceListingStatus =
+  | 'open'
+  | 'awaiting_transfer'
+  | 'transfer_marked'
+  | 'completed'
+  | 'cancelled';
+
+export interface CreditMarketplaceListing {
+  id: string;
+  sellerSys: string;
+  sellerName: string;
+  creditsAmount: number;
+  askingPriceIls: number;
+  pricePer100CreditsIls: number;
+  paymentMethod: 'bank_transfer' | 'bit' | 'paybox' | 'bank_and_bit';
+  bankName?: string;
+  bankBranch?: string;
+  bankAccount?: string;
+  accountOwnerName: string;
+  bitPhone?: string;
+  notes?: string;
+  status: MarketplaceListingStatus;
+  buyerSys?: string;
+  buyerName?: string;
+  buyerPhone?: string;
+  transferReference?: string;
+  createdAt: string;
+  reservedAt?: string;
+  transferMarkedAt?: string;
+  completedAt?: string;
+}
+
+export interface ForumUserPublic {
+  id: string;
+  username: string;
+  displayName: string;
+  tenantSys?: string;
+  reputation: number;
+  postsCount: number;
+  repliesCount: number;
+  role: 'member' | 'moderator' | 'admin';
+  createdAt: string;
+}
+
+export interface ForumReply {
+  id: string;
+  authorId: string;
+  authorUsername: string;
+  authorDisplayName: string;
+  body: string;
+  source: 'web' | 'phone';
+  createdAt: string;
+}
+
+export interface ForumPost {
+  id: string;
+  topicId: string;
+  topicLabel: string;
+  title: string;
+  body: string;
+  authorId: string;
+  authorUsername: string;
+  authorDisplayName: string;
+  authorSys?: string;
+  source: 'web' | 'phone';
+  pinned?: boolean;
+  approved: boolean;
+  upvotes: number;
+  upvotedBy: string[];
+  ratings: Record<string, number>;
+  averageRating: number;
+  ratingsCount: number;
+  replies: ForumReply[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ForumTopicConfig {
+  id: string;
+  label: string;
+  description: string;
+  dtmfKey: string;
+}
+
+export interface PhoneForumConfig {
+  enabled: boolean;
+  welcomePrompt: string;
+  allowPhonePosting: boolean;
+  allowPhoneReplies: boolean;
+  allowPhoneRating: boolean;
+  requireModerationForPhonePosts: boolean;
+  maxRecordingSeconds: number;
+  readRepliesCount: number;
+  topics: ForumTopicConfig[];
+  moderationNotes: string;
+  updatedAt?: string;
+}
+
 export interface SuperAdminOverviewResponse {
   ok: boolean;
   serverOrigin: string;
@@ -576,6 +879,13 @@ export interface SuperAdminOverviewResponse {
   systems: SuperAdminSystemItem[];
   apiKeys?: SuperAdminApiKeyItem[];
   globalPolicy?: GlobalSuperAdminPolicy;
+  unifiedCredits?: UnifiedCreditsSummary;
+  companyCsConfig?: GlobalCompanyCsConfig;
+  phoneForumConfig?: PhoneForumConfig;
+  supportMessagesCount?: number;
+  pendingSupportCount?: number;
+  creditPurchasesCount?: number;
+  marketplaceListingsCount?: number;
 }
 
 export const DEFAULT_CONFIG: TenantConfig = {

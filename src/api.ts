@@ -949,6 +949,632 @@ export async function saveSuperAdminGlobalPolicy(
   return data as { ok: boolean; globalPolicy: GlobalSuperAdminPolicy; message: string };
 }
 
+export async function updateSuperAdminCredits(
+  password: string,
+  managerCode: string,
+  payload: {
+    userCustomBalanceIls?: number;
+    defaultPerSystemAllowanceIls?: number;
+    perSystemAllowanceIls?: number;
+    retailCreditsBalance?: number;
+    grantCreditsDelta?: number;
+    sys?: string;
+  }
+): Promise<{ ok: boolean; unifiedCredits: import('./types').UnifiedCreditsSummary; message: string }> {
+  const response = await fetch('/api/super-admin/credits', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-super-password': password.trim(),
+      'x-super-code': managerCode.trim(),
+    },
+    body: JSON.stringify({
+      password: password.trim(),
+      managerCode: managerCode.trim(),
+      ...payload,
+    }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new ApiError(data?.error || 'עדכון הקרדיטים והתקרה נכשל.', response.status);
+  }
+  return data as {
+    ok: boolean;
+    unifiedCredits: import('./types').UnifiedCreditsSummary;
+    message: string;
+  };
+}
 
+export async function setSuperAdminKeyPoolCredits(
+  password: string,
+  managerCode: string,
+  payload: {
+    keyId: string;
+    loadedCredits: number;
+    provider?: string;
+    keyLabel?: string;
+  }
+): Promise<{
+  ok: boolean;
+  pool: import('./types').ApiKeyCreditPool;
+  unifiedCredits: import('./types').UnifiedCreditsSummary;
+  message: string;
+}> {
+  const response = await fetch('/api/super-admin/key-pool', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-super-password': password.trim(),
+      'x-super-code': managerCode.trim(),
+    },
+    body: JSON.stringify({
+      password: password.trim(),
+      managerCode: managerCode.trim(),
+      ...payload,
+    }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new ApiError(data?.error || 'עדכון תקציב המפתח נכשל.', response.status);
+  }
+  return data;
+}
 
+// =============================================================================
+// UNIFIED HUB API CLIENT (Credits Store, Company Inbox, CS Chat, P2P, Forum)
+// =============================================================================
+
+function tenantAuthHeaders(tenantId: string, token: string): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    'x-tenant-id': tenantId.trim(),
+    Authorization: `Bearer ${token.trim()}`,
+  };
+}
+
+export async function fetchCreditPackages(): Promise<{
+  ok: boolean;
+  packages: import('./types').CreditPackage[];
+  rates: import('./types').CreditEstimateResult['rates'];
+}> {
+  const res = await fetch('/api/hub/credits/packages');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'טעינת החבילות נכשלה.', res.status);
+  return data;
+}
+
+export async function estimateCreditUsage(input: {
+  voiceMinutes: number;
+  forumMessages: number;
+  ttsGenerations: number;
+  csTurns: number;
+}): Promise<{ ok: boolean; estimate: import('./types').CreditEstimateResult }> {
+  const res = await fetch('/api/hub/credits/estimate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'חישוב ההערכה נכשל.', res.status);
+  return data;
+}
+
+export async function fetchCreditWallet(
+  tenantId: string,
+  token: string
+): Promise<{
+  ok: boolean;
+  credits: import('./types').UnifiedCreditsSummary;
+  purchases: import('./types').CreditPurchaseRecord[];
+}> {
+  const res = await fetch('/api/hub/credits/wallet', {
+    headers: tenantAuthHeaders(tenantId, token),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'טעינת ארנק הקרדיטים נכשלה.', res.status);
+  return data;
+}
+
+export async function purchaseCreditPackageApi(
+  tenantId: string,
+  token: string,
+  payload: {
+    packageId: string;
+    paymentMethod: 'credit_card' | 'bit' | 'paybox';
+    cardNumber?: string;
+    cardExpiry?: string;
+    cardCvv?: string;
+    cardHolderName?: string;
+  }
+): Promise<{
+  ok: boolean;
+  purchase: import('./types').CreditPurchaseRecord;
+  credits: import('./types').UnifiedCreditsSummary;
+  purchases: import('./types').CreditPurchaseRecord[];
+  message: string;
+}> {
+  const res = await fetch('/api/hub/credits/purchase', {
+    method: 'POST',
+    headers: tenantAuthHeaders(tenantId, token),
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'רכישת החבילה נכשלה.', res.status);
+  return data;
+}
+
+// --- Support Inbox ---
+export async function fetchSupportMessages(
+  tenantId: string,
+  token: string
+): Promise<{ ok: boolean; messages: import('./types').CompanySupportMessage[] }> {
+  const res = await fetch('/api/hub/support-messages', {
+    headers: tenantAuthHeaders(tenantId, token),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'טעינת ההודעות נכשלה.', res.status);
+  return data;
+}
+
+export async function sendSupportMessage(
+  tenantId: string,
+  token: string,
+  payload: { senderName?: string; senderPhone?: string; subject: string; message: string }
+): Promise<{
+  ok: boolean;
+  item: import('./types').CompanySupportMessage;
+  messages: import('./types').CompanySupportMessage[];
+  message: string;
+}> {
+  const res = await fetch('/api/hub/support-messages', {
+    method: 'POST',
+    headers: tenantAuthHeaders(tenantId, token),
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'שליחת הפנייה נכשלה.', res.status);
+  return data;
+}
+
+// --- Global Company Customer Service Chat ---
+export async function fetchCompanyCsInfo(): Promise<
+  import('./types').GlobalCompanyCsConfig & { ok: boolean }
+> {
+  const res = await fetch('/api/hub/company-cs/info');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'טעינת פרטי השירות נכשלה.', res.status);
+  return data;
+}
+
+export async function sendCompanyCsChat(
+  tenantId: string,
+  token: string,
+  question: string,
+  history: Array<{ role: 'user' | 'model'; text: string }>
+): Promise<{ ok: boolean; reply: string }> {
+  const res = await fetch('/api/hub/company-cs/chat', {
+    method: 'POST',
+    headers: tenantAuthHeaders(tenantId, token),
+    body: JSON.stringify({ question, history }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'שליחת השאלה נכשלה.', res.status);
+  return data;
+}
+
+// --- P2P Credits Marketplace ---
+export async function fetchMarketplaceListings(
+  tenantId: string,
+  token: string
+): Promise<{
+  ok: boolean;
+  listings: import('./types').CreditMarketplaceListing[];
+  credits: import('./types').UnifiedCreditsSummary;
+}> {
+  const res = await fetch('/api/hub/marketplace/listings', {
+    headers: tenantAuthHeaders(tenantId, token),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'טעינת זירת המסחר נכשלה.', res.status);
+  return data;
+}
+
+export async function createMarketplaceOffer(
+  tenantId: string,
+  token: string,
+  payload: {
+    creditsAmount: number;
+    askingPriceIls: number;
+    paymentMethod: 'bank_transfer' | 'bit' | 'paybox' | 'bank_and_bit';
+    bankName?: string;
+    bankBranch?: string;
+    bankAccount?: string;
+    accountOwnerName: string;
+    bitPhone?: string;
+    notes?: string;
+  }
+): Promise<{
+  ok: boolean;
+  listing: import('./types').CreditMarketplaceListing;
+  listings: import('./types').CreditMarketplaceListing[];
+  credits: import('./types').UnifiedCreditsSummary;
+  message: string;
+}> {
+  const res = await fetch('/api/hub/marketplace/listings', {
+    method: 'POST',
+    headers: tenantAuthHeaders(tenantId, token),
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'פרסום ההצעה נכשל.', res.status);
+  return data;
+}
+
+export async function buyMarketplaceOffer(
+  tenantId: string,
+  token: string,
+  listingId: string,
+  buyerPhone?: string
+): Promise<{
+  ok: boolean;
+  listing: import('./types').CreditMarketplaceListing;
+  listings: import('./types').CreditMarketplaceListing[];
+  message: string;
+}> {
+  const res = await fetch('/api/hub/marketplace/buy', {
+    method: 'POST',
+    headers: tenantAuthHeaders(tenantId, token),
+    body: JSON.stringify({ listingId, buyerPhone }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'שמירת העסקה נכשלה.', res.status);
+  return data;
+}
+
+export async function markMarketplaceOfferPaid(
+  tenantId: string,
+  token: string,
+  listingId: string,
+  transferReference?: string
+): Promise<{
+  ok: boolean;
+  listing: import('./types').CreditMarketplaceListing;
+  listings: import('./types').CreditMarketplaceListing[];
+  message: string;
+}> {
+  const res = await fetch('/api/hub/marketplace/mark-paid', {
+    method: 'POST',
+    headers: tenantAuthHeaders(tenantId, token),
+    body: JSON.stringify({ listingId, transferReference }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'דיווח התשלום נכשל.', res.status);
+  return data;
+}
+
+export async function confirmMarketplaceOfferRelease(
+  tenantId: string,
+  token: string,
+  listingId: string
+): Promise<{
+  ok: boolean;
+  listing: import('./types').CreditMarketplaceListing;
+  listings: import('./types').CreditMarketplaceListing[];
+  credits: import('./types').UnifiedCreditsSummary;
+  message: string;
+}> {
+  const res = await fetch('/api/hub/marketplace/confirm-release', {
+    method: 'POST',
+    headers: tenantAuthHeaders(tenantId, token),
+    body: JSON.stringify({ listingId }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'שחרור הקרדיטים נכשל.', res.status);
+  return data;
+}
+
+export async function cancelMarketplaceOffer(
+  tenantId: string,
+  token: string,
+  listingId: string
+): Promise<{
+  ok: boolean;
+  listing: import('./types').CreditMarketplaceListing;
+  listings: import('./types').CreditMarketplaceListing[];
+  credits: import('./types').UnifiedCreditsSummary;
+  message: string;
+}> {
+  const res = await fetch('/api/hub/marketplace/cancel', {
+    method: 'POST',
+    headers: tenantAuthHeaders(tenantId, token),
+    body: JSON.stringify({ listingId }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'ביטול העסקה נכשל.', res.status);
+  return data;
+}
+
+// --- Community Forum ---
+export async function registerForumAccount(
+  payload: { username: string; displayName?: string; password: string },
+  tenantAuth?: { tenantId: string; token: string }
+): Promise<{ ok: boolean; user: import('./types').ForumUserPublic; sessionToken: string }> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (tenantAuth?.tenantId && tenantAuth?.token) {
+    headers['x-tenant-id'] = tenantAuth.tenantId;
+    headers.Authorization = `Bearer ${tenantAuth.token}`;
+  }
+  const res = await fetch('/api/hub/forum/auth/register', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'ההרשמה לפורום נכשלה.', res.status);
+  return data;
+}
+
+export async function loginForumAccount(payload: {
+  username: string;
+  password: string;
+}): Promise<{ ok: boolean; user: import('./types').ForumUserPublic; sessionToken: string }> {
+  const res = await fetch('/api/hub/forum/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'התחברות לפורום נכשלה.', res.status);
+  return data;
+}
+
+export async function fetchForumPosts(params?: {
+  topicId?: string;
+  search?: string;
+  sort?: 'newest' | 'top_rated' | 'most_active';
+}): Promise<{
+  ok: boolean;
+  posts: import('./types').ForumPost[];
+  topics: import('./types').ForumTopicConfig[];
+  leaderboard: import('./types').ForumUserPublic[];
+}> {
+  const sp = new URLSearchParams();
+  if (params?.topicId) sp.set('topicId', params.topicId);
+  if (params?.search) sp.set('search', params.search);
+  if (params?.sort) sp.set('sort', params.sort);
+  const res = await fetch(`/api/hub/forum/posts?${sp.toString()}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'טעינת הפורום נכשלה.', res.status);
+  return data;
+}
+
+export async function createForumTopicPost(
+  forumToken: string,
+  payload: { topicId: string; title: string; body: string }
+): Promise<{ ok: boolean; post: import('./types').ForumPost; message: string }> {
+  const res = await fetch('/api/hub/forum/posts', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${forumToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'פרסום הנושא נכשל.', res.status);
+  return data;
+}
+
+export async function replyToForumTopicPost(
+  forumToken: string,
+  postId: string,
+  body: string
+): Promise<{ ok: boolean; post: import('./types').ForumPost; message: string }> {
+  const res = await fetch(`/api/hub/forum/posts/${encodeURIComponent(postId)}/reply`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${forumToken}`,
+    },
+    body: JSON.stringify({ body }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'שליחת התגובה נכשלה.', res.status);
+  return data;
+}
+
+export async function rateForumTopicPost(
+  forumToken: string,
+  postId: string,
+  payload: { stars?: number; toggleUpvote?: boolean }
+): Promise<{ ok: boolean; post: import('./types').ForumPost }> {
+  const res = await fetch(`/api/hub/forum/posts/${encodeURIComponent(postId)}/rate`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${forumToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'הדירוג נכשל.', res.status);
+  return data;
+}
+
+// --- Super-Admin Hidden Hub Controls ---
+function superAdminHeaders(password: string, managerCode: string): Record<string, string> {
+  return {
+    'Content-Type': 'application/json',
+    'x-super-password': password.trim(),
+    'x-super-code': managerCode.trim(),
+  };
+}
+
+export async function fetchSuperAdminSupportMessages(
+  password: string,
+  managerCode: string
+): Promise<{ ok: boolean; messages: import('./types').CompanySupportMessage[] }> {
+  const res = await fetch('/api/super-admin/support-messages', {
+    method: 'POST',
+    headers: superAdminHeaders(password, managerCode),
+    body: JSON.stringify({ password: password.trim(), managerCode: managerCode.trim() }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'טעינת הפניות נכשלה.', res.status);
+  return data;
+}
+
+export async function replySuperAdminSupportMessage(
+  password: string,
+  managerCode: string,
+  messageId: string,
+  replyText: string
+): Promise<{
+  ok: boolean;
+  item: import('./types').CompanySupportMessage;
+  messages: import('./types').CompanySupportMessage[];
+  message: string;
+}> {
+  const res = await fetch('/api/super-admin/support-messages/reply', {
+    method: 'POST',
+    headers: superAdminHeaders(password, managerCode),
+    body: JSON.stringify({
+      password: password.trim(),
+      managerCode: managerCode.trim(),
+      messageId,
+      replyText,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'שליחת התשובה נכשלה.', res.status);
+  return data;
+}
+
+export async function saveSuperAdminCompanyCsConfig(
+  password: string,
+  managerCode: string,
+  config: Partial<import('./types').GlobalCompanyCsConfig>
+): Promise<{
+  ok: boolean;
+  companyCsConfig: import('./types').GlobalCompanyCsConfig;
+  message: string;
+}> {
+  const res = await fetch('/api/super-admin/company-cs-config', {
+    method: 'POST',
+    headers: superAdminHeaders(password, managerCode),
+    body: JSON.stringify({
+      password: password.trim(),
+      managerCode: managerCode.trim(),
+      config,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'שמירת הגדרות השירות נכשלה.', res.status);
+  return data;
+}
+
+export async function saveSuperAdminPhoneForumConfig(
+  password: string,
+  managerCode: string,
+  config: Partial<import('./types').PhoneForumConfig>
+): Promise<{
+  ok: boolean;
+  phoneForumConfig: import('./types').PhoneForumConfig;
+  message: string;
+}> {
+  const res = await fetch('/api/super-admin/phone-forum-config', {
+    method: 'POST',
+    headers: superAdminHeaders(password, managerCode),
+    body: JSON.stringify({
+      password: password.trim(),
+      managerCode: managerCode.trim(),
+      config,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'שמירת הגדרות הפורום נכשלה.', res.status);
+  return data;
+}
+
+export async function fetchSuperAdminForumPosts(
+  password: string,
+  managerCode: string
+): Promise<{
+  ok: boolean;
+  posts: import('./types').ForumPost[];
+  phoneForumConfig: import('./types').PhoneForumConfig;
+}> {
+  const res = await fetch('/api/super-admin/forum-posts', {
+    method: 'POST',
+    headers: superAdminHeaders(password, managerCode),
+    body: JSON.stringify({ password: password.trim(), managerCode: managerCode.trim() }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'טעינת פוסטי הפורום נכשלה.', res.status);
+  return data;
+}
+
+export async function moderateSuperAdminForumPost(
+  password: string,
+  managerCode: string,
+  postId: string,
+  action: 'approve' | 'pin' | 'unpin' | 'delete'
+): Promise<{ ok: boolean; posts: import('./types').ForumPost[] }> {
+  const res = await fetch('/api/super-admin/forum-posts/moderate', {
+    method: 'POST',
+    headers: superAdminHeaders(password, managerCode),
+    body: JSON.stringify({
+      password: password.trim(),
+      managerCode: managerCode.trim(),
+      postId,
+      action,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'פעולת הניהול נכשלה.', res.status);
+  return data;
+}
+
+export async function fetchSuperAdminMarketplaceOverview(
+  password: string,
+  managerCode: string
+): Promise<{
+  ok: boolean;
+  listings: import('./types').CreditMarketplaceListing[];
+  purchases: import('./types').CreditPurchaseRecord[];
+}> {
+  const res = await fetch('/api/super-admin/marketplace/overview', {
+    method: 'POST',
+    headers: superAdminHeaders(password, managerCode),
+    body: JSON.stringify({ password: password.trim(), managerCode: managerCode.trim() }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'טעינת נתוני המסחר נכשלה.', res.status);
+  return data;
+}
+
+export async function resolveSuperAdminMarketplaceDispute(
+  password: string,
+  managerCode: string,
+  listingId: string,
+  action: 'release' | 'cancel'
+): Promise<{
+  ok: boolean;
+  listings: import('./types').CreditMarketplaceListing[];
+  message: string;
+}> {
+  const res = await fetch('/api/super-admin/marketplace/resolve', {
+    method: 'POST',
+    headers: superAdminHeaders(password, managerCode),
+    body: JSON.stringify({
+      password: password.trim(),
+      managerCode: managerCode.trim(),
+      listingId,
+      action,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data?.error || 'טיפול הבוררות נכשל.', res.status);
+  return data;
+}
 

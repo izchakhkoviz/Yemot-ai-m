@@ -313,17 +313,17 @@ api_wait_answer_music_on_hold=yes
     <div className="space-y-6 text-right">
       
       {/* Top Banner / Actions */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="glass-card rounded-3xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <FolderTree className="w-5 h-5 text-indigo-400" />
-            <h2 className="text-xl font-bold text-white">
+            <FolderTree className="w-5 h-5 text-amber-400" />
+            <h2 className="text-xl font-bold text-gold-gradient">
               הגדרת מיקומי השלוחות והתקנה במערכת {system.sys}
             </h2>
           </div>
           <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
             באפשרותך להגדיר כל שלוחה שתרצה במערכת זו (לדוגמה: 1, 8, 2, 9/1).
-            הגדרות שלוחה שיישארו ריקות תדולגנה ולא תותקנה. כל מערכת מנוהלת באופן נפרד ועצמאי לחלוטין.
+            הגדרות שלוחה שיישארו ריקות תדולגנה ולא תותקנה. כל מערכת מנוהלת באופן עצמאי ומאוחד.
           </p>
         </div>
 
@@ -334,34 +334,34 @@ api_wait_answer_music_on_hold=yes
               setConnectionType('password');
               setShowConnectionConfig(true);
             }}
-            className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-xs font-semibold border border-indigo-500/30 transition-all cursor-pointer"
+            className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl glass-subcard text-amber-200 hover:text-white text-xs font-semibold transition-all cursor-pointer"
             title="הגדר ובדוק חיבור באמצעות סיסמה למערכת זו"
           >
-            <Lock className="w-3.5 h-3.5 text-indigo-400" />
+            <Lock className="w-3.5 h-3.5 text-amber-400" />
             <span>חיבור באמצעות סיסמה</span>
           </button>
 
           <button
             onClick={onOpenConnectionTest}
-            className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-cyan-300 text-xs font-semibold border border-cyan-500/20 transition-all cursor-pointer"
+            className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl glass-subcard text-sky-300 hover:text-white text-xs font-semibold transition-all cursor-pointer"
           >
-            <Server className="w-3.5 h-3.5 text-cyan-400" />
+            <Server className="w-3.5 h-3.5 text-sky-400" />
             <span>בדיקת חיבור מול ימות</span>
           </button>
 
           <button
             onClick={handleCheckExtensions}
             disabled={checking}
-            className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-all cursor-pointer"
+            className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl glass-subcard text-slate-200 hover:text-white text-xs font-semibold transition-all cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${checking ? 'animate-spin text-indigo-400' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${checking ? 'animate-spin text-amber-400' : ''}`} />
             <span>{checking ? 'בודק...' : 'בדוק שלוחות קיימות'}</span>
           </button>
 
           <button
             onClick={handleOpenInstallModal}
             disabled={installing}
-            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 btn-glow disabled:opacity-50 text-xs rounded-xl transition-all cursor-pointer"
           >
             {installing ? (
               <>
@@ -437,7 +437,7 @@ api_wait_answer_music_on_hold=yes
       )}
 
       {/* Per-System Connection Config Card */}
-      <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 text-xs space-y-3">
+      <div className="glass-card rounded-2xl p-4 text-xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold text-white flex items-center gap-1.5">
@@ -445,7 +445,6 @@ api_wait_answer_music_on_hold=yes
               <span>אופן חיבור למערכת {system.sys}:</span>
             </span>
 
-            {/* Clickable Password Connection Button */}
             <button
               type="button"
               onClick={() => {
@@ -455,18 +454,17 @@ api_wait_answer_music_on_hold=yes
               title="לחץ למעבר ובדיקת חיבור באמצעות סיסמה"
               className={`text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-medium transition-all cursor-pointer border ${
                 connectionType === 'password' && !system.apiKey
-                  ? 'bg-indigo-600/25 text-indigo-200 border-indigo-500/50 shadow-sm'
-                  : 'bg-slate-800 text-slate-400 hover:text-white border-slate-700/60'
+                  ? 'bg-amber-500/15 text-amber-200 border-amber-400/40'
+                  : 'glass-subcard text-slate-400 hover:text-white'
               }`}
             >
-              <Lock className="w-3.5 h-3.5 text-indigo-400" />
+              <Lock className="w-3.5 h-3.5 text-amber-400" />
               <span>חיבור באמצעות סיסמה (ללא מפתח)</span>
               {connectionType === 'password' && !system.apiKey && (
-                <span className="w-2 h-2 rounded-full bg-indigo-400"></span>
+                <span className="w-2 h-2 rounded-full bg-amber-400" />
               )}
             </button>
 
-            {/* Clickable API Key Connection Button */}
             <button
               type="button"
               onClick={() => {
@@ -476,14 +474,14 @@ api_wait_answer_music_on_hold=yes
               title="לחץ למעבר והגדרת מפתח API"
               className={`text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-medium transition-all cursor-pointer border ${
                 connectionType === 'apiKey' || !!system.apiKey
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm font-mono'
-                  : 'bg-slate-800 text-slate-400 hover:text-white border-slate-700/60'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40 font-mono'
+                  : 'glass-subcard text-slate-400 hover:text-white'
               }`}
             >
               <Key className="w-3.5 h-3.5 text-amber-400" />
               <span>חיבור באמצעות מפתח API</span>
               {(connectionType === 'apiKey' || !!system.apiKey) && (
-                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
               )}
             </button>
           </div>
@@ -491,7 +489,7 @@ api_wait_answer_music_on_hold=yes
           <button
             type="button"
             onClick={() => setShowConnectionConfig(!showConnectionConfig)}
-            className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium transition-colors cursor-pointer self-end sm:self-auto"
+            className="text-xs text-amber-300 hover:text-amber-200 flex items-center gap-1 font-medium transition-colors cursor-pointer self-end sm:self-auto"
           >
             <span>{showConnectionConfig ? 'הסתר הגדרות חיבור' : 'ערוך פרטי חיבור וסיסמה'}</span>
             {showConnectionConfig ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -499,16 +497,15 @@ api_wait_answer_music_on_hold=yes
         </div>
 
         {showConnectionConfig && (
-          <div className="pt-3 border-t border-slate-800/80 space-y-4 animate-in fade-in">
-            {/* Mode Specific Inputs */}
+          <div className="pt-3 border-t border-white/10 space-y-4 animate-in fade-in">
             {connectionType === 'password' ? (
-              <div className="bg-slate-950/70 p-4 rounded-xl border border-indigo-500/20 space-y-3">
+              <div className="glass-subcard p-4 rounded-xl space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-indigo-300 font-bold text-xs">
-                    <Lock className="w-4 h-4 text-indigo-400" />
+                  <div className="flex items-center gap-2 text-amber-300 font-bold text-xs">
+                    <Lock className="w-4 h-4 text-amber-400" />
                     <span>הגדרות חיבור באמצעות סיסמה רגילה למערכת {system.sys}</span>
                   </div>
-                  <span className="text-[10px] bg-indigo-500/10 text-indigo-300 px-2 py-0.5 rounded border border-indigo-500/20">
+                  <span className="text-[10px] bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-lg border border-amber-400/30">
                     פעיל במערכת זו
                   </span>
                 </div>
@@ -525,7 +522,7 @@ api_wait_answer_music_on_hold=yes
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
                         placeholder="סיסמת המערכת בימות המשיח"
-                        className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 text-right pr-9 pl-9"
+                        className="w-full glass-input rounded-xl px-3 py-2 text-xs text-right pr-9 pl-9"
                       />
                       <Lock className="w-3.5 h-3.5 text-slate-500 absolute right-3 top-2.5 pointer-events-none" />
                       <button
@@ -551,16 +548,15 @@ api_wait_answer_music_on_hold=yes
                       dir="ltr"
                       value={currentWorkerUrl}
                       onChange={(e) => setCurrentWorkerUrl(e.target.value.trim())}
-                      placeholder="https://yemot-smart2.pages.dev"
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-indigo-300 font-mono text-left focus:outline-none focus:border-indigo-500"
+                      placeholder={DEFAULT_WORKER_URL}
+                      className="w-full glass-input rounded-xl px-3 py-2 text-xs text-amber-200 font-mono text-left"
                     />
                     <span className="text-[10px] text-slate-500 mt-1 block">
-                      ברירת מחדל: https://yemot-smart2.pages.dev
+                      ברירת מחדל: {DEFAULT_WORKER_URL}
                     </span>
                   </div>
                 </div>
 
-                {/* Password Test Result Feedback */}
                 {passwordTestResult && (
                   <div className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
                     passwordTestResult.ok
@@ -576,13 +572,12 @@ api_wait_answer_music_on_hold=yes
                   </div>
                 )}
 
-                {/* Password Action Buttons */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/60">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
                   <button
                     type="button"
                     onClick={handleTestPasswordConnection}
                     disabled={testingPassword}
-                    className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="px-3.5 py-1.5 glass-subcard hover:bg-white/[0.08] text-amber-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${testingPassword ? 'animate-spin' : ''}`} />
                     <span>{testingPassword ? 'בודק סיסמה מול ימות...' : 'בדוק חיבור באמצעות סיסמה עכשיו'}</span>
@@ -597,7 +592,7 @@ api_wait_answer_music_on_hold=yes
                     <button
                       type="button"
                       onClick={() => handleSaveAuthDetails('password')}
-                      className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow transition-colors cursor-pointer"
+                      className="px-4 py-1.5 btn-glow rounded-xl text-xs transition-colors cursor-pointer"
                     >
                       שמור והפעל חיבור באמצעות סיסמה
                     </button>
@@ -605,13 +600,13 @@ api_wait_answer_music_on_hold=yes
                 </div>
               </div>
             ) : (
-              <div className="bg-slate-950/70 p-4 rounded-xl border border-amber-500/20 space-y-3">
+              <div className="glass-subcard p-4 rounded-xl space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-amber-300 font-bold text-xs">
                     <Key className="w-4 h-4 text-amber-400" />
                     <span>הגדרות מפתח API ייעודי למערכת {system.sys}</span>
                   </div>
-                  <span className="text-[10px] bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded border border-amber-500/20 font-mono">
+                  <span className="text-[10px] bg-amber-500/15 text-amber-300 px-2 py-0.5 rounded-lg border border-amber-400/30 font-mono">
                     מצב מפתח API
                   </span>
                 </div>
@@ -627,7 +622,7 @@ api_wait_answer_music_on_hold=yes
                       value={currentApiKey}
                       onChange={(e) => setCurrentApiKey(e.target.value.trim())}
                       placeholder="WU1BUElL.apik_Ae9a2aPgaB-iGpdB8OVigQ..."
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono text-left focus:outline-none focus:border-indigo-500"
+                      className="w-full glass-input rounded-xl px-3 py-2 text-xs font-mono text-left"
                     />
                     <span className="text-[10px] text-slate-400 mt-1 block">
                       לכל מערכת יש מפתח נפרד. אם הוזן, הוא ישולב בקישור השלוחה במקום הסיסמה.
@@ -643,23 +638,23 @@ api_wait_answer_music_on_hold=yes
                       dir="ltr"
                       value={currentWorkerUrl}
                       onChange={(e) => setCurrentWorkerUrl(e.target.value.trim())}
-                      placeholder="https://yemot-smart2.pages.dev"
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-indigo-300 font-mono text-left focus:outline-none focus:border-indigo-500"
+                      placeholder={DEFAULT_WORKER_URL}
+                      className="w-full glass-input rounded-xl px-3 py-2 text-xs text-amber-200 font-mono text-left"
                     />
                     <span className="text-[10px] text-slate-500 mt-1 block">
-                      ברירת מחדל: https://yemot-smart2.pages.dev
+                      ברירת מחדל: {DEFAULT_WORKER_URL}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/60">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
                   <button
                     type="button"
                     onClick={() => {
                       setConnectionType('password');
                       handleSaveAuthDetails('password');
                     }}
-                    className="text-xs text-slate-400 hover:text-indigo-300 underline cursor-pointer"
+                    className="text-xs text-slate-400 hover:text-amber-300 underline cursor-pointer"
                   >
                     עבור חזרה לחיבור באמצעות סיסמה רגילה (ללא מפתח)
                   </button>
@@ -667,13 +662,13 @@ api_wait_answer_music_on_hold=yes
                   <div className="flex items-center gap-2">
                     {authSavedFeedback && (
                       <span className="text-xs text-emerald-400 font-medium animate-in fade-in">
-                        ✓ מפתח API נשמר לצמיתות! בכניסות הבאות יש להזין מספר מערכת וסיסמה בלבד.
+                        ✓ מפתח API נשמר לצמיתות!
                       </span>
                     )}
                     <button
                       type="button"
                       onClick={() => handleSaveAuthDetails('apiKey')}
-                      className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow transition-colors cursor-pointer"
+                      className="px-4 py-1.5 btn-glow rounded-xl text-xs transition-colors cursor-pointer"
                     >
                       שמור מפתח API לכל הכניסות הבאות
                     </button>
@@ -683,15 +678,15 @@ api_wait_answer_music_on_hold=yes
             )}
 
             {/* Fixed Cloudflare Worker Package Download Card */}
-            <div className="bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-slate-900 border border-purple-500/40 rounded-xl p-4 mt-3 space-y-3">
+            <div className="glass-subcard border-amber-400/25 rounded-xl p-4 mt-3 space-y-3">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
                     <h4 className="text-xs font-bold text-white">
                       קובץ מודל Cloudflare מעודכן (גרסה v25) - סנכרון מלא של חוקים, קולות ושלוחות יעד
                     </h4>
-                    <span className="text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/40 px-2 py-0.5 rounded-full font-mono font-bold">
+                    <span className="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-lg font-mono font-bold">
                       Fixed v25
                     </span>
                   </div>
@@ -702,7 +697,7 @@ api_wait_answer_music_on_hold=yes
                 <a
                   href="/assets/aistudio/yemot-smart-v24-fixed4_bdc6d6aa.zip"
                   download="yemot-smart-worker-v25-fixed.zip"
-                  className="px-4 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-lg shadow-purple-600/30 shrink-0 transition-all cursor-pointer"
+                  className="px-4 py-2.5 btn-glow rounded-xl text-xs flex items-center gap-2 shrink-0 transition-all cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
                   <span>הורד קובץ zip מעודכן ל-Cloudflare</span>
@@ -714,19 +709,19 @@ api_wait_answer_music_on_hold=yes
       </div>
 
       {/* Quick Setup Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-900/60 border border-slate-800 rounded-xl text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 glass-subcard rounded-2xl text-xs">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2 text-slate-400">
-            <Info className="w-4 h-4 text-indigo-400 shrink-0" />
+          <div className="flex items-center gap-2 text-slate-300">
+            <Info className="w-4 h-4 text-amber-400 shrink-0" />
             <span>הזן כל מספר שלוחה שתרצה במערכת. שלוחה ריקה תדולג בהתקנה.</span>
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-semibold text-emerald-300 bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-700/40 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs font-semibold text-emerald-300 bg-emerald-500/10 px-3 py-1 rounded-xl border border-emerald-500/30 cursor-pointer">
             <input
               type="checkbox"
               checked={installOnExisting}
               onChange={(e) => setInstallOnExisting(e.target.checked)}
-              className="w-3.5 h-3.5 rounded bg-slate-950 border-emerald-500 text-emerald-600 focus:ring-0"
+              className="w-3.5 h-3.5 rounded bg-black border-emerald-500 text-emerald-500 focus:ring-0"
             />
             <span>מאפשר התקנה ועדכון גם על שלוחות קיימות</span>
           </label>
@@ -736,18 +731,18 @@ api_wait_answer_music_on_hold=yes
           <button
             type="button"
             onClick={handlePopulateRecommended}
-            className="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/30 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Zap className="w-3 h-3 text-amber-300" />
+            <Zap className="w-3.5 h-3.5 text-amber-400" />
             <span>מלא נתיבים מומלצים (1, 8, 2, 3...)</span>
           </button>
 
           <button
             type="button"
             onClick={handleClearAll}
-            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-rose-300 text-[11px] transition-colors cursor-pointer flex items-center gap-1"
+            className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-rose-500/15 text-slate-300 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 text-[11px] font-medium transition-colors cursor-pointer flex items-center gap-1"
           >
-            <Trash2 className="w-3 h-3" />
+            <Trash2 className="w-3.5 h-3.5" />
             <span>נקה את כל השלוחות</span>
           </button>
         </div>
@@ -755,32 +750,32 @@ api_wait_answer_music_on_hold=yes
 
       {/* Installation Report Banner */}
       {installReport && (
-        <div className="bg-slate-900/90 border border-indigo-500/30 rounded-2xl p-5 text-xs text-slate-200 animate-in fade-in space-y-3">
+        <div className="glass-card border border-amber-500/30 rounded-2xl p-5 text-xs text-slate-200 animate-in fade-in space-y-3">
           <div className="flex items-center gap-2 font-bold text-white text-sm">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>דו&quot;ח התקנת שלוחות במערכת ימות המשיח {system.sys}:</span>
+            <span>דו&quot;ח התקנת שלוחות במערכת ימות המשיח <span className="font-mono text-amber-300 tabular-nums">{system.sys}</span>:</span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px]">
-            <div className="bg-emerald-950/40 p-3 rounded-xl border border-emerald-700/40">
-              <span className="block text-slate-400">נוצרו/עודכנו בהצלחה:</span>
-              <span className="font-bold text-emerald-300 text-sm">{(installReport.made?.length || 0) + (installReport.had?.length || 0)}</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px]">
+            <div className="bg-emerald-500/10 p-3.5 rounded-xl border border-emerald-500/30">
+              <span className="block text-slate-300">נוצרו/עודכנו בהצלחה:</span>
+              <span className="font-bold text-emerald-300 text-base font-mono tabular-nums">{(installReport.made?.length || 0) + (installReport.had?.length || 0)}</span>
               <div className="text-[10px] text-emerald-200/80 mt-1 max-h-16 overflow-y-auto">
                 {[...(installReport.made || []), ...(installReport.had || [])].map((s: string, i: number) => <div key={i}>✓ {s}</div>)}
               </div>
             </div>
 
-            <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <div className="glass-subcard p-3.5 rounded-xl">
               <span className="block text-slate-400">דולגו (לא הוגדרו):</span>
-              <span className="font-bold text-slate-300 text-sm">{installReport.skipped?.length || 0}</span>
+              <span className="font-bold text-slate-200 text-base font-mono tabular-nums">{installReport.skipped?.length || 0}</span>
               <div className="text-[10px] text-slate-400 mt-1 max-h-16 overflow-y-auto">
                 {installReport.skipped?.map((s: string, i: number) => <div key={i}>- {s}</div>) || 'אין'}
               </div>
             </div>
 
-            <div className="bg-rose-950/40 p-3 rounded-xl border border-rose-700/40">
-              <span className="block text-slate-400">שגיאות:</span>
-              <span className="font-bold text-rose-300 text-sm">{installReport.bad?.length || 0}</span>
+            <div className="bg-rose-500/10 p-3.5 rounded-xl border border-rose-500/30">
+              <span className="block text-slate-300">שגיאות:</span>
+              <span className="font-bold text-rose-300 text-base font-mono tabular-nums">{installReport.bad?.length || 0}</span>
               <div className="text-[10px] text-rose-300 mt-1 max-h-16 overflow-y-auto">
                 {installReport.bad?.map((s: string, i: number) => <div key={i}>✕ {s}</div>) || 'אין'}
               </div>
@@ -791,7 +786,7 @@ api_wait_answer_music_on_hold=yes
 
       {/* Smart Rec Success Feedback */}
       {fixSuccessMsg && (
-        <div className="bg-emerald-950/60 border border-emerald-500/50 rounded-2xl p-4 text-xs text-emerald-200 flex items-center gap-2 animate-in fade-in">
+        <div className="bg-emerald-500/10 border border-emerald-500/35 rounded-2xl p-4 text-xs text-emerald-200 flex items-center gap-2 animate-in fade-in">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span className="font-bold">{fixSuccessMsg}</span>
         </div>
@@ -809,21 +804,21 @@ api_wait_answer_music_on_hold=yes
           return (
             <div
               key={def.key}
-              className={`border rounded-2xl p-5 transition-all shadow-sm flex flex-col justify-between ${
+              className={`rounded-2xl p-5 transition-all flex flex-col justify-between ${
                 isUnset 
-                  ? 'bg-slate-900/40 border-slate-800/80 opacity-90' 
-                  : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
+                  ? 'glass-subcard opacity-85 border-white/10' 
+                  : 'glass-card glass-card-hover'
               }`}
             >
               <div>
                 {/* Header row */}
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-bold text-white">{def.label}</span>
-                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                    <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-lg border ${
                       def.type === 'api' 
-                        ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30' 
-                        : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' 
+                        : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
                     }`}>
                       {def.badge}
                     </span>
@@ -831,25 +826,25 @@ api_wait_answer_music_on_hold=yes
 
                   {/* Status Indicator */}
                   {isUnset ? (
-                    <span className="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded">
+                    <span className="text-[10px] bg-white/5 border border-white/10 text-slate-400 px-2 py-0.5 rounded-lg">
                       לא הוגדרה (תדולג)
                     </span>
                   ) : status ? (
                     <div className="flex items-center gap-1.5 text-[11px]">
                       {status.exists ? (
-                        <span className="flex items-center gap-1 text-emerald-400 font-medium">
+                        <span className="flex items-center gap-1 text-emerald-400 font-semibold">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>קיימת בימות</span>
                         </span>
                       ) : (
-                        <span className="flex items-center gap-1 text-amber-400 font-medium">
+                        <span className="flex items-center gap-1 text-amber-400 font-semibold">
                           <AlertTriangle className="w-3.5 h-3.5" />
                           <span>טרם הותקנה</span>
                         </span>
                       )}
                     </div>
                   ) : (
-                    <span className="text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded font-mono font-bold">
+                    <span className="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-lg font-mono font-bold tabular-nums">
                       שלוחה {currentVal}
                     </span>
                   )}
@@ -870,7 +865,7 @@ api_wait_answer_music_on_hold=yes
                       <button
                         type="button"
                         onClick={() => onChangeSetting(def.key, def.defaultPath)}
-                        className="text-[10px] text-indigo-400 hover:text-indigo-300 font-medium transition-colors cursor-pointer"
+                        className="text-[10px] text-amber-400 hover:text-amber-300 font-semibold transition-colors cursor-pointer"
                       >
                         הגדר לפי המלצה: {def.defaultPath}
                       </button>
@@ -896,7 +891,7 @@ api_wait_answer_music_on_hold=yes
                           const sanitized = e.target.value.replace(/[^0-9/*]/g, '');
                           onChangeSetting(def.key, sanitized);
                         }}
-                        className="w-full bg-slate-950 border border-slate-700 hover:border-slate-600 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-slate-100 font-mono placeholder:text-slate-600 focus:outline-none transition-colors text-right"
+                        className="w-full glass-input rounded-xl px-4 py-2.5 text-sm text-slate-100 font-mono tabular-nums placeholder:text-slate-600 focus:outline-none transition-colors text-right"
                       />
                     </div>
 
@@ -907,7 +902,7 @@ api_wait_answer_music_on_hold=yes
                           type="button"
                           onClick={() => setShowCodeModal(def.key as 'rec' | 'adm')}
                           title="הצג קובץ ext.ini להעתקה ידנית"
-                          className="text-indigo-400 hover:text-indigo-300 font-mono text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
+                          className="text-amber-400 hover:text-amber-300 font-mono text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
                         >
                           <FileCode className="w-3.5 h-3.5" />
                           <span>הצג קובץ ext.ini</span>
@@ -928,9 +923,9 @@ api_wait_answer_music_on_hold=yes
               </div>
 
               {/* Bottom Path Preview */}
-              <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
-                <span>נתיב בימות המשיח {system.sys}:</span>
-                <span className="font-mono text-indigo-300 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+              <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                <span>נתיב בימות המשיח <span className="font-mono tabular-nums">{system.sys}</span>:</span>
+                <span className="font-mono text-amber-300 bg-black/50 px-2.5 py-0.5 rounded-lg border border-white/10 tabular-nums" dir="ltr">
                   {isUnset ? 'לא מוגדרת (תדולג)' : `ivr2:/${currentVal.replace(/\*/g, '/')}`}
                 </span>
               </div>
@@ -941,33 +936,33 @@ api_wait_answer_music_on_hold=yes
 
       {/* Manual ext.ini Modal */}
       {showCodeModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto p-2.5 sm:p-4 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-start sm:justify-center animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-lg p-4 sm:p-6 space-y-4 shadow-2xl text-right my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
+        <div className="fixed inset-0 z-50 overflow-y-auto p-2.5 sm:p-4 bg-black/80 backdrop-blur-md flex flex-col items-center justify-start sm:justify-center animate-in fade-in">
+          <div className="glass-card border border-amber-500/25 rounded-2xl sm:rounded-3xl w-full max-w-lg p-4 sm:p-6 space-y-4 shadow-2xl text-right my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3 shrink-0">
               <div className="flex items-center gap-2">
-                <FileCode className="w-5 h-5 text-indigo-400" />
-                <h3 className="font-bold text-white text-sm sm:text-base">
+                <FileCode className="w-5 h-5 text-amber-400" />
+                <h3 className="font-bold text-gold-gradient text-sm sm:text-base">
                   קובץ הגדרות ext.ini עבור {showCodeModal === 'rec' ? 'שלוחת הקלטת הודעות פורום' : 'שלוחת ניהול סינון פורום'}
                 </h3>
               </div>
               <button
                 onClick={() => setShowCodeModal(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer"
+                className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/5 cursor-pointer transition-colors"
               >
                 ✕
               </button>
             </div>
 
             <div className="overflow-y-auto space-y-4 flex-1">
-              <p className="text-xs text-slate-400 leading-relaxed">
-                תוכן קובץ <code className="text-indigo-300 font-mono">ext.ini</code> עבור מערכת <strong className="text-white font-mono">{system.sys}</strong>:
+              <p className="text-xs text-slate-300 leading-relaxed">
+                תוכן קובץ <code className="text-amber-300 font-mono">ext.ini</code> עבור מערכת <strong className="text-white font-mono tabular-nums">{system.sys}</strong>:
               </p>
 
-              <div className="relative bg-slate-950 p-3.5 rounded-xl border border-slate-800 font-mono text-xs text-emerald-400 text-left whitespace-pre overflow-x-auto" dir="ltr">
+              <div className="relative bg-black/60 p-3.5 rounded-xl border border-white/10 font-mono text-xs text-emerald-300 text-left whitespace-pre overflow-x-auto" dir="ltr">
                 {getExtIniCode(showCodeModal as 'rec' | 'adm')}
                 <button
                   onClick={() => copyToClipboard(getExtIniCode(showCodeModal as 'rec' | 'adm'), 'modal-ini')}
-                  className="absolute right-2 top-2 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-sans flex items-center gap-1 transition-colors border border-slate-700 cursor-pointer"
+                  className="absolute right-2 top-2 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-sans flex items-center gap-1 transition-colors border border-white/15 cursor-pointer"
                 >
                   {copiedKey === 'modal-ini' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedKey === 'modal-ini' ? 'הועתק!' : 'העתק תוכן'}</span>
@@ -975,10 +970,10 @@ api_wait_answer_music_on_hold=yes
               </div>
             </div>
 
-            <div className="flex justify-end pt-2 border-t border-slate-800 shrink-0">
+            <div className="flex justify-end pt-3 border-t border-white/10 shrink-0">
               <button
                 onClick={() => setShowCodeModal(null)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
               >
                 סגור
               </button>
@@ -989,19 +984,19 @@ api_wait_answer_music_on_hold=yes
 
       {/* Install Confirmation Modal */}
       {showConfirmModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto p-2.5 sm:p-4 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-start sm:justify-center animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-lg p-4 sm:p-6 space-y-4 shadow-2xl text-right my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
+        <div className="fixed inset-0 z-50 overflow-y-auto p-2.5 sm:p-4 bg-black/80 backdrop-blur-md flex flex-col items-center justify-start sm:justify-center animate-in fade-in">
+          <div className="glass-card border border-amber-500/25 rounded-2xl sm:rounded-3xl w-full max-w-lg p-4 sm:p-6 space-y-4 shadow-2xl text-right my-auto max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3 shrink-0">
               <div className="flex items-center gap-2">
                 <FolderPlus className="w-5 h-5 text-emerald-400" />
-                <h3 className="font-bold text-white text-sm sm:text-base">
+                <h3 className="font-bold text-gold-gradient text-sm sm:text-base">
                   אישור התקנת שלוחות במערכת ימות המשיח {system.sys}
                 </h3>
               </div>
               <button
                 onClick={() => !installing && setShowConfirmModal(false)}
                 disabled={installing}
-                className="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer disabled:opacity-50"
+                className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/5 cursor-pointer disabled:opacity-50"
               >
                 ✕
               </button>
@@ -1009,21 +1004,21 @@ api_wait_answer_music_on_hold=yes
 
             <div className="overflow-y-auto space-y-3 flex-1 overscroll-contain">
               <p className="text-xs text-slate-300 leading-relaxed">
-                פעולה זו תתקין ותגדיר אוטומטית בימות המשיח <strong className="text-emerald-400">{getActiveExtensions().length}</strong> שלוחות שהוגדרו עבור מערכת <strong className="text-indigo-400 font-mono">{system.sys}</strong>:
+                פעולה זו תתקין ותגדיר אוטומטית בימות המשיח <strong className="text-emerald-400 tabular-nums">{getActiveExtensions().length}</strong> שלוחות שהוגדרו עבור מערכת <strong className="text-amber-300 font-mono tabular-nums">{system.sys}</strong>:
               </p>
 
               {/* List of active extensions to install */}
-              <div className="bg-slate-950 border border-slate-800 rounded-xl p-2.5 sm:p-3 max-h-40 overflow-y-auto space-y-2">
+              <div className="bg-black/50 border border-white/10 rounded-xl p-2.5 sm:p-3 max-h-40 overflow-y-auto space-y-2">
                 {getActiveExtensions().map((def) => {
                   const val = String(settings[def.key] || '').trim();
                   return (
-                    <div key={def.key} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg bg-slate-900/80 border border-slate-800/80">
+                    <div key={def.key} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg glass-subcard">
                       <div className="flex items-center gap-2">
-                        <span className={`w-2 h-2 rounded-full ${def.type === 'api' ? 'bg-indigo-400' : 'bg-emerald-400'}`} />
+                        <span className={`w-2 h-2 rounded-full ${def.type === 'api' ? 'bg-amber-400' : 'bg-emerald-400'}`} />
                         <span className="text-slate-200 font-medium">{def.label}</span>
                         <span className="text-[10px] text-slate-500 font-mono">({def.type === 'api' ? 'API' : 'השמעת קבצים'})</span>
                       </div>
-                      <span className="font-mono text-emerald-400 font-bold bg-slate-950 px-2 py-0.5 rounded border border-slate-800" dir="ltr">
+                      <span className="font-mono text-emerald-400 font-bold bg-black/50 px-2 py-0.5 rounded border border-white/10 tabular-nums" dir="ltr">
                         ivr2:/{val}
                       </span>
                     </div>
@@ -1032,31 +1027,31 @@ api_wait_answer_music_on_hold=yes
               </div>
 
               <div className="space-y-2 text-xs">
-                <label className="flex items-center gap-2 p-2 sm:p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 cursor-pointer">
+                <label className="flex items-center gap-2 p-2.5 rounded-xl glass-subcard cursor-pointer">
                   <input
                     type="checkbox"
                     checked={installOnExisting}
                     onChange={(e) => setInstallOnExisting(e.target.checked)}
                     disabled={installing}
-                    className="w-4 h-4 rounded bg-slate-950 border-emerald-500 text-emerald-600 focus:ring-0"
+                    className="w-4 h-4 rounded bg-black border-emerald-500 text-emerald-500 focus:ring-0"
                   />
                   <span className="text-slate-200 font-medium text-[11px] sm:text-xs">
                     התקן ועדכן גם אם השלוחה כבר קיימת בימות המשיח (מומלץ)
                   </span>
                 </label>
 
-                <div className="p-2.5 rounded-xl bg-indigo-950/30 border border-indigo-500/20 text-[11px] text-slate-400 flex items-start gap-2">
-                  <Info className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-slate-300 flex items-start gap-2">
+                  <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <div>
                     <span>
-                      ההתקנה תעדכן את קבצי <code className="text-indigo-300 font-mono">ext.ini</code> בשלוחות ה-API עם כתובת השרת
+                      ההתקנה תעדכן את קבצי <code className="text-amber-300 font-mono">ext.ini</code> בשלוחות ה-API עם כתובת השרת
                       {system.apiKey ? ' ומפתח ה-API המוגדר.' : ' ואימות הסיסמה הרגילה.'}
                     </span>
                   </div>
                 </div>
 
                 {installError && (
-                  <div className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-300 flex items-center gap-2">
+                  <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-300 flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
                     <span>{installError}</span>
                   </div>
@@ -1064,12 +1059,12 @@ api_wait_answer_music_on_hold=yes
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800 shrink-0">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/10 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowConfirmModal(false)}
                 disabled={installing}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
               >
                 ביטול
               </button>
@@ -1077,7 +1072,7 @@ api_wait_answer_music_on_hold=yes
                 type="button"
                 onClick={executeInstallExtensions}
                 disabled={installing}
-                className="px-5 py-2 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white text-xs font-bold rounded-xl shadow-lg shadow-emerald-600/30 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="px-5 py-2 btn-glow text-xs rounded-xl transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {installing ? (
                   <>

@@ -201,21 +201,35 @@ export const YemotConnectionScreen: React.FC<YemotConnectionScreenProps> = ({
   return (
     <div className="space-y-6">
       {/* UNIFIED SMART MANAGEMENT EXTENSION & TELEPHONE INSTALLER HUB */}
-      <section className="glass-card rounded-3xl p-6 sm:p-8 border border-amber-400/35 bg-gradient-to-br from-amber-500/10 via-slate-900/80 to-cyan-500/10 space-y-5">
+      <section className="glass-card rounded-3xl p-6 sm:p-8 border border-amber-400/30 bg-gradient-to-br from-amber-500/[0.09] via-[#090c14]/90 to-transparent space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-xs font-extrabold text-amber-300">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-xs font-extrabold text-amber-300">
               <Zap className="w-3.5 h-3.5" />
-              <span>שלוחה חכמה מאוחדת אחת לכל המודלים · פתוח לכלל המערכות</span>
+              <span>השלוחה החכמה המאוחדת · שליטה שווה בשני המודלים</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-white">
-              התקנת השלוחה החכמה המאוחדת (ניהול מענה AI + סינון פורומים משלוחה אחת)
+              התקנת השלוחה החכמה המאוחדת (מענה AI + סינון פורומים בשלוחה אחת)
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
-              במקום שתי שלוחות ניהול נפרדות, שלוחה חכמה אחת במערכת ימות המשיח שלך שולטת בכל המודלים יחד:
-              בלחיצה על <strong className="text-amber-300">מקש 1</strong> מנהלים ומתקינים את מודל המענה הקולי ובוט ה-AI,
-              ובלחיצה על <strong className="text-cyan-300">מקש 2</strong> מנהלים ומתקינים את מודל סינון הפורומים (שמיעת והקלטת חוקי סינון בקול, אישור הודעות והתקנת שלוחות הפורום).
+              שלוחת ניהול אחת במערכת ימות המשיח שלך מאגדת את שני המודלים כשווה אל שווה:
+              <strong className="text-amber-300"> מקש 1</strong> לניהול מודל המענה הקולי וה-AI,{' '}
+              <strong className="text-amber-200">מקש 2</strong> לניהול מודל סינון הפורומים בקול,{' '}
+              <strong className="text-emerald-300">מקש 3</strong> לאשף ההתקנה המשולב של שני המודלים, ו-<strong className="text-amber-300">מקש 4</strong> למצב המפתחות והקרדיטים המאוחד.
             </p>
+            {status.forumSummary && (
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+                <span className="px-2.5 py-1 rounded-lg bg-black/35 border border-white/10 text-slate-300">
+                  שלוחת הקלטת פורום: <strong className="font-mono text-amber-300" dir="ltr">{status.forumSummary.extensions?.rec || 'טרם הוגדרה'}</strong>
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-black/35 border border-white/10 text-slate-300">
+                  שלוחת השמעת פורום: <strong className="font-mono text-emerald-300" dir="ltr">{status.forumSummary.extensions?.tgtOk || 'טרם הוגדרה'}</strong>
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-black/35 border border-white/10 text-slate-300">
+                  כללי סינון פעילים: <strong className="text-white tabular-nums">{status.forumSummary.rulesCount}</strong>
+                </span>
+              </div>
+            )}
           </div>
 
           <form
@@ -256,18 +270,18 @@ export const YemotConnectionScreen: React.FC<YemotConnectionScreenProps> = ({
         </div>
 
         {/* Telephone Installation Extension ("שלוחת התקנה טלפונית לכלל המערכות") */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-black/45 border border-cyan-400/25 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="p-4 sm:p-5 rounded-2xl bg-black/40 border border-amber-400/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-cyan-300">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-amber-300">
               <PhoneCall className="w-4 h-4" />
-              <span>שלוחת התקנה טלפונית לכלל המערכות (התקנה בחיוג מכל טלפון)</span>
+              <span>שלוחת התקנה טלפונית לכלל המערכות (התקנת שני המודלים בחיוג מכל טלפון)</span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              ניתן להגדיר שלוחת התקנה טלפונית בכל מערכת בימות המשיח. כל בעל מערכת שיתקשר לשלוחה זו יוכל להקיש את מספר המערכת שלו, הסיסמה ומספר השלוחה המבוקש — והמערכת תתקין עבורו אוטומטית את השלוחה החכמה המאוחדת ואת שלוחות המודלים!
+              כל בעל מערכת שיתקשר לשלוחה זו יקיש מספר מערכת, סיסמה ומספר שלוחה — והמערכת תתקין עבורו את השלוחה החכמה המאוחדת, מענה AI ו/או שלוחות סינון פורומים בשיחה אחת.
             </p>
             <pre
               dir="ltr"
-              className="mt-2 p-2.5 rounded-xl bg-slate-950/90 border border-white/10 text-[11px] font-mono text-cyan-200 overflow-x-auto select-all"
+              className="mt-2 p-2.5 rounded-xl bg-[#07090f] border border-white/10 text-[11px] font-mono text-amber-200 overflow-x-auto select-all"
             >
               {phoneInstallerSnippet}
             </pre>
@@ -277,7 +291,7 @@ export const YemotConnectionScreen: React.FC<YemotConnectionScreenProps> = ({
             onClick={() =>
               handleCopy('install', phoneInstallerSnippet, 'שלוחת ההתקנה הטלפונית')
             }
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-xs font-bold text-cyan-200 cursor-pointer shrink-0 transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-200 cursor-pointer shrink-0 transition-colors whitespace-nowrap"
           >
             {copiedKey === 'install' ? (
               <>
@@ -620,74 +634,48 @@ export const YemotConnectionScreen: React.FC<YemotConnectionScreenProps> = ({
         </form>
       </section>
 
-      {/* Full Telephone Admin Menu Guide */}
+      {/* Full Unified Telephone Admin Menu Guide */}
       <section className="glass-card rounded-3xl p-6 sm:p-8 space-y-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 flex items-center justify-center">
             <PhoneCall className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-lg font-extrabold text-white">
-              מה כוללת שלוחת הניהול הטלפונית? (100% מהאפשרויות שבאתר!)
+              מה כוללת השלוחה החכמה המאוחדת בטלפון? (שני המודלים בתפריט אחד)
             </h2>
             <p className="text-xs text-slate-400">
-              בחיוג לשלוחת הניהול הטלפונית והקשת סיסמת המערכת, תוכל לנהל הכל באמצעות מקשי הטלפון והקלטה קולית חכמה:
+              בחיוג לשלוחת הניהול והקשת סיסמת המערכת נשמע סיכום מצב חי של שני המודלים עם ארבע שלוחות ראשיות:
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           {[
             {
-              key: 'מקש 1',
-              title: 'הפעלה, השהיה וסטטוס מלא',
-              desc: 'שמיעת סטטוס השלוחה הפעילה, מכסת שיחות יומית והפעלה/השהיה בלחיצה.',
+              key: 'תפריט ראשי · מקש 1',
+              title: 'ניהול מודל מענה קולי AI',
+              desc: 'גישה מלאה לתפריטי מודל 1: הפעלה, תפקידים, 59 קולות אולפן, הקלטת הנחיות, שעות, זיכרון ושלוחות.',
             },
             {
-              key: 'מקש 2',
-              title: 'בחירת תפקיד וסגנון דיבור',
-              desc: 'החלפה בין שירות לקוחות, מכירות, מזכיר אישי ושיחה חופשית + 6 סגנונות דיבור.',
+              key: 'תפריט ראשי · מקש 2',
+              title: 'ניהול מודל סינון פורומים',
+              desc: 'שמיעה והקלטה של כללי סינון בקול, עריכה, אישור הודעות פסולות, בחירת קול/סנכרון והתקנת שלוחות פורום.',
             },
             {
-              key: 'מקש 3',
-              title: 'אולפן הקולות האנושיים של גוגל סטודיו',
-              desc: 'בחירה מבין 30 קולות הגברים והנשים האנושיים של גוגל סטודיו, שמיעת דוגמה חיה, מהירות דיבור וניקוד אוטומטי.',
+              key: 'תפריט ראשי · מקש 3',
+              title: 'אשף התקנה משולב לשני המודלים',
+              desc: 'התקנת שלוחת מענה AI (מקש 1), שלוחות פורום (מקש 2) או התקנת שני המודלים יחד בשיחה אחת (מקש 3).',
             },
             {
-              key: 'מקש 4',
-              title: 'סגנון דיבור ופרמטרים ייעודיים לתפקיד',
-              desc: 'בחירת סגנון דיבור, הקלטת שם בעל הקו וזמינות (למזכיר), קטלוג ומבצעים (למכירות), נהלים (לשירות) או אופי הדמות (לשיחה חופשית).',
-            },
-            {
-              key: 'מקש 5',
-              title: 'הקלטת שם העסק, מידע והנחיות',
-              desc: 'הקלט בקולך את פרטי העסק והנחיות הנציג — המערכת מתמללת ומעדכנת אוטומטית!',
-            },
-            {
-              key: 'מקש 6',
-              title: 'משפטי פתיחה, סיום וסינון נושאים',
-              desc: 'הקלטת משפט פתיחה, משפט פרידה, גילוי נאות והגדרת נושאים מותרים או אסורים.',
-            },
-            {
-              key: 'מקש 7',
-              title: 'אורך שיחה, שעות פעילות והרשאות',
-              desc: 'קביעת מקסימום דקות לשיחה, שעות פעילות וסינון מספרים (רשימה לבנה/שחורה).',
-            },
-            {
-              key: 'מקש 8',
-              title: 'כלים חכמים וניהול זיכרון מתקשרים',
-              desc: 'הפעלת שליחת מייל ויצירת תמונות, ומחיקת זיכרון שיחות למספר ספציפי או לכל השלוחה.',
-            },
-            {
-              key: 'מקש 9',
-              title: 'מעבר בין שלוחות צ׳אט ופתיחת שלוחה חדשה',
-              desc: 'החלפת השלוחה הנערכת או יצירה אוטומטית של שלוחת צ׳אט נוספת באותה מערכת!',
+              key: 'תפריט ראשי · מקש 4',
+              title: 'מפתחות AI, קרדיטים וסנכרון',
+              desc: 'בדיקת מפתחות הכספת הפעילים, מונה הפעולות והקרדיט בשני המודלים, וסנכרון הקול בין המודלים בלחיצה.',
             },
           ].map((item) => (
-            <div key={item.key} className="p-3.5 rounded-2xl glass-subcard space-y-1">
+            <div key={item.key} className="p-4 rounded-2xl glass-subcard border border-amber-400/20 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-extrabold text-cyan-300">{item.key}</span>
-                <span className="text-[11px] text-slate-400">בתפריט הטלפוני</span>
+                <span className="font-extrabold text-amber-300">{item.key}</span>
               </div>
               <div className="font-bold text-white">{item.title}</div>
               <p className="text-slate-400 leading-relaxed">{item.desc}</p>

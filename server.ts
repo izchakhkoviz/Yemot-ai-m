@@ -28,6 +28,39 @@ import {
   parseForumRuleFromVoice,
   approveOrDeleteRejectedFromPhone,
 } from './forum-filter-server';
+import {
+  trackUnifiedAiUsage,
+  getUnifiedCreditsSnapshot,
+  sanitizeCreditsForTenant,
+  setUnifiedBalanceIls,
+  setApiKeyPoolLoadedCredits,
+  grantTenantRetailCredits,
+  registerVaultKeyCallbacks,
+  getMasterGeminiKeys,
+  syncMasterKeyFromVault,
+  getForumSummaryForSystem,
+} from './unified-vault';
+import {
+  registerPlatformHubRoutes,
+  askCompanyCustomerService,
+  createSupportMessage,
+  listSupportMessagesForTenant,
+  markSupportMessagesHeard,
+  getCompanyCsConfig,
+  listMarketplaceListings,
+  createMarketplaceListing,
+  initiateMarketplacePurchase,
+  markMarketplaceTransferSent,
+  confirmMarketplaceRelease,
+  cancelMarketplaceListing,
+  getPhoneForumConfig,
+  listForumPosts,
+  createForumPost,
+  replyForumPost,
+  rateForumPost,
+  listAllSupportMessagesForAdmin,
+  getCreditPurchasesForTenant,
+} from './platform-hub';
 
 const FIRESTORE_COLLECTION = process.env.FIRESTORE_COLLECTION || 'yemot_tenants';
 const firestore = new Firestore({ ignoreUndefinedProperties: true });
@@ -393,6 +426,98 @@ function getScopedApiKeysForTenant(provider: ApiKeyProviderType, tenantId?: stri
   return getScopedApiKeyItemsForTenant(provider, tenantId).map((item) => item.apiKey.trim());
 }
 
+function resolveUsageTrackingMeta(
+  category: 'chat' | 'tts_stt',
+  tenantId?: string,
+  voiceNameOrProvider?: string
+): { provider: string; keyId: string; keyLabel: string } {
+  if (category === 'tts_stt') {
+    const v = String(voiceNameOrProvider || '').toLowerCase();
+    const candidates: ApiKeyProviderType[] = v.includes('elevenlabs')
+      ? ['elevenlabs', 'gemini_live']
+      : v.includes('openai')
+      ? ['openai_realtime', 'gemini_live']
+      : v.includes('azure')
+      ? ['azure_speech', 'gemini_live']
+      : v.includes('cloud') || v.includes('google')
+      ? ['google_cloud_tts', 'gemini_live']
+      : ['elevenlabs', 'google_cloud_tts', 'gemini_live', 'azure_speech', 'openai_realtime'];
+    for (const p of candidates) {
+      const items = getScopedApiKeyItemsForTenant(p, tenantId);
+      if (items.length > 0) {
+        return { provider: p, keyId: items[0].id, keyLabel: items[0].label };
+      }
+    }
+    return { provider: 'built_in', keyId: 'built_in_tts', keyLabel: 'מנוע קול מובנה' };
+  }
+  const chatOrder: ApiKeyProviderType[] = [
+    'gemini_live',
+    'groq_free',
+    'openrouter_free',
+    'cohere_free',
+    'mistral_free',
+    'huggingface_free',
+    'openai_realtime',
+  ];
+  for (const p of chatOrder) {
+    const items = getScopedApiKeyItemsForTenant(p, tenantId);
+    if (items.length > 0) {
+      return { provider: p, keyId: items[0].id, keyLabel: items[0].label };
+    }
+  }
+  return { provider: 'built_in', keyId: 'built_in_gemini', keyLabel: 'ליבת שיחה מובנית' };
+}
+
+registerVaultKeyCallbacks(
+  (provider, sys) => getScopedApiKeysForTenant(provider as ApiKeyProviderType, sys),
+  (apiKey, label, sys) => {
+    const cleanKey = String(apiKey || '').trim();
+    if (!cleanKey) return;
+    const cleanSys = sys ? String(sys).replace(/\D/g, '') : '';
+    const current = [...loadSuperAdminApiKeys()];
+    const exists = current.some(
+      (k) =>
+        k.provider === 'gemini_live' &&
+        k.enabled &&
+        k.apiKey.trim() === cleanKey &&
+        (k.scope === 'all' || (cleanSys && k.scope === 'selected' && (k.allowedSystems || []).includes(cleanSys)))
+    );
+    if (exists) return;
+
+    const existingMasterIdx = current.findIndex(
+      (k) =>
+        k.provider === 'gemini_live' &&
+        ((!cleanSys && k.scope === 'all' && k.id.startsWith('synced_master_')) ||
+          (cleanSys && k.scope === 'selected' && k.id === `synced_master_${cleanSys}`))
+    );
+    const nextItem: SuperAdminApiKeyItem = {
+      id: existingMasterIdx >= 0 ? current[existingMasterIdx].id : cleanSys ? `synced_master_${cleanSys}` : 'synced_master_global',
+      provider: 'gemini_live',
+      label: label || (cleanSys ? `מפתח מאוחד למערכת ${cleanSys}` : 'מפתח מאוחד מסונכרן (כל המודלים)'),
+      apiKey: cleanKey,
+      scope: cleanSys ? 'selected' : 'all',
+      allowedSystems: cleanSys ? [cleanSys] : [],
+      enabled: true,
+      createdAt: existingIdxCreatedAt(current, existingMasterIdx),
+    };
+    if (existingMasterIdx >= 0) {
+      current[existingMasterIdx] = nextItem;
+    } else {
+      current.unshift(nextItem);
+    }
+    saveSuperAdminApiKeys(current);
+    yemotUploadTextFile(
+      MASTER_REGISTRY_TOKEN,
+      'ivr2:/ApiRecords/super_admin_api_keys_v18.tts',
+      JSON.stringify(current)
+    ).catch(() => {});
+  }
+);
+
+function existingIdxCreatedAt(list: SuperAdminApiKeyItem[], idx: number): string {
+  return idx >= 0 && list[idx]?.createdAt ? list[idx].createdAt : new Date().toISOString();
+}
+
 interface StreamingVoiceSession {
   chunks: Buffer[];
   sampleRate: number;
@@ -403,6 +528,8 @@ const streamingVoiceSessions = new Map<string, StreamingVoiceSession>();
 function getGeminiApiKey(tenantId?: string): string {
   const vaultKeys = getScopedApiKeysForTenant('gemini_live', tenantId);
   if (vaultKeys.length > 0) return vaultKeys[0];
+  const masterKeys = getMasterGeminiKeys(tenantId);
+  if (masterKeys.length > 0) return masterKeys[0];
   // מפתח Gemini בלבד (זיהוי דיבור ותשובות AI). מפתח GOOGLE_CLOUD_API_KEY מוגבל ל-Text-to-Speech
   // ולכן לא נכלל כאן, אחרת בקשות הזיהוי נכשלות.
   const envKey = (
@@ -423,6 +550,9 @@ function getAllValidGeminiApiKeys(tenantId?: string): string[] {
   const keys: string[] = [];
   for (const vk of getScopedApiKeysForTenant('gemini_live', tenantId)) {
     if (vk && !keys.includes(vk)) keys.push(vk);
+  }
+  for (const mk of getMasterGeminiKeys(tenantId)) {
+    if (mk && !keys.includes(mk)) keys.push(mk);
   }
   const envKey = (
     process.env.GEMINI_API_KEY ||
@@ -4476,6 +4606,12 @@ async function synthesizeSpeechAudio(
     voiceProvider,
     expressiveness
   );
+  trackUnifiedAiUsage(
+    'tts_stt',
+    Math.max(120, fullText.length * 3),
+    tenantId,
+    resolveUsageTrackingMeta('tts_stt', tenantId, voiceProvider || normVoiceName)
+  );
   return saveToCaches(
     { buf: studioResult.buf, mime: studioResult.mime },
     true
@@ -6613,7 +6749,7 @@ async function generateDirectAudioAiReply(
   callerEmail?: string,
   tenant?: StoredTenant
 ): Promise<{ reply: string; ended: boolean; toolCalls: AiToolCall[] } | null> {
-  const apiKeys = getAllValidGeminiApiKeys();
+  const apiKeys = getAllValidGeminiApiKeys(tenant?.yemotNumber || tenant?.id);
   if (apiKeys.length === 0 || !audioBuf || audioBuf.length < 200) return null;
 
   try {
@@ -8455,6 +8591,12 @@ async function startServer() {
           directAiOut && (directAiOut.reply || directAiOut.toolCalls.length > 0 || directAiOut.ended)
             ? directAiOut
             : await generateAiReply(cfg, history, callerKey, callerEmail, tenant);
+        trackUnifiedAiUsage(
+          'chat',
+          950,
+          tenant.yemotNumber || tenant.id,
+          resolveUsageTrackingMeta('chat', tenant.yemotNumber || tenant.id)
+        );
         let reply = aiOut.reply || '';
         if (aiOut.ended) ended = true;
 
@@ -8919,13 +9061,30 @@ async function startServer() {
     };
 
     // --- UNIFIED SMART MANAGEMENT EXTENSION HUB ("השלוחה החכמה המאוחדת") ---
-    // Operates and installs BOTH Model 1 (AI Voice Chat) and Model 2 (Forum Filter & Moderation) from ONE single management extension!
+    // Operates and installs BOTH Model 1 (AI Voice Chat) and Model 2 (Forum Filter & Moderation) as ONE equal platform!
     hubLoop: while (true) {
+      const chatExtCount = Object.keys(tenant.extensions || {}).length;
+      const liveForumPreview = await getForumSummaryForSystem(yemotNum).catch(() => null);
+      const forumRulesCount = liveForumPreview?.rulesCount ?? 0;
+      const hubCredits = sanitizeCreditsForTenant(yemotNum, getAllValidGeminiApiKeys(yemotNum).length > 0);
+      const myUnreadReplies = listSupportMessagesForTenant(yemotNum).filter(
+        (m) => m.status === 'replied' && !m.heardOnPhone
+      ).length;
+
       const hubChoice = await ask(
         `השלוחה החכמה המאוחדת של מערכת ${yemotNum}. ` +
-          'לניהול והגדרת מודל מענה קולי חכם ובוט שיחה איי איי הקישו 1. ' +
-          'לניהול והגדרת מודל סינון וניהול פורומים חכם הקישו 2. ' +
-          'להתקנה מהירה של שלוחות חדשות לשני המודלים במערכת הקישו 3. ' +
+          `במערכת פועלות ${chatExtCount} שלוחות מענה קולי ו-${forumRulesCount} חוקי סינון פורומים. ` +
+          `יתרת הקרדיטים שלך במערכת היא ${Math.round(hubCredits.retailCreditsBalance)} קרדיטים` +
+          (myUnreadReplies > 0 ? `, ויש לך ${myUnreadReplies} תשובות חדשות מהחברה` : '') +
+          '. ' +
+          'לניהול מודל מענה קולי חכם איי איי הקישו 1. ' +
+          'לניהול מודל סינון וניהול פורומים הקישו 2. ' +
+          'לאשף ההתקנה המשולב הקישו 3. ' +
+          'לבדיקת יתרת הקרדיטים וסנכרון הקול הקישו 4. ' +
+          'לצאט שירות לקוחות חכם של החברה הקישו 5. ' +
+          'להשארת הודעה לחברה או לשמיעת הודעות מהחברה הקישו 6. ' +
+          'למסחר בקרדיטים בין משתמשים הקישו 7. ' +
+          'לפורום המשתמשים הטלפוני הקישו 8. ' +
           'לסיום ויציאה הקישו 0'
       );
 
@@ -9146,7 +9305,7 @@ async function startServer() {
               await notice('שלוחות הארכיון נשמרו בהצלחה');
             } else if (setupChoice === '5') {
               const vPick = await ask(
-                'לבחירת קול גוגל אולפני אורוס הקישו 1. לקול גוגל אולפני כרון הקישו 2. לקול גוגל נשי זפיר הקישו 3. לקול אברי חינמי הקישו 4. לקול הילה חינמי הקישו 5'
+                'לבחירת קול גוגל אולפני אורוס הקישו 1. לקול גוגל אולפני כרון הקישו 2. לקול גוגל נשי זפיר הקישו 3. לקול אברי חינמי הקישו 4. לקול הילה חינמי הקישו 5. לסנכרון אוטומטי של הקול מתוך מודל המענה הקולי איי איי הקישו 6'
               );
               if (vPick === '1') {
                 nextV.msg = { mode: 'gemini', gv: 'Orus' };
@@ -9163,9 +9322,23 @@ async function startServer() {
               } else if (vPick === '5') {
                 nextV.msg = { mode: 'edge', ev: 'he-IL-HilaNeural' };
                 nextV.rsn = { mode: 'edge', ev: 'he-IL-HilaNeural' };
+              } else if (vPick === '6') {
+                const activeExtVoice = getTenantExtConfig(tenant, activeExtKey).voice?.name || '';
+                const matchedChirp = activeExtVoice.match(/Chirp3-HD-(\w+)/i)?.[1];
+                if (activeExtVoice.includes('HilaNeural')) {
+                  nextV.msg = { mode: 'edge', ev: 'he-IL-HilaNeural' };
+                  nextV.rsn = { mode: 'edge', ev: 'he-IL-HilaNeural' };
+                } else if (activeExtVoice.includes('AvriNeural')) {
+                  nextV.msg = { mode: 'edge', ev: 'he-IL-AvriNeural' };
+                  nextV.rsn = { mode: 'edge', ev: 'he-IL-AvriNeural' };
+                } else {
+                  const gVoice = matchedChirp || 'Orus';
+                  nextV.msg = { mode: 'gemini', gv: gVoice };
+                  nextV.rsn = { mode: 'gemini', gv: gVoice };
+                }
               }
               await saveForumFilterSetupFromPhone(yemotNum, yemotPass, nextS, nextV);
-              await notice('קולות סינון הפורומים עודכנו בהצלחה');
+              await notice('קולות סינון הפורומים עודכנו וסונכרנו בהצלחה');
             } else if (setupChoice === '6') {
               const publicOrigin = getPublicOrigin(call.req);
               const unifiedAdminLink = `${publicOrigin}/a/${tenant.apiLinkSecret}`;
@@ -9229,10 +9402,11 @@ async function startServer() {
       // =========================================================================
       if (hubChoice === '3') {
         const quickPick = await ask(
-          'התקנה מהירה של שלוחות המודלים במערכת. ' +
-            'להתקנת שלוחת מענה קולי חכם ובוט איי איי חדשה הקישו 1. ' +
+          'אשף התקנה מאוחד לשלוחות המודלים במערכת. ' +
+            'להתקנת שלוחת מענה קולי חכם ובוט איי איי הקישו 1. ' +
             'להתקנת שלוחות מודל סינון וניהול פורומים הקישו 2. ' +
-            'לחזרה לתפריט הראשי של השלוחה החכמה המאוחדת הקישו 9'
+            'להתקנה מלאה ומשולבת של שני המודלים יחד בשיחה אחת הקישו 3. ' +
+            'לחזרה לתפריט הראשי הקישו 9'
         );
         if (quickPick === '1') {
           const targetExt = await ask('הקישו את מספר השלוחה שבה תרצו להתקין מענה קולי חכם ובוט איי איי ובסיום סולמית', 4);
@@ -9265,6 +9439,469 @@ async function startServer() {
               unifiedAdminLink
             );
             await notice(instRes.message);
+          }
+        } else if (quickPick === '3') {
+          const chatTargetExt = await ask('שלב 1 מתוך 3: הקישו את מספר השלוחה למענה קולי איי איי ובסיום סולמית', 4);
+          const recTargetExt = await ask('שלב 2 מתוך 3: הקישו את מספר השלוחה להקלטות פורום לסינון ובסיום סולמית', 5);
+          const tgtOkTargetExt = await ask('שלב 3 מתוך 3: הקישו את מספר השלוחה להשמעת הודעות פורום מאושרות ובסיום סולמית', 5);
+          const cleanedChat = normalizeExtKey(chatTargetExt || '1');
+          const publicOrigin = getPublicOrigin(call.req);
+          const unifiedAdminLink = `${publicOrigin}/a/${tenant.apiLinkSecret}`;
+          if (cleanedChat) {
+            activeExtKey = cleanedChat;
+            const extCfg = getTenantExtConfig(tenant, cleanedChat);
+            extCfg.enabled = true;
+            await saveAndSyncExt(extCfg, '');
+          }
+          if (recTargetExt && tgtOkTargetExt) {
+            const ffData = await getForumFilterDataForPhone(yemotNum, yemotPass);
+            const nextS = {
+              ...(ffData.s || {}),
+              rec: recTargetExt.replace(/\*/g, '/'),
+              tgtOk: tgtOkTargetExt.replace(/\*/g, '/'),
+              adm: tenant.yemotAdminExt || ffData.s?.adm || '2',
+            };
+            await saveForumFilterSetupFromPhone(yemotNum, yemotPass, nextS, ffData.v || {});
+            await installForumExtensionsFromPhone(
+              yemotNum,
+              yemotPass,
+              nextS,
+              publicOrigin,
+              unifiedAdminLink
+            );
+          }
+          await notice(
+            `שני המודלים הותקנו וסונכרנו בהצלחה! מענה קולי איי איי בשלוחה ${cleanedChat}, הקלטת פורום בשלוחה ${recTargetExt || 'ללא'}, והשמעת פורום בשלוחה ${tgtOkTargetExt || 'ללא'}.`
+          );
+        }
+        continue hubLoop;
+      }
+
+      // =========================================================================
+      // HUB OPTION 4: RETAIL CREDITS BALANCE & CROSS-MODEL VOICE SYNC
+      // =========================================================================
+      if (hubChoice === '4') {
+        const snap = sanitizeCreditsForTenant(
+          yemotNum,
+          getAllValidGeminiApiKeys(yemotNum).length > 0
+        );
+        const sysStats = snap.systemStats;
+        const diagAction = await ask(
+          `מצב הקרדיטים במערכת ${yemotNum}: ` +
+            `יתרת הקרדיטים הזמינים שלך היא ${Math.round(sysStats.retailCreditsBalance)} קרדיטים` +
+            (sysStats.retailCreditsInEscrow > 0
+              ? `, ובנוסף ${Math.round(sysStats.retailCreditsInEscrow)} קרדיטים שמורים בנאמנות למכירה`
+              : '') +
+            `. עד כה בוצעו ${sysStats.totalRequests} פעולות במערכת: ${sysStats.chatRequests} בשיחות איי איי, ` +
+            `${sysStats.forumRequests} בסינון פורומים, ו-${sysStats.ttsSttRequests} הפקות קול, ובסך הכל נוצלו ${Math.round(sysStats.retailCreditsUsed)} קרדיטים. ` +
+            'לסנכרון מיידי של קול מודל המענה הקולי גם למודל סינון הפורומים הקישו 1. ' +
+            'לחזרה לתפריט הראשי הקישו 9'
+        );
+        if (diagAction === '1') {
+          const ffData = await getForumFilterDataForPhone(yemotNum, yemotPass);
+          const activeExtVoice = getTenantExtConfig(tenant, activeExtKey).voice?.name || '';
+          const matchedChirp = activeExtVoice.match(/Chirp3-HD-(\w+)/i)?.[1];
+          const syncedVoice = activeExtVoice.includes('HilaNeural')
+            ? { mode: 'edge', ev: 'he-IL-HilaNeural' }
+            : activeExtVoice.includes('AvriNeural')
+            ? { mode: 'edge', ev: 'he-IL-AvriNeural' }
+            : { mode: 'gemini', gv: matchedChirp || 'Orus' };
+          await saveForumFilterSetupFromPhone(yemotNum, yemotPass, ffData.s || {}, {
+            ...(ffData.v || {}),
+            menu: syncedVoice,
+            msg: syncedVoice,
+            rsn: syncedVoice,
+          });
+          await notice('קולות שני המודלים סונכרנו בהצלחה זה לזה');
+        }
+        continue hubLoop;
+      }
+
+      // =========================================================================
+      // HUB OPTION 5: GLOBAL COMPANY CUSTOMER SERVICE AI CHAT
+      // =========================================================================
+      if (hubChoice === '5') {
+        const csCfg = getCompanyCsConfig();
+        if (!csCfg.enabled) {
+          await notice('צאט שירות הלקוחות של החברה אינו זמין כרגע');
+          continue hubLoop;
+        }
+        await notice(
+          csCfg.greetingText ||
+            `שלום, הגעתם לשירות הלקוחות של ${csCfg.companyName}.`
+        );
+        const csHistory: Array<{ role: 'user' | 'model'; text: string }> = [];
+        while (true) {
+          const qText = await recordAndTranscribeAdminInput(
+            call,
+            yemotToken,
+            'אמרו כעת את שאלתכם לשירות הלקוחות של החברה, ולאחר מכן לחצו סולמית.',
+            callId,
+            ++stepIdx
+          );
+          if (!qText) {
+            const retry = await ask('לא נקלטה שאלה. לשאלה חדשה הקישו 1. לחזרה לתפריט הראשי הקישו 9');
+            if (retry === '1') continue;
+            break;
+          }
+          try {
+            const ans = await askCompanyCustomerService({
+              question: qText,
+              history: csHistory,
+              tenantSys: yemotNum,
+              forVoice: true,
+            });
+            csHistory.push({ role: 'user', text: qText });
+            csHistory.push({ role: 'model', text: ans.reply });
+            await say(ans.reply);
+          } catch (err) {
+            await notice(
+              err instanceof Error
+                ? err.message
+                : 'אירעה שגיאה בחיבור לשירות הלקוחות'
+            );
+            break;
+          }
+          const more = await ask(
+            'לשאלה נוספת לנציג שירות הלקוחות הקישו 1. לחזרה לתפריט הראשי הקישו 9'
+          );
+          if (more !== '1') break;
+        }
+        continue hubLoop;
+      }
+
+      // =========================================================================
+      // HUB OPTION 6: LEAVE MESSAGE TO COMPANY & LISTEN TO ISOLATED COMPANY REPLIES
+      // =========================================================================
+      if (hubChoice === '6') {
+        while (true) {
+          const myMsgs = listSupportMessagesForTenant(yemotNum);
+          const repliedMsgs = myMsgs.filter((m) => m.status === 'replied' && m.adminReply);
+          const unreadCount = repliedMsgs.filter((m) => !m.heardOnPhone).length;
+          const supChoice = await ask(
+            `שלוחת קשר והודעות מהחברה עבור מערכת ${yemotNum}. ` +
+              `קיימות ${repliedMsgs.length} הודעות תשובה מהחברה, מתוכן ${unreadCount} חדשות. ` +
+              'להשארת הודעה חדשה להנהלת החברה הקישו 1. ' +
+              'להאזנה להודעות ותשובות מהחברה עבור המערכת שלכם הקישו 2. ' +
+              'לחזרה לתפריט הראשי הקישו 9'
+          );
+          if (supChoice === '1') {
+            const spokenMsg = await recordAndTranscribeAdminInput(
+              call,
+              yemotToken,
+              'הקליטו כעת את ההודעה שלכם להנהלת החברה ובסיום לחצו סולמית.',
+              callId,
+              ++stepIdx
+            );
+            if (!spokenMsg) {
+              await notice('לא נקלטה הודעה. נסו שנית');
+              continue;
+            }
+            const conf = await ask(
+              `נקלטה ההודעה: ${spokenMsg}. לשליחה לחברה הקישו 1. לביטול הקישו 9`
+            );
+            if (conf === '1') {
+              createSupportMessage({
+                tenantSys: yemotNum,
+                senderName: tenant.name || `מערכת ${yemotNum}`,
+                senderPhone: String(call.phone || ''),
+                source: 'phone',
+                subject: 'פנייה טלפונית מהשלוחה החכמה',
+                message: spokenMsg,
+              });
+              await notice(
+                'הודעתכם נשלחה בהצלחה להנהלת החברה. תוכלו לשמוע את התשובה כאן בשלוחת הודעות מהחברה'
+              );
+            }
+          } else if (supChoice === '2') {
+            if (repliedMsgs.length === 0) {
+              await notice('אין כרגע תשובות או הודעות מהחברה במערכת שלכם');
+            } else {
+              for (let i = 0; i < Math.min(repliedMsgs.length, 6); i++) {
+                const m = repliedMsgs[i];
+                const tag = m.heardOnPhone ? '' : 'הודעה חדשה מהחברה. ';
+                await say(
+                  `${tag}לגבי פנייתכם בנושא ${m.subject}: תשובת החברה היא: ${m.adminReply}`
+                );
+              }
+              markSupportMessagesHeard(yemotNum);
+              await notice('הושמעו כל ההודעות האחרונות מהחברה');
+            }
+          } else {
+            break;
+          }
+        }
+        continue hubLoop;
+      }
+
+      // =========================================================================
+      // HUB OPTION 7: P2P CREDITS MARKETPLACE (PHONE IVR)
+      // =========================================================================
+      if (hubChoice === '7') {
+        while (true) {
+          const wallet = sanitizeCreditsForTenant(yemotNum);
+          const allListings = listMarketplaceListings(yemotNum);
+          const openForBuy = allListings.filter(
+            (l) => l.status === 'open' && l.sellerSys !== yemotNum
+          );
+          const myReserved = allListings.filter(
+            (l) =>
+              l.buyerSys === yemotNum &&
+              (l.status === 'awaiting_transfer' || l.status === 'transfer_marked')
+          );
+          const myPendingRelease = allListings.filter(
+            (l) =>
+              l.sellerSys === yemotNum &&
+              (l.status === 'awaiting_transfer' || l.status === 'transfer_marked')
+          );
+
+          const mktChoice = await ask(
+            `זירת המסחר בקרדיטים. יתרתך הזמינה היא ${Math.round(wallet.retailCreditsBalance)} קרדיטים. ` +
+              `קיימות ${openForBuy.length} הצעות למכירה בזירה. ` +
+              'לשמיעת הצעות ורכישת קרדיטים הקישו 1. ' +
+              'לפרסום הצעת מכירת קרדיטים מהיתרה שלך הקישו 2. ' +
+              `לדיווח על ביצוע העברה בנקאית לעסקאות שקנית, ${myReserved.length} ממתינות, הקישו 3. ` +
+              `לאישור קבלת תשלום ושחרור קרדיטים לקונים, ${myPendingRelease.length} ממתינות, הקישו 4. ` +
+              'לחזרה לתפריט הראשי הקישו 9'
+          );
+
+          if (mktChoice === '1') {
+            if (openForBuy.length === 0) {
+              await notice('אין כרגע הצעות מכירה זמינות של משתמשים אחרים');
+              continue;
+            }
+            for (let i = 0; i < Math.min(openForBuy.length, 8); i++) {
+              const offer = openForBuy[i];
+              const pick = await ask(
+                `הצעה מספר ${i + 1}: ${offer.creditsAmount} קרדיטים של המודל במחיר ${offer.askingPriceIls} שקלים, מאת ${offer.sellerName}. ` +
+                  'לרכישת חבילה זו ושמירת הקרדיטים בנאמנות עבורך הקישו 1. להצעה הבאה הקישו 2. לחזרה הקישו 9'
+              );
+              if (pick === '1') {
+                try {
+                  const resv = initiateMarketplacePurchase({
+                    listingId: offer.id,
+                    buyerSys: yemotNum,
+                    buyerName: tenant.name || `מערכת ${yemotNum}`,
+                    buyerPhone: String(call.phone || ''),
+                  });
+                  const payInfo = resv.bitPhone
+                    ? `מספר ביט או פייבוקס לתשלום: ${resv.bitPhone.split('').join(' ')}`
+                    : `בנק ${resv.bankName || ''}, סניף ${resv.bankBranch || ''}, חשבון ${resv.bankAccount || ''}`;
+                  await notice(
+                    `הקרדיטים נשמרו עבורך בנאמנות! יש להעביר ${resv.askingPriceIls} שקלים למוטב ${resv.accountOwnerName}. ${payInfo}. לאחר ההעברה היכנס לאפשרות 3 כדי לדווח על התשלום`
+                  );
+                } catch (err) {
+                  await notice(err instanceof Error ? err.message : 'שמירת העסקה נכשלה');
+                }
+                break;
+              }
+              if (pick !== '2') break;
+            }
+          } else if (mktChoice === '2') {
+            const amtRaw = await ask(
+              `יתרתך היא ${Math.round(wallet.retailCreditsBalance)} קרדיטים. הקישו כמות קרדיטים למכירה ובסיום סולמית`,
+              6
+            );
+            const amt = Math.round(Number(amtRaw) || 0);
+            const priceRaw = await ask(
+              'הקישו את המחיר המבוקש בשקלים ובסיום סולמית',
+              5
+            );
+            const price = Number(priceRaw) || 0;
+            const bitNum = await ask(
+              'הקישו מספר טלפון לקבלת תשלום בביט או העברה בנקאית ובסיום סולמית',
+              12
+            );
+            if (amt >= 10 && price >= 1 && bitNum) {
+              try {
+                createMarketplaceListing({
+                  sellerSys: yemotNum,
+                  sellerName: tenant.name || `מערכת ${yemotNum}`,
+                  creditsAmount: amt,
+                  askingPriceIls: price,
+                  paymentMethod: 'bit',
+                  accountOwnerName: tenant.name || `מערכת ${yemotNum}`,
+                  bitPhone: bitNum,
+                });
+                await notice(
+                  `הצעת המכירה של ${amt} קרדיטים במחיר ${price} שקלים פורסמה וננעלה בנאמנות`
+                );
+              } catch (err) {
+                await notice(err instanceof Error ? err.message : 'פרסום ההצעה נכשל');
+              }
+            } else {
+              await notice('פרטי המכירה חסרים או לא תקינים');
+            }
+          } else if (mktChoice === '3') {
+            if (myReserved.length === 0) {
+              await notice('אין לך עסקאות שמורות הממתינות לדיווח תשלום');
+              continue;
+            }
+            const target = myReserved[0];
+            const markAct = await ask(
+              `עסקה שמורה לרכישת ${target.creditsAmount} קרדיטים בסכום ${target.askingPriceIls} שקלים. אם ביצעת את ההעברה למוכר הקישו 1 לדיווח. לביטול הקישו 9`
+            );
+            if (markAct === '1') {
+              markMarketplaceTransferSent({
+                listingId: target.id,
+                buyerSys: yemotNum,
+                transferReference: 'דווח טלפונית',
+              });
+              await notice('דיווח התשלום נרשם. לאחר שהמוכר יאשר קבלה, הקרדיטים יעברו אליך');
+            }
+          } else if (mktChoice === '4') {
+            if (myPendingRelease.length === 0) {
+              await notice('אין כרגע קונים הממתינים לשחרור קרדיטים ממך');
+              continue;
+            }
+            const target = myPendingRelease[0];
+            const relAct = await ask(
+              `הקונה ${target.buyerName || target.buyerSys} ביקש לרכוש ${target.creditsAmount} קרדיטים ב-${target.askingPriceIls} שקלים. סטטוס: ${
+                target.status === 'transfer_marked' ? 'הקונה סימן שהעביר תשלום' : 'ממתין להעברה'
+              }. אם קיבלת את הכסף ולאישור שחרור הקרדיטים לקונה הקישו 1. לחזרה הקישו 9`
+            );
+            if (relAct === '1') {
+              confirmMarketplaceRelease({ listingId: target.id, actorSys: yemotNum });
+              await notice('הקרדיטים שוחררו בהצלחה לחשבון הקונה');
+            }
+          } else {
+            break;
+          }
+        }
+        continue hubLoop;
+      }
+
+      // =========================================================================
+      // HUB OPTION 8: COMMUNITY USER FORUM (GOVERNED BY HIDDEN SUPER-ADMIN CONFIG)
+      // =========================================================================
+      if (hubChoice === '8') {
+        const pfCfg = getPhoneForumConfig();
+        if (!pfCfg.enabled) {
+          await notice('פורום המשתמשים הטלפוני מושבת כעת על ידי הנהלת האתר');
+          continue hubLoop;
+        }
+        await notice(pfCfg.welcomePrompt);
+        while (true) {
+          const topicPrompt = pfCfg.topics
+            .map((t) => `לנושא ${t.label} הקישו ${t.dtmfKey}`)
+            .join('. ');
+          const pfChoice = await ask(
+            `תפריט פורום המשתמשים. לשמיעת הדיונים לפי נושא: ${topicPrompt}. ` +
+              (pfCfg.allowPhonePosting ? 'לפרסום דיון חדש בפורום בקול הקישו 8. ' : '') +
+              'לחזרה לתפריט הראשי הקישו 9'
+          );
+
+          if (pfChoice === '9' || pfChoice === '0' || !pfChoice) {
+            break;
+          }
+
+          if (pfChoice === '8' && pfCfg.allowPhonePosting) {
+            const spokenTitle = await recordAndTranscribeAdminInput(
+              call,
+              yemotToken,
+              'שלב 1 מתוך 2: אמרו את כותרת הנושא החדש בפורום ובסיום לחצו סולמית.',
+              callId,
+              ++stepIdx
+            );
+            if (!spokenTitle) {
+              await notice('לא נקלטה כותרת');
+              continue;
+            }
+            const spokenBody = await recordAndTranscribeAdminInput(
+              call,
+              yemotToken,
+              'שלב 2 מתוך 2: הקליטו כעת את תוכן הפוסט המלא ובסיום לחצו סולמית.',
+              callId,
+              ++stepIdx
+            );
+            if (!spokenBody) {
+              await notice('לא נקלט תוכן לפוסט');
+              continue;
+            }
+            const tPick = await ask(
+              `בחרו קטגוריה לפרסום: ${topicPrompt}. לפרסום בנושא הכללי הקישו 1`
+            );
+            const matchedTopic =
+              pfCfg.topics.find((t) => t.dtmfKey === tPick) || pfCfg.topics[0];
+            createForumPost({
+              topicId: matchedTopic.id,
+              title: spokenTitle,
+              body: spokenBody,
+              authorId: `sys_${yemotNum}`,
+              authorUsername: `sys_${yemotNum}`,
+              authorDisplayName: tenant.name || `מערכת ${yemotNum}`,
+              authorSys: yemotNum,
+              source: 'phone',
+            });
+            await notice(
+              pfCfg.requireModerationForPhonePosts
+                ? 'הפוסט נקלט ונשלח לאישור מנהל הפורום'
+                : 'הפוסט פורסם בהצלחה בפורום האתר והטלפון'
+            );
+            continue;
+          }
+
+          const pickedTopic = pfCfg.topics.find((t) => t.dtmfKey === pfChoice);
+          if (!pickedTopic) {
+            await notice('בחירה לא זוהתה');
+            continue;
+          }
+          const topicPosts = listForumPosts({ topicId: pickedTopic.id, sort: 'newest' });
+          if (topicPosts.length === 0) {
+            await notice(`אין כרגע דיונים בנושא ${pickedTopic.label}`);
+            continue;
+          }
+          for (let i = 0; i < Math.min(topicPosts.length, 10); i++) {
+            const p = topicPosts[i];
+            await say(
+              `דיון ${i + 1} מתוך ${topicPosts.length}, מאת ${p.authorDisplayName}, דירוג ${p.averageRating || 0} מתוך 5: ${p.title}. ${p.body}`
+            );
+            const repliesToRead = p.replies.slice(-pfCfg.readRepliesCount);
+            if (repliesToRead.length > 0) {
+              for (const rep of repliesToRead) {
+                await say(`תגובה מאת ${rep.authorDisplayName}: ${rep.body}`);
+              }
+            }
+            const pAct = await ask(
+              'למעבר לדיון הבא הקישו 1. ' +
+                (pfCfg.allowPhoneReplies ? 'להקלטת תגובה קולית לדיון זה הקישו 2. ' : '') +
+                (pfCfg.allowPhoneRating ? 'לדירוג הדיון בכוכבים הקישו 3. ' : '') +
+                'לחזרה לרשימת הנושאים הקישו 9'
+            );
+            if (pAct === '2' && pfCfg.allowPhoneReplies) {
+              const repVoice = await recordAndTranscribeAdminInput(
+                call,
+                yemotToken,
+                'הקליטו כעת את התגובה שלכם לדיון ובסיום סולמית.',
+                callId,
+                ++stepIdx
+              );
+              if (repVoice) {
+                replyForumPost({
+                  postId: p.id,
+                  body: repVoice,
+                  authorId: `sys_${yemotNum}`,
+                  authorUsername: `sys_${yemotNum}`,
+                  authorDisplayName: tenant.name || `מערכת ${yemotNum}`,
+                  source: 'phone',
+                });
+                await notice('תגובתכם נוספה לדיון בהצלחה');
+              }
+            } else if (pAct === '3' && pfCfg.allowPhoneRating) {
+              const starIn = await ask('הקישו ציון בין 1 ל-5 כוכבים');
+              const stars = Number(starIn);
+              if (stars >= 1 && stars <= 5) {
+                rateForumPost({
+                  postId: p.id,
+                  raterKey: `phone_${yemotNum}_${String(call.phone || '')}`,
+                  stars,
+                  toggleUpvote: stars >= 4,
+                });
+                await notice(`דירגתם ${stars} כוכבים בהצלחה`);
+              }
+            } else if (pAct !== '1') {
+              break;
+            }
           }
         }
         continue hubLoop;
@@ -10982,13 +11619,14 @@ async function startServer() {
 
     const extraInstall = await askText(
       `השלוחה החכמה המאוחדת הותקנה בהצלחה בשלוחה ${finalAdminExt} במערכת ${cleanSys.split('').join(' ')}. ` +
-        'אם תרצו להתקין כעת גם שלוחת מענה קולי חכם ובוט איי איי הקישו 1. ' +
+        'אם תרצו להתקין כעת שלוחת מענה קולי חכם ובוט איי איי הקישו 1. ' +
         'אם תרצו להתקין כעת שלוחות סינון וניהול פורומים הקישו 2. ' +
+        'להתקנה מלאה ומשולבת של שני המודלים יחד כעת הקישו 3. ' +
         'לסיום ההתקנה הקישו 0',
       1
     );
 
-    if (extraInstall === '1') {
+    if (extraInstall === '1' || extraInstall === '3') {
       const chatExtIn = await askText('הקישו את מספר השלוחה שבה תותקן שלוחת המענה הקולי החכם ובסיום סולמית', 5);
       const cleanChatExt = normalizeExtKey(String(chatExtIn || '1').replace(/\*/g, '/'));
       if (cleanChatExt) {
@@ -11007,10 +11645,13 @@ async function startServer() {
           extCfg,
           false
         );
-        await sayText(`שלוחת מענה קולי חכם הותקנה בהצלחה בשלוחה ${cleanChatExt}. ניתן לנהל את כל ההגדרות משלוחת הניהול ${finalAdminExt}. להתראות`);
+      }
+      if (extraInstall === '1') {
+        await sayText(`שלוחת מענה קולי חכם הותקנה בהצלחה בשלוחה ${cleanChatExt}. ניתן לנהל את שני המודלים משלוחת הניהול ${finalAdminExt}. להתראות`);
         return call.hangup();
       }
-    } else if (extraInstall === '2') {
+    }
+    if (extraInstall === '2' || extraInstall === '3') {
       const recExtIn = await askText('הקישו את מספר השלוחה להקלטת הודעות הפורום ובסיום סולמית', 5);
       const tgtExtIn = await askText('הקישו את מספר השלוחה להשמעת ההודעות המאושרות ובסיום סולמית', 5);
       if (recExtIn && tgtExtIn) {
@@ -11022,12 +11663,16 @@ async function startServer() {
         };
         await saveForumFilterSetupFromPhone(cleanSys, cleanPass, forumS, ffData.v || {});
         await installForumExtensionsFromPhone(cleanSys, cleanPass, forumS, publicOrigin, unifiedAdminLink);
-        await sayText(`שלוחות סינון הפורומים הותקנו בהצלחה. ניתן לנהל את כללי הסינון והמודלים משלוחת הניהול ${finalAdminExt}. להתראות`);
+        await sayText(
+          extraInstall === '3'
+            ? `שני המודלים הותקנו בהצלחה! מענה קולי, סינון פורומים ושלוחת הניהול המאוחדת ${finalAdminExt} מוכנים לשימוש. להתראות`
+            : `שלוחות סינון הפורומים הותקנו בהצלחה. ניתן לנהל את כללי הסינון והמודלים משלוחת הניהול ${finalAdminExt}. להתראות`
+        );
         return call.hangup();
       }
     }
 
-    await sayText(`ההתקנה הושלמה בהצלחה. מעתה תוכלו לחייג למערכת שלכם ולהיכנס לשלוחה ${finalAdminExt} כדי לנהל ולהתקין את כל המודלים. להתראות`);
+    await sayText(`ההתקנה הושלמה בהצלחה. מעתה תוכלו לחייג למערכת שלכם ולהיכנס לשלוחה ${finalAdminExt} כדי לנהל ולהתקין את שני המודלים. להתראות`);
     return call.hangup();
   });
 
@@ -11618,6 +12263,9 @@ async function startServer() {
       );
       const uiExt = activeExt === 'root' ? 'main' : activeExt;
       const tenantScopeId = tenant.yemotNumber || tenant.id;
+      const [forumSummary] = await Promise.all([
+        getForumSummaryForSystem(tenantScopeId).catch(() => null),
+      ]);
       res.json({
         id: tenant.id,
         name: tenant.name,
@@ -11641,6 +12289,11 @@ async function startServer() {
         publicationsCount: (tenant.publications || []).length,
         extensions: formatExtensionsSummary(tenant),
         vaultCapabilities: getVaultCapabilitiesSummary(tenantScopeId),
+        forumSummary,
+        unifiedCredits: sanitizeCreditsForTenant(
+          tenantScopeId,
+          getAllValidGeminiApiKeys(tenantScopeId).length > 0
+        ),
         governance: tenant.governance,
         globalPolicy: loadSuperAdminGlobalPolicy(),
         chatApiLink: `${publicOrigin}/c/${tenant.apiLinkSecret}`,
@@ -11906,6 +12559,12 @@ async function startServer() {
         cfg.notificationEmail || tenant.mailFrom,
         tenant
       );
+      trackUnifiedAiUsage(
+        'chat',
+        900,
+        tenantScopeId,
+        resolveUsageTrackingMeta('chat', tenantScopeId)
+      );
       if (aiOut.toolCalls.length > 0) {
         for (const tc of aiOut.toolCalls) {
           await executeMediaOrEmailTool(
@@ -12054,6 +12713,12 @@ async function startServer() {
         callerPhone,
         cfg.notificationEmail || tenant.mailFrom,
         tenant
+      );
+      trackUnifiedAiUsage(
+        'chat',
+        900,
+        tenantScopeId,
+        resolveUsageTrackingMeta('chat', tenantScopeId)
       );
       if (aiOut.toolCalls.length > 0) {
         for (const tc of aiOut.toolCalls) {
@@ -12382,76 +13047,89 @@ async function startServer() {
     const today = new Date().toISOString().slice(0, 10);
     const publicOrigin = getPublicOrigin(req);
 
-    const systems = Object.values(tenants).map((rawT) => {
-      const t = normalizeTenantStructure(rawT);
-      const callsToday = t.lastCallDay === today ? t.callsToday || 0 : 0;
-      const extensionsDetail = Object.entries(t.extensions || {}).map(([extKey, cfg]) => {
-        const uiExt = extKey === 'root' ? 'main' : extKey;
-        const voiceObj = VOICES.find((v) => v.name === cfg.voice?.name);
-        const callersMap = t.extensionMemories?.[extKey] || (extKey === normalizeExtKey(t.yemotChatExt) ? t.memory : {}) || {};
-        const callersList = Object.keys(callersMap);
+    const systems = await Promise.all(
+      Object.values(tenants).map(async (rawT) => {
+        const t = normalizeTenantStructure(rawT);
+        const callsToday = t.lastCallDay === today ? t.callsToday || 0 : 0;
+        const extensionsDetail = Object.entries(t.extensions || {}).map(([extKey, cfg]) => {
+          const uiExt = extKey === 'root' ? 'main' : extKey;
+          const voiceObj = VOICES.find((v) => v.name === cfg.voice?.name);
+          const callersMap = t.extensionMemories?.[extKey] || (extKey === normalizeExtKey(t.yemotChatExt) ? t.memory : {}) || {};
+          const callersList = Object.keys(callersMap);
+          return {
+            ext: uiExt,
+            enabled: cfg.enabled,
+            role: cfg.role,
+            roleLabel: PRESETS[cfg.role]?.label || cfg.role,
+            style: cfg.style,
+            styleLabel: STYLE_NAMES_HE[cfg.style] || cfg.style,
+            voiceName: cfg.voice?.name || 'he-IL-Chirp3-HD-Aoede',
+            voiceLabel: voiceObj?.label || cfg.voice?.name || 'he-IL-Chirp3-HD-Aoede',
+            speakingRate: cfg.voice?.speakingRate ?? 1.0,
+            useNikud: Boolean(cfg.useNikud),
+            handsFreeMode: cfg.handsFreeMode !== false,
+            handsFreeAutoStopSec: cfg.handsFreeAutoStopSec || 2,
+            instantBargeIn: cfg.instantBargeIn !== false,
+            notificationEmail: cfg.notificationEmail || '',
+            businessName: cfg.businessName || '',
+            businessInfo: cfg.businessInfo || '',
+            customInstructions: cfg.customInstructions || '',
+            greeting: cfg.greeting || '',
+            goodbye: cfg.goodbye || '',
+            consentMessage: cfg.consentMessage || '',
+            closedMessage: cfg.closedMessage || '',
+            deniedMessage: cfg.deniedMessage || '',
+            topicsMode: cfg.topicsMode || 'all',
+            topics: cfg.topics || [],
+            offTopicReply: cfg.offTopicReply || '',
+            accessMode: cfg.access?.mode || 'all',
+            accessNumbers: cfg.access?.numbers || [],
+            maxMinutes: cfg.maxMinutes || 10,
+            scheduleEnabled: Boolean(cfg.schedule?.enabled),
+            tools: cfg.tools || { email: true, images: true },
+            roleParams: cfg.roleParams || DEFAULT_ROLE_PARAMS,
+            memoryCallersCount: callersList.length,
+            memoryCallers: callersList.slice(0, 100),
+            apiLink: `${publicOrigin}/c/${t.apiLinkSecret}/${uiExt}`,
+          };
+        });
+
+        const totalCallers = extensionsDetail.reduce((acc, e) => acc + e.memoryCallersCount, 0);
+        const sysNum = t.yemotNumber || t.id;
+        const [forumSummary, sysCreditSnap] = await Promise.all([
+          getForumSummaryForSystem(sysNum).catch(() => null),
+          Promise.resolve(getUnifiedCreditsSnapshot(sysNum)),
+        ]);
+
         return {
-          ext: uiExt,
-          enabled: cfg.enabled,
-          role: cfg.role,
-          roleLabel: PRESETS[cfg.role]?.label || cfg.role,
-          style: cfg.style,
-          styleLabel: STYLE_NAMES_HE[cfg.style] || cfg.style,
-          voiceName: cfg.voice?.name || 'he-IL-Chirp3-HD-Aoede',
-          voiceLabel: voiceObj?.label || cfg.voice?.name || 'he-IL-Chirp3-HD-Aoede',
-          speakingRate: cfg.voice?.speakingRate ?? 1.0,
-          useNikud: Boolean(cfg.useNikud),
-          handsFreeMode: cfg.handsFreeMode !== false,
-          handsFreeAutoStopSec: cfg.handsFreeAutoStopSec || 2,
-          instantBargeIn: cfg.instantBargeIn !== false,
-          notificationEmail: cfg.notificationEmail || '',
-          businessName: cfg.businessName || '',
-          businessInfo: cfg.businessInfo || '',
-          customInstructions: cfg.customInstructions || '',
-          greeting: cfg.greeting || '',
-          goodbye: cfg.goodbye || '',
-          consentMessage: cfg.consentMessage || '',
-          closedMessage: cfg.closedMessage || '',
-          deniedMessage: cfg.deniedMessage || '',
-          topicsMode: cfg.topicsMode || 'all',
-          topics: cfg.topics || [],
-          offTopicReply: cfg.offTopicReply || '',
-          accessMode: cfg.access?.mode || 'all',
-          accessNumbers: cfg.access?.numbers || [],
-          maxMinutes: cfg.maxMinutes || 10,
-          scheduleEnabled: Boolean(cfg.schedule?.enabled),
-          tools: cfg.tools || { email: true, images: true },
-          roleParams: cfg.roleParams || DEFAULT_ROLE_PARAMS,
-          memoryCallersCount: callersList.length,
-          memoryCallers: callersList.slice(0, 100),
-          apiLink: `${publicOrigin}/c/${t.apiLinkSecret}/${uiExt}`,
+          id: t.id,
+          name: t.name || `מערכת ${sysNum}`,
+          yemotNumber: sysNum,
+          yemotPassword: t.yemotPassword || '',
+          yemotChatExt: t.yemotChatExt === 'root' ? 'main' : t.yemotChatExt || '1',
+          yemotAdminExt: t.yemotAdminExt || t.config?.yemotAdminExt || '',
+          adminSystemNumber: t.adminSystemNumber || '',
+          yemotSyncedAt: t.yemotSyncedAt || null,
+          callsToday,
+          dailyCallLimit: t.dailyCallLimit || 200,
+          brevoKeySet: Boolean(t.brevoApiKey),
+          mailFrom: t.mailFrom || '',
+          totalExtensions: extensionsDetail.length,
+          totalCallersInMemory: totalCallers,
+          apiLinkSecret: t.apiLinkSecret || '',
+          chatApiLink: `${publicOrigin}/c/${t.apiLinkSecret}`,
+          adminApiLink: `${publicOrigin}/a/${t.apiLinkSecret}`,
+          governance: t.governance,
+          extensions: extensionsDetail,
+          forumSummary,
+          unifiedSystemCredits: sysCreditSnap.systemStats,
         };
-      });
+      })
+    );
 
-      const totalCallers = extensionsDetail.reduce((acc, e) => acc + e.memoryCallersCount, 0);
-
-      return {
-        id: t.id,
-        name: t.name || `מערכת ${t.yemotNumber || t.id}`,
-        yemotNumber: t.yemotNumber || t.id,
-        yemotPassword: t.yemotPassword || '',
-        yemotChatExt: t.yemotChatExt === 'root' ? 'main' : t.yemotChatExt || '1',
-        yemotAdminExt: t.yemotAdminExt || t.config?.yemotAdminExt || '',
-        adminSystemNumber: t.adminSystemNumber || '',
-        yemotSyncedAt: t.yemotSyncedAt || null,
-        callsToday,
-        dailyCallLimit: t.dailyCallLimit || 200,
-        brevoKeySet: Boolean(t.brevoApiKey),
-        mailFrom: t.mailFrom || '',
-        totalExtensions: extensionsDetail.length,
-        totalCallersInMemory: totalCallers,
-        apiLinkSecret: t.apiLinkSecret || '',
-        chatApiLink: `${publicOrigin}/c/${t.apiLinkSecret}`,
-        adminApiLink: `${publicOrigin}/a/${t.apiLinkSecret}`,
-        governance: t.governance,
-        extensions: extensionsDetail,
-      };
-    });
+    const unifiedCredits = getUnifiedCreditsSnapshot();
+    const supportList = listAllSupportMessagesForAdmin();
+    const pendingSupportCount = supportList.filter((m) => m.status === 'pending').length;
 
     res.json({
       ok: true,
@@ -12463,6 +13141,13 @@ async function startServer() {
       systems,
       apiKeys: loadSuperAdminApiKeys(),
       globalPolicy: loadSuperAdminGlobalPolicy(),
+      unifiedCredits,
+      companyCsConfig: getCompanyCsConfig(),
+      phoneForumConfig: getPhoneForumConfig(),
+      supportMessagesCount: supportList.length,
+      pendingSupportCount,
+      creditPurchasesCount: getCreditPurchasesForTenant().length,
+      marketplaceListingsCount: listMarketplaceListings().length,
     });
   });
 
@@ -12734,6 +13419,13 @@ async function startServer() {
       currentKeys.unshift(savedItem);
     }
     saveSuperAdminApiKeys(currentKeys);
+    if (savedItem.provider === 'gemini_live' && savedItem.enabled) {
+      const targetSys =
+        savedItem.scope === 'selected' && savedItem.allowedSystems.length === 1
+          ? savedItem.allowedSystems[0]
+          : undefined;
+      syncMasterKeyFromVault(savedItem.apiKey, targetSys);
+    }
     yemotUploadTextFile(
       MASTER_REGISTRY_TOKEN,
       'ivr2:/ApiRecords/super_admin_api_keys_v18.tts',
@@ -12742,8 +13434,74 @@ async function startServer() {
     res.json({
       ok: true,
       apiKeys: currentKeys,
-      message: 'המפתח נשמר והופעל מיידית בכספת!',
+      message: 'המפתח נשמר בכספת וסונכרן מיידית לשני המודלים!',
     });
+  });
+
+  app.post('/api/super-admin/credits', async (req, res) => {
+    if (!verifySuperAdminAuth(req)) {
+      res.status(403).json({ error: 'גישה נדחתה: סיסמת מנהל או קוד מנהל שגויים.' });
+      return;
+    }
+    const balanceIls =
+      req.body?.userCustomBalanceIls !== undefined
+        ? Number(req.body.userCustomBalanceIls)
+        : req.body?.balance !== undefined
+        ? Number(req.body.balance)
+        : Number.NaN;
+    const defaultPerSystemAllowanceIls =
+      req.body?.defaultPerSystemAllowanceIls !== undefined
+        ? Number(req.body.defaultPerSystemAllowanceIls)
+        : undefined;
+    const perSystemAllowanceIls =
+      req.body?.perSystemAllowanceIls !== undefined
+        ? Number(req.body.perSystemAllowanceIls)
+        : undefined;
+    const retailCreditsBalance =
+      req.body?.retailCreditsBalance !== undefined
+        ? Number(req.body.retailCreditsBalance)
+        : undefined;
+    const grantCreditsDelta =
+      req.body?.grantCreditsDelta !== undefined
+        ? Number(req.body.grantCreditsDelta)
+        : undefined;
+    const targetSys = typeof req.body?.sys === 'string' ? req.body.sys : undefined;
+    if (targetSys && typeof grantCreditsDelta === 'number' && grantCreditsDelta > 0) {
+      grantTenantRetailCredits(targetSys, grantCreditsDelta, { source: 'admin_grant' });
+    }
+    const updated = setUnifiedBalanceIls(balanceIls, {
+      sys: targetSys,
+      perSystemAllowanceIls,
+      defaultPerSystemAllowanceIls,
+      retailCreditsBalance,
+    });
+    res.json({
+      ok: true,
+      unifiedCredits: updated,
+      message: 'יתרת הקרדיטים והתקרות המאוחדות לשני המודלים עודכנו בהצלחה!',
+    });
+  });
+
+  app.post('/api/super-admin/key-pool', (req, res) => {
+    if (!verifySuperAdminAuth(req)) {
+      res.status(403).json({ error: 'גישה נדחתה: סיסמת מנהל או קוד מנהל שגויים.' });
+      return;
+    }
+    try {
+      const keyId = String(req.body?.keyId || '').trim();
+      const loadedCredits = Number(req.body?.loadedCredits) || 0;
+      const provider = String(req.body?.provider || 'gemini_live').trim();
+      const keyLabel = String(req.body?.keyLabel || '').trim();
+      const pool = setApiKeyPoolLoadedCredits(keyId, loadedCredits, provider, keyLabel);
+      res.json({
+        ok: true,
+        pool,
+        unifiedCredits: getUnifiedCreditsSnapshot(),
+        message: 'טעינת הקרדיטים למפתח נשמרה בהצלחה!',
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'שמירת תקציב המפתח נכשלה.' });
+    }
   });
 
   function getVaultCapabilitiesSummary(tenantId?: string) {
@@ -13433,6 +14191,27 @@ self.addEventListener('fetch', (event) => {
       return `${origin}/a/${sys}/${encodeURIComponent(secret)}`;
     }
   );
+
+  // Register Unified Hub Routes (Credits Store, Company Inbox, Global CS Chat, P2P Marketplace, User Forum)
+  registerPlatformHubRoutes(app, {
+    verifySuperAdminAuth,
+    verifyTenantAccess: async (req) => {
+      const rawId = String(req.get('x-tenant-id') || req.body?.tenantId || req.query?.tenantId || '').trim();
+      const authHeader = String(req.get('authorization') || '');
+      const headerToken = authHeader.startsWith('Bearer ')
+        ? authHeader.slice(7).trim()
+        : String(req.get('x-tenant-token') || req.body?.token || '').trim();
+      if (!rawId || !headerToken) {
+        return { ok: false, error: 'נדרשת התחברות עם מספר מערכת וסיסמה.' };
+      }
+      const auth = await authenticateOrCreateLocalTenant(rawId, headerToken);
+      if (!auth.tenant) {
+        return { ok: false, error: auth.error || 'אימות המערכת נכשל.' };
+      }
+      const sysNum = auth.tenant.yemotNumber || auth.tenant.id;
+      return { ok: true, tenantSys: sysNum, tenantName: auth.tenant.name || `מערכת ${sysNum}` };
+    },
+  });
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');

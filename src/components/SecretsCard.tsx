@@ -71,12 +71,12 @@ export const SecretsCard: React.FC<SecretsCardProps> = ({
     <section className="glass-card rounded-3xl overflow-hidden">
       <div className="px-6 py-5 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
             <KeyRound className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-lg font-bold text-white flex flex-wrap items-center gap-2">
-              <span>פרטי גישה לימות המשיח ושירות דיוור (Brevo)</span>
+              <span>פרטי חיבור מאוחדים לשני המודלים ושירות דיוור (Brevo)</span>
               {locked && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] font-bold">
                   <Lock className="w-3 h-3" />
@@ -85,9 +85,16 @@ export const SecretsCard: React.FC<SecretsCardProps> = ({
               )}
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              הזן רק שדות שברצונך לעדכן. לאחר השמירה הסיסמאות והמפתחות מוסתרים.
+              מספר המערכת, סיסמת הניהול וכספת ה-AI משותפים ומסונכרנים אוטומטית למודל המענה הקולי ולמודל סינון הפורומים.
             </p>
           </div>
+        </div>
+
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/35 border border-amber-400/25 text-[11px] font-bold text-amber-200 shrink-0">
+          <span>מנוע AI משותף:</span>
+          <span className={status.unifiedCredits?.hasActiveAiKey ? 'text-emerald-300' : 'text-amber-300'}>
+            {status.unifiedCredits?.hasActiveAiKey ? 'פעיל ומסונכרן' : 'ליבה מובנית'}
+          </span>
         </div>
       </div>
 

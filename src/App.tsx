@@ -26,11 +26,15 @@ import {
   UserCheck,
   FileText,
   Sliders,
+  Coins,
+  Headphones,
+  Users,
 } from 'lucide-react';
 import {
   DEFAULT_CONFIG,
   DEFAULT_PRESETS,
   DEFAULT_VOICES,
+  ForumUserPublic,
   NotificationMessage,
   TenantConfig,
   TenantOptions,
@@ -50,6 +54,9 @@ import { PrivacyScreen } from './components/PrivacyScreen';
 import { SuperAdminScreen } from './components/SuperAdminScreen';
 import { ManagerInquiriesScreen } from './components/ManagerInquiriesScreen';
 import { CollectedContentScreen } from './components/CollectedContentScreen';
+import { CreditsStoreAndMarketScreen } from './components/CreditsStoreAndMarketScreen';
+import { CompanySupportAndChatScreen } from './components/CompanySupportAndChatScreen';
+import { CommunityForumScreen } from './components/CommunityForumScreen';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import ForumFilterApp from './forum-filter/ForumFilterApp';
 
@@ -59,6 +66,9 @@ type ActiveTab =
   | 'yemot_filter'
   | 'recordings'
   | 'manager_inquiries'
+  | 'credits_market'
+  | 'company_support'
+  | 'community_forum'
   | 'yemot'
   | 'privacy'
   | 'super_admin';
@@ -101,6 +111,10 @@ export default function App() {
   const [addingNewExt, setAddingNewExt] = useState(false);
   const [newExtInput, setNewExtInput] = useState('');
   const [creatingExt, setCreatingExt] = useState(false);
+
+  // Community Forum in-memory auth session (never persisted to localStorage)
+  const [forumUser, setForumUser] = useState<ForumUserPublic | null>(null);
+  const [forumToken, setForumToken] = useState('');
 
   // Notifications
   const [notification, setNotification] = useState<NotificationMessage | null>(null);
@@ -262,6 +276,8 @@ export default function App() {
     setNotification(null);
     setLoginError(null);
     setNeedsYemotSetup(false);
+    setForumUser(null);
+    setForumToken('');
     setActiveTab('overview');
   };
 
@@ -346,13 +362,13 @@ export default function App() {
                 <Bot className="w-7 h-7" />
               </div>
               <div className="text-[11px] font-bold tracking-widest uppercase text-amber-300/80 mb-1">
-                EXECUTIVE VOICE AI PLATFORM
+                UNIFIED YEMOT SMART EXTENSION SUITE
               </div>
               <h1 className="text-3xl font-extrabold text-gold-gradient tracking-tight">
-                ימות AI
+                ימות AI · השלוחה החכמה המאוחדת
               </h1>
               <p className="text-xs text-slate-400 mt-1.5">
-                מערכת ניהול שלוחות קוליות חכמות ואולפן דיבור אנושי
+                פלטפורמה אחת מאוחדת למענה קולי AI, אולפן קולות וסינון פורומים חכם בימות המשיח
               </p>
             </div>
 
@@ -567,13 +583,16 @@ export default function App() {
   }
 
   const navItems: Array<{ id: ActiveTab; label: string; icon: React.ReactNode }> = [
-    { id: 'overview', label: 'לוח בקרה ושלוחות', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'settings', label: 'הגדרות מענה, רטוריקה וקול', icon: <Settings className="w-4 h-4" /> },
-    { id: 'yemot_filter', label: 'סינון ימות · ניהול פורומים', icon: <Sliders className="w-4 h-4" /> },
-    { id: 'recordings', label: 'הקלטות והפקת מסמכים', icon: <FileText className="w-4 h-4" /> },
-    { id: 'manager_inquiries', label: 'טלפון מנהל ויומן פניות', icon: <UserCheck className="w-4 h-4" /> },
-    { id: 'yemot', label: 'חיבור לימות המשיח (שלוחה מאוחדת)', icon: <Cable className="w-4 h-4" /> },
-    { id: 'privacy', label: 'זיכרון שיחות ופרטיות', icon: <Shield className="w-4 h-4" /> },
+    { id: 'overview', label: 'מרכז בקרה מאוחד', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'settings', label: 'מודל מענה קולי AI', icon: <Settings className="w-4 h-4" /> },
+    { id: 'yemot_filter', label: 'מודל סינון וניהול פורומים', icon: <Sliders className="w-4 h-4" /> },
+    { id: 'credits_market', label: 'קרדיטים ומסחר', icon: <Coins className="w-4 h-4" /> },
+    { id: 'company_support', label: 'תמיכה ושירות', icon: <Headphones className="w-4 h-4" /> },
+    { id: 'community_forum', label: 'פורום קהילה', icon: <Users className="w-4 h-4" /> },
+    { id: 'recordings', label: 'הקלטות ומסמכים', icon: <FileText className="w-4 h-4" /> },
+    { id: 'manager_inquiries', label: 'טלפון מנהל ופניות', icon: <UserCheck className="w-4 h-4" /> },
+    { id: 'yemot', label: 'התקנה ושלוחה טלפונית', icon: <Cable className="w-4 h-4" /> },
+    { id: 'privacy', label: 'זיכרון ופרטיות', icon: <Shield className="w-4 h-4" /> },
   ];
 
   const extensionsList =
@@ -607,6 +626,9 @@ export default function App() {
                 <div className="flex items-center gap-2">
                   <span className="text-lg font-extrabold text-gold-gradient leading-none">
                     ימות AI
+                  </span>
+                  <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/10 text-[10px] font-bold text-slate-300">
+                    מענה קולי + סינון פורומים
                   </span>
                   <span
                     className="px-2.5 py-0.5 rounded-md bg-amber-500/10 border border-amber-400/30 text-[11px] font-mono font-bold text-amber-300 tabular-nums"
@@ -810,14 +832,14 @@ export default function App() {
         )}
 
         {activeTab === 'yemot_filter' && (
-          <div className="rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
-            <ForumFilterApp
-              embedded
-              initialSys={status.id || tenantId}
-              initialSecret={token}
-              initialAdminExt={status.yemotAdminExt || '9'}
-            />
-          </div>
+          <ForumFilterApp
+            embedded
+            initialSys={status.id || tenantId}
+            initialSecret={token}
+            initialAdminExt={status.yemotAdminExt || '9'}
+            onNotify={notify}
+            onSyncStatus={handleRefreshStatus}
+          />
         )}
 
         {activeTab === 'recordings' && (
@@ -840,6 +862,38 @@ export default function App() {
             status={status}
             onConfigUpdate={setConfig}
             onStatusRefresh={handleRefreshStatus}
+            onNotify={notify}
+          />
+        )}
+
+        {activeTab === 'credits_market' && (
+          <CreditsStoreAndMarketScreen
+            tenantId={tenantId}
+            token={token}
+            status={status}
+            onStatusRefresh={handleRefreshStatus}
+            onNotify={notify}
+          />
+        )}
+
+        {activeTab === 'company_support' && (
+          <CompanySupportAndChatScreen
+            tenantId={tenantId}
+            token={token}
+            onNotify={notify}
+          />
+        )}
+
+        {activeTab === 'community_forum' && (
+          <CommunityForumScreen
+            tenantId={tenantId}
+            token={token}
+            forumUser={forumUser}
+            forumToken={forumToken}
+            onForumAuthChange={(u, tok) => {
+              setForumUser(u);
+              setForumToken(tok);
+            }}
             onNotify={notify}
           />
         )}
@@ -871,7 +925,7 @@ export default function App() {
 
       {/* Subtle Footer with non-overlapping hidden Super-Admin trigger in bottom-left */}
       <footer className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 border-t border-white/[0.05] flex items-center justify-between text-xs text-slate-500">
-        <span>ימות AI · ניהול שלוחות קוליות חכמות</span>
+        <span>ימות AI · השלוחה החכמה המאוחדת (מענה קולי וסינון פורומים)</span>
         <button
           type="button"
           onClick={() =>

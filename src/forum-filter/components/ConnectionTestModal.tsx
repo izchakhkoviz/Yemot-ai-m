@@ -55,26 +55,26 @@ export const ConnectionTestModal: React.FC<ConnectionTestModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto p-2.5 sm:p-4 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-start sm:justify-center animate-in fade-in" dir="rtl">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl w-full max-w-lg shadow-2xl text-right flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] my-auto overflow-hidden">
+    <div className="fixed inset-0 z-50 overflow-y-auto p-2.5 sm:p-4 bg-black/80 backdrop-blur-md flex flex-col items-center justify-start sm:justify-center animate-in fade-in" dir="rtl">
+      <div className="glass-card border border-amber-500/25 rounded-2xl sm:rounded-3xl w-full max-w-lg shadow-2xl text-right flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] my-auto overflow-hidden">
         
         {/* Fixed Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 p-4 sm:p-5 shrink-0 bg-slate-900/95">
+        <div className="flex items-center justify-between border-b border-white/10 p-4 sm:p-5 shrink-0 bg-black/40">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
               <Server className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-white">בדיקת חיבור מול ימות המשיח</h3>
+              <h3 className="text-sm sm:text-base font-bold text-gold-gradient">בדיקת חיבור מול ימות המשיח</h3>
               <p className="text-xs text-slate-400">
-                מערכת מספר: <span className="font-mono text-indigo-300 font-bold">{system.sys}</span>
+                מערכת מספר: <span className="font-mono text-amber-300 font-bold tabular-nums">{system.sys}</span>
               </p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/5 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -97,8 +97,8 @@ export const ConnectionTestModal: React.FC<ConnectionTestModalProps> = ({
               }}
               className={`py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
                 testMode === 'password'
-                  ? 'bg-indigo-600/25 border-indigo-500 text-indigo-200 shadow-sm'
-                  : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                  ? 'bg-amber-500/15 border-amber-500/50 text-amber-200 shadow-sm'
+                  : 'glass-subcard text-slate-400 hover:text-white'
               }`}
             >
               <Lock className="w-3.5 h-3.5" />
@@ -113,8 +113,8 @@ export const ConnectionTestModal: React.FC<ConnectionTestModalProps> = ({
               }}
               className={`py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
                 testMode === 'apiKey'
-                  ? 'bg-amber-600/25 border-amber-500 text-amber-200 shadow-sm'
-                  : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                  ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200 shadow-sm'
+                  : 'glass-subcard text-slate-400 hover:text-white'
               }`}
             >
               <Key className="w-3.5 h-3.5" />
@@ -125,7 +125,7 @@ export const ConnectionTestModal: React.FC<ConnectionTestModalProps> = ({
 
         {/* Inputs based on selected mode */}
         {testMode === 'password' ? (
-          <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800 space-y-2">
+          <div className="glass-subcard p-3.5 rounded-2xl space-y-2">
             <label className="block text-[11px] font-semibold text-slate-300">
               סיסמת המערכת בימות המשיח:
             </label>
@@ -136,13 +136,13 @@ export const ConnectionTestModal: React.FC<ConnectionTestModalProps> = ({
                 value={testSecret}
                 onChange={(e) => setTestSecret(e.target.value)}
                 placeholder="הזן את סיסמת הניהול של המערכת"
-                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 text-right pr-9 pl-9"
+                className="w-full glass-input rounded-xl px-3 py-2 text-xs text-right pr-9 pl-9"
               />
-              <Lock className="w-3.5 h-3.5 text-slate-500 absolute right-3 top-2.5 pointer-events-none" />
+              <Lock className="w-3.5 h-3.5 text-amber-400/70 absolute right-3 top-2.5 pointer-events-none" />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute left-3 top-2.5 text-slate-500 hover:text-slate-300 cursor-pointer"
+                className="absolute left-3 top-2.5 text-slate-500 hover:text-amber-300 cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               </button>
@@ -152,7 +152,7 @@ export const ConnectionTestModal: React.FC<ConnectionTestModalProps> = ({
             </span>
           </div>
         ) : (
-          <div className="bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800 space-y-2">
+          <div className="glass-subcard p-3.5 rounded-2xl space-y-2">
             <label className="block text-[11px] font-semibold text-slate-300">
               מפתח API של המערכת:
             </label>
@@ -163,9 +163,9 @@ export const ConnectionTestModal: React.FC<ConnectionTestModalProps> = ({
                 value={testApiKey}
                 onChange={(e) => setTestApiKey(e.target.value.trim())}
                 placeholder="WU1BUElL.apik_..."
-                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 text-left pl-8"
+                className="w-full glass-input rounded-xl px-3 py-2 text-xs font-mono text-left pl-8"
               />
-              <Key className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5 pointer-events-none" />
+              <Key className="w-3.5 h-3.5 text-amber-400/70 absolute left-2.5 top-2.5 pointer-events-none" />
             </div>
           </div>
         )}
@@ -175,7 +175,7 @@ export const ConnectionTestModal: React.FC<ConnectionTestModalProps> = ({
           <button
             onClick={() => runConnectionTest()}
             disabled={testing}
-            className="w-full py-3 px-5 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 disabled:opacity-50 text-white font-bold rounded-xl text-xs shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer"
+            className="w-full py-3 px-5 btn-glow disabled:opacity-50 rounded-xl text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${testing ? 'animate-spin' : ''}`} />
             <span>
@@ -215,9 +215,9 @@ export const ConnectionTestModal: React.FC<ConnectionTestModalProps> = ({
 
             {/* Checklist items */}
             {Array.isArray(testResult.checks) && (
-              <div className="space-y-2 bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
+              <div className="space-y-2 glass-subcard p-3.5 rounded-2xl">
                 {testResult.checks.map((item: any, i: number) => (
-                  <div key={i} className="flex items-start justify-between gap-2 text-xs py-1 border-b border-slate-800/60 last:border-0">
+                  <div key={i} className="flex items-start justify-between gap-2 text-xs py-1 border-b border-white/5 last:border-0">
                     <div className="flex items-start gap-2">
                       {item.ok ? (
                         <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -239,10 +239,10 @@ export const ConnectionTestModal: React.FC<ConnectionTestModalProps> = ({
         </div>
 
         {/* Fixed Footer */}
-        <div className="p-3 sm:p-4 border-t border-slate-800 flex justify-end shrink-0 bg-slate-900/95">
+        <div className="p-3 sm:p-4 border-t border-white/10 flex justify-end shrink-0 bg-black/40">
           <button
             onClick={onClose}
-            className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold cursor-pointer transition-colors"
+            className="px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 rounded-xl text-xs font-bold cursor-pointer transition-colors"
           >
             סגור
           </button>

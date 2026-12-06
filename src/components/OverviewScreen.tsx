@@ -22,6 +22,9 @@ import {
   Video,
   FileText,
   Lock,
+  Sliders,
+  Sparkles,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   RoleType,
@@ -51,7 +54,17 @@ interface OverviewScreenProps {
   onConfigUpdate: (next: TenantConfig) => void;
   onSwitchExt: (ext: string) => Promise<void>;
   onNavigate: (
-    tab: 'overview' | 'settings' | 'recordings' | 'manager_inquiries' | 'yemot' | 'privacy'
+    tab:
+      | 'overview'
+      | 'settings'
+      | 'yemot_filter'
+      | 'recordings'
+      | 'manager_inquiries'
+      | 'credits_market'
+      | 'company_support'
+      | 'community_forum'
+      | 'yemot'
+      | 'privacy'
   ) => void;
   onNotify: (type: 'success' | 'error', text: string) => void;
 }
@@ -341,13 +354,13 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-white/[0.07]">
           <div>
             <div className="text-xs font-bold text-amber-300 mb-1">
-              ניהול מערכת · {status.id || tenantId}
+              השלוחה החכמה המאוחדת · מערכת {status.id || tenantId}
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               {config.businessName || status.name || `מערכת ${tenantId}`}
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              ניהול שלוחות, קולות אולפן וזיכרון שיחות מבודד לכל שלוחה.
+              שליטה מלאה ושווה בשני המודלים מפלטפורמה אחת: מענה קולי AI + סינון וניהול פורומים, עם כספת מפתחות וקרדיטים משותפת.
             </p>
           </div>
 
@@ -383,72 +396,204 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
           </div>
         </div>
 
-        {/* 4 Key Metric Tiles */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="p-4 rounded-2xl glass-subcard">
-            <div className="text-[11px] text-slate-400 mb-1">שלוחה בעריכה</div>
-            <div className="text-base font-extrabold text-amber-300">{extLabel}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
-              מתוך {extensionsList.length} שלוחות מוגדרות
+        {/* Equal Dual-Model Twin Command Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Model 1: Voice AI Assistant */}
+          <div className="p-5 rounded-2xl glass-subcard glass-card-hover border border-amber-400/25 flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-300 flex items-center justify-center shrink-0">
+                  <Radio className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold text-amber-300">מודל 1 · מקש 1 בשלוחה</div>
+                  <h2 className="text-base font-extrabold text-white">מענה קולי חכם ובוט שיחה AI</h2>
+                </div>
+              </div>
+              <span
+                className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
+                  config.enabled
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                }`}
+              >
+                {config.enabled ? 'פעיל' : 'מושהה'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-black/30 border border-white/[0.06]">
+                <div className="text-[11px] text-slate-400">שלוחות</div>
+                <div className="font-extrabold text-white mt-0.5 tabular-nums">
+                  {extensionsList.length} ({extLabel})
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-black/30 border border-white/[0.06]">
+                <div className="text-[11px] text-slate-400">תפקיד פעיל</div>
+                <div className="font-extrabold text-amber-200 mt-0.5 truncate">{activeRoleLabel}</div>
+              </div>
+              <div className="p-3 rounded-xl bg-black/30 border border-white/[0.06]">
+                <div className="text-[11px] text-slate-400">שיחות היום</div>
+                <div className="font-extrabold text-white mt-0.5 tabular-nums">
+                  {callsToday} / {dailyLimit}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06] text-xs">
+              <span className="text-slate-400 truncate max-w-[230px]">
+                קול: <strong className="text-slate-200">{activeVoiceLabel}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate('settings')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl btn-glow text-xs font-extrabold cursor-pointer whitespace-nowrap"
+              >
+                <span>נהל מודל מענה קולי</span>
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl glass-subcard">
-            <div className="text-[11px] text-slate-400 mb-1">תפקיד השלוחה</div>
-            <div className="text-base font-extrabold text-white truncate">{activeRoleLabel}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
-              סגנון: {STYLE_LABELS[quickStyle]?.label || quickStyle}
+          {/* Model 2: Forum Filter & Moderation */}
+          <div className="p-5 rounded-2xl glass-subcard glass-card-hover border border-amber-400/25 flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-300 flex items-center justify-center shrink-0">
+                  <Sliders className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold text-amber-300">מודל 2 · מקש 2 בשלוחה</div>
+                  <h2 className="text-base font-extrabold text-white">סינון תוכן וניהול פורומים AI</h2>
+                </div>
+              </div>
+              <span
+                className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
+                  status.forumSummary?.isAuthorized || status.unifiedCredits?.hasActiveAiKey
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                }`}
+              >
+                {status.forumSummary?.validity || 'מוכן להגדרה'}
+              </span>
             </div>
-          </div>
 
-          <div className="p-4 rounded-2xl glass-subcard">
-            <div className="text-[11px] text-slate-400 mb-1">קול אולפן נבחר</div>
-            <div className="text-sm font-extrabold text-white truncate">{activeVoiceLabel}</div>
-            <div className="text-[11px] text-emerald-400 mt-0.5">קול קבוע לכל השיחות</div>
-          </div>
-
-          <div className="p-4 rounded-2xl glass-subcard">
-            <div className="text-[11px] text-slate-400 mb-1">שיחות וזיכרון</div>
-            <div className="text-base font-extrabold text-white tabular-nums">
-              {status.memoryCallersCount ?? 0} מתקשרים
+            <div className="grid grid-cols-3 gap-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-black/30 border border-white/[0.06]">
+                <div className="text-[11px] text-slate-400">שלוחות פורום</div>
+                <div className="font-extrabold text-white mt-0.5 font-mono truncate" dir="ltr">
+                  {status.forumSummary?.extensions?.rec || '—'} → {status.forumSummary?.extensions?.tgtOk || '—'}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-black/30 border border-white/[0.06]">
+                <div className="text-[11px] text-slate-400">כללי סינון</div>
+                <div className="font-extrabold text-amber-200 mt-0.5 tabular-nums">
+                  {status.forumSummary?.rulesCount ?? 0} חוקים
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-black/30 border border-white/[0.06]">
+                <div className="text-[11px] text-slate-400">תור פסילות</div>
+                <div className="font-extrabold text-white mt-0.5 tabular-nums">
+                  {status.forumSummary?.rejectedCount ?? 0} הודעות
+                </div>
+              </div>
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
-              היום: {callsToday} / {dailyLimit} שיחות
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06] text-xs">
+              <span className="text-slate-400">
+                זיכרון משותף: <strong className="text-slate-200">{status.memoryCallersCount ?? 0} מתקשרים</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate('yemot_filter')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl btn-glow text-xs font-extrabold cursor-pointer whitespace-nowrap"
+              >
+                <span>נהל מודל סינון ופורומים</span>
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Active Vault Engines Acceleration Strip */}
-        {status.vaultCapabilities && (
-          <div className="p-4 rounded-2xl bg-gradient-to-l from-amber-500/15 via-slate-900/90 to-emerald-500/15 border border-amber-400/35 space-y-2">
+        {/* Unified Vault, Keys & Shared Credits Synchronization Strip */}
+        {(status.vaultCapabilities || status.unifiedCredits) && (
+          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-l from-amber-500/12 via-[#090c14]/90 to-emerald-500/10 border border-amber-400/30 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs font-extrabold text-amber-300">
-                ⚡ האצת מפתחות הכספת פעילה במערכת זו ({status.vaultCapabilities.totalVoicesAvailable} קולות אנושיים • {status.vaultCapabilities.activeKeyCount} מנועי כספת פעילים)
+              <div className="flex items-center gap-2 text-xs font-extrabold text-amber-300">
+                <Sparkles className="w-4 h-4" />
+                <span>
+                  כספת מפתחות וקרדיטים מאוחדת לשני המודלים · מפתח אחד מפעיל ומסנכרן את כל המערכת
+                </span>
               </div>
-              <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold">
-                דיבור רציף + זיהוי מהיר פעיל
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {status.unifiedCredits?.hasActiveAiKey || (status.vaultCapabilities?.activeKeyCount ?? 0) > 0
+                  ? `מפתחות פעילים מסונכרנים (${status.vaultCapabilities?.activeKeyCount || 1} ספקים)`
+                  : 'מצב ליבה מובנה פעיל'}
               </span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
-              <div className="p-2 rounded-xl bg-black/30 border border-white/10">
-                <span className="text-amber-300 font-bold">קולות פעילים: </span>
-                <span className="text-slate-200">
-                  {status.vaultCapabilities.activeTtsEngines.join(' • ')}
-                </span>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-black/35 border border-white/[0.08]">
+                <div className="text-[11px] text-slate-400">בקשות מודל מענה קולי</div>
+                <div className="text-sm font-extrabold text-white font-mono tabular-nums mt-0.5">
+                  {status.unifiedCredits?.systemStats?.chatRequests ?? 0}
+                </div>
               </div>
-              <div className="p-2 rounded-xl bg-black/30 border border-white/10">
-                <span className="text-emerald-300 font-bold">תמלול דיבור מהיר: </span>
-                <span className="text-slate-200">
-                  {status.vaultCapabilities.activeSttEngines.join(' • ')}
-                </span>
+              <div className="p-3 rounded-xl bg-black/35 border border-white/[0.08]">
+                <div className="text-[11px] text-slate-400">בקשות מודל סינון פורומים</div>
+                <div className="text-sm font-extrabold text-white font-mono tabular-nums mt-0.5">
+                  {status.unifiedCredits?.systemStats?.forumRequests ?? 0}
+                </div>
               </div>
-              <div className="p-2 rounded-xl bg-black/30 border border-white/10">
-                <span className="text-cyan-300 font-bold">מוח ושיחה רציפה: </span>
-                <span className="text-slate-200">
-                  {status.vaultCapabilities.activeChatEngines.join(' • ')}
-                </span>
+              <div className="p-3 rounded-xl bg-black/35 border border-white/[0.08]">
+                <div className="text-[11px] text-slate-400">הפקות קול ותמלול משותף</div>
+                <div className="text-sm font-extrabold text-white font-mono tabular-nums mt-0.5">
+                  {status.unifiedCredits?.systemStats?.ttsSttRequests ?? 0}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-black/35 border border-amber-400/25 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[11px] text-slate-400">יתרת הקרדיטים שלי</div>
+                  <div className="text-sm font-extrabold text-amber-300 font-mono tabular-nums mt-0.5">
+                    {Math.round(status.unifiedCredits?.retailCreditsBalance ?? 0).toLocaleString('he-IL')}{' '}
+                    זמינים ·{' '}
+                    {Math.round(status.unifiedCredits?.retailCreditsUsed ?? 0).toLocaleString('he-IL')}{' '}
+                    נוצלו
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('credits_market')}
+                  className="px-2.5 py-1.5 rounded-lg btn-glow text-[11px] font-extrabold cursor-pointer shrink-0"
+                >
+                  טען / סחור
+                </button>
               </div>
             </div>
+
+            {status.vaultCapabilities && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
+                <div className="p-2 rounded-xl bg-black/30 border border-white/10">
+                  <span className="text-amber-300 font-bold">קולות פעילים לשני המודלים: </span>
+                  <span className="text-slate-200">
+                    {status.vaultCapabilities.activeTtsEngines.join(' • ')}
+                  </span>
+                </div>
+                <div className="p-2 rounded-xl bg-black/30 border border-white/10">
+                  <span className="text-emerald-300 font-bold">תמלול דיבור משותף: </span>
+                  <span className="text-slate-200">
+                    {status.vaultCapabilities.activeSttEngines.join(' • ')}
+                  </span>
+                </div>
+                <div className="p-2 rounded-xl bg-black/30 border border-white/10">
+                  <span className="text-amber-200 font-bold">מנועי AI וסינון משולבים: </span>
+                  <span className="text-slate-200">
+                    {status.vaultCapabilities.activeChatEngines.join(' • ')}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1565,7 +1710,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
           </div>
         </div>
 
-        {/* Telephone Admin Menu Guide */}
+        {/* Unified Telephone Admin Menu Guide */}
         <div className="glass-card rounded-3xl p-6 flex flex-col justify-between space-y-4">
           <div>
             <div className="flex items-center justify-between mb-3">
@@ -1575,10 +1720,10 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
                 </div>
                 <div>
                   <h3 className="text-sm font-extrabold text-white">
-                    תפריט ניהול טלפוני מוקלט בקול אולפן
+                    השלוחה החכמה המאוחדת בטלפון (שני המודלים)
                   </h3>
                   <p className="text-xs text-slate-400">
-                    שלוחת ניהול:{' '}
+                    שלוחת הניהול המאוחדת:{' '}
                     <strong className="text-amber-300">
                       {status.yemotAdminExt ? `שלוחה ${status.yemotAdminExt}` : 'לא הוגדרה'}
                     </strong>
@@ -1588,40 +1733,31 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
-              <div className="p-2.5 rounded-xl glass-subcard">
-                <strong className="text-amber-300">1:</strong> תפקיד, סגנון ופרטי העסק
+              <div className="p-2.5 rounded-xl glass-subcard border border-amber-400/20">
+                <strong className="text-amber-300">מקש 1 (מודל AI):</strong> ניהול מלא של מענה קולי חכם, קולות, תפקיד ושעות
+              </div>
+              <div className="p-2.5 rounded-xl glass-subcard border border-amber-400/20">
+                <strong className="text-amber-300">מקש 2 (מודל סינון):</strong> הקלטת כללים בקול, עריכה, אישור פסילות והגדרת שלוחות פורום
               </div>
               <div className="p-2.5 rounded-xl glass-subcard">
-                <strong className="text-amber-300">2:</strong> הקלטת הנחיות מערכת בקול
+                <strong className="text-amber-300">מקש 3 (התקנה משולבת):</strong> אשף התקנת שלוחות למענה AI, לפורומים או לשניהם יחד
               </div>
               <div className="p-2.5 rounded-xl glass-subcard">
-                <strong className="text-amber-300">3:</strong> בחירת קול אולפן והדגמה חיה
-              </div>
-              <div className="p-2.5 rounded-xl glass-subcard">
-                <strong className="text-amber-300">4:</strong> הפעלה או השהיה של השלוחה
-              </div>
-              <div className="p-2.5 rounded-xl glass-subcard">
-                <strong className="text-amber-300">5:</strong> הקלטת פתיח והודעות מערכת
-              </div>
-              <div className="p-2.5 rounded-xl glass-subcard">
-                <strong className="text-amber-300">6–8:</strong> נושאים, הרשאות, שעות וכלים
-              </div>
-              <div className="p-2.5 rounded-xl glass-subcard sm:col-span-2">
-                <strong className="text-amber-300">9:</strong> איפוס זיכרון, מעבר בין שלוחות או פתיחת שלוחה חדשה
+                <strong className="text-amber-300">מקש 4 (מפתחות וקרדיט):</strong> בדיקת כספת המפתחות, יתרת שימוש וסנכרון קול בין המודלים
               </div>
             </div>
           </div>
 
           <div className="pt-3 border-t border-white/[0.07] flex items-center justify-between text-xs">
             <span className="text-slate-400">
-              התפריט נשמר כהקלטה קבועה במערכת לחיסכון בעלויות
+              התפריט מופק בקול אולפן ושמור על השרת ובמערכת
             </span>
             <button
               type="button"
               onClick={() => onNavigate('yemot')}
               className="inline-flex items-center gap-1.5 font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
             >
-              הגדרות חיבור לימות
+              התקנה ושלוחה טלפונית
               <ArrowLeft className="w-3.5 h-3.5" />
             </button>
           </div>

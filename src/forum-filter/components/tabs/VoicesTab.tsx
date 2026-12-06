@@ -34,22 +34,22 @@ const PROVIDER_INFO: Record<VoiceMode, {
   gemini: {
     title: 'Google Gemini AI Studio HD',
     desc: 'קולות בינה מלאכותית עשירים, רהוטים וטבעיים במיוחד',
-    badgeClass: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+    badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-400/30',
     icon: Sparkles,
-    iconBg: 'bg-purple-950/40',
-    iconColor: 'text-purple-400',
-    borderColor: 'border-purple-500/30',
+    iconBg: 'bg-amber-500/15',
+    iconColor: 'text-amber-300',
+    borderColor: 'border-amber-400/30',
     sampleVoiceId: 'Puck',
     sampleText: 'שלום, זוהי הקראת בינה מלאכותית של גוגל ג\'מיני',
   },
   edge: {
     title: 'Edge Neural (עברית שוטפת)',
     desc: 'קולות עברית טבעיים, מהירים וחינמיים (אברי והילה)',
-    badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+    badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-400/30',
     icon: Volume2,
-    iconBg: 'bg-cyan-950/40',
-    iconColor: 'text-cyan-400',
-    borderColor: 'border-cyan-500/30',
+    iconBg: 'bg-sky-500/15',
+    iconColor: 'text-sky-300',
+    borderColor: 'border-sky-400/30',
     sampleVoiceId: 'he-IL-AvriNeural',
     sampleText: 'שלום, זוהי הקראה טבעית בעברית של אדג\' ניורל',
   },
@@ -58,8 +58,8 @@ const PROVIDER_INFO: Record<VoiceMode, {
     desc: 'מנוע הקראת המערכת המובנה במרכזייה (תמיד זמין ללא תלות ברשת)',
     badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
     icon: Radio,
-    iconBg: 'bg-emerald-950/40',
-    iconColor: 'text-emerald-400',
+    iconBg: 'bg-emerald-500/15',
+    iconColor: 'text-emerald-300',
     borderColor: 'border-emerald-500/30',
     sampleVoiceId: 'yemot',
     sampleText: 'הקראת טקסט מובנית של ימות המשיח',
@@ -193,15 +193,15 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
     <div className="space-y-6 text-right">
       
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="glass-card rounded-3xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Volume2 className="w-5 h-5 text-indigo-400" />
-            <h2 className="text-xl font-bold text-white">הגדרת קולות, הקראה והודעות מערכת</h2>
+            <Volume2 className="w-5 h-5 text-amber-400" />
+            <h2 className="text-xl font-bold text-gold-gradient">הגדרת קולות, הקראה והודעות מערכת</h2>
           </div>
           <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
             בחר את אופי הקול לכל תפקיד במערכת (תפריטים, הודעות מתקשרים והסבר סיבת הפסילה).
-            ניתן לבחור בין קולות גוגל מקצועיים (Gemini), קולות חינמיים טבעיים (Edge) או הקראת ימות המשיח.
+            ניתן לבחור בין קולות גוגל מקצועיים (Gemini), קולות חינמיים טבעיים (Edge) או הקראת ימות המשיח — ולסנכרן בטלפון גם מהמענה הקולי AI.
           </p>
         </div>
       </div>
@@ -224,22 +224,22 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
               onClick={() => setSelectedRole(r.id)}
               className={`p-4 rounded-2xl border cursor-pointer transition-all ${
                 isSelected
-                  ? 'bg-indigo-950/40 border-indigo-500 shadow-lg shadow-indigo-950/50'
-                  : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
+                  ? 'glass-card border-amber-400/50 bg-amber-500/[0.08]'
+                  : 'glass-subcard hover:border-white/20'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-white">{r.title}</span>
-                <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400'}`}>
+                <div className={`p-1.5 rounded-lg ${isSelected ? 'btn-glow' : 'bg-white/[0.05] text-slate-400'}`}>
                   <Icon className="w-4 h-4" />
                 </div>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed mb-3">
                 {r.desc}
               </p>
-              <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px]">
+              <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[11px]">
                 <span className="text-slate-500">קול נוכחי:</span>
-                <span className="font-semibold text-indigo-300 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                <span className="font-semibold text-amber-300 glass-subcard px-2 py-0.5 rounded-lg">
                   {modeLabel}
                 </span>
               </div>
@@ -248,12 +248,12 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
         })}
       </div>
 
-      {/* Voice Priority & Fallback Order Panel (סדר עדיפויות לקולות) */}
-      <div className="bg-gradient-to-br from-slate-900 via-indigo-950/20 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+      {/* Voice Priority & Fallback Order Panel */}
+      <div className="glass-card rounded-3xl p-6 space-y-4">
         
         {/* Exclusive Voice Engine Policy for this System */}
-        <div className="p-4 bg-slate-950/90 border border-indigo-500/30 rounded-xl space-y-3">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+        <div className="p-4 glass-subcard rounded-2xl space-y-3">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-white/10 pb-2.5">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-400" />
               <span className="text-xs font-bold text-white">מדיניות מנוע קול עבור מערכת זו (הגבלה בלעדית):</span>
@@ -265,10 +265,10 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
-              { id: 'all', title: 'הכל מותר (גוגל + חינמי + ימות)', badge: 'משולב ומומלץ', border: 'border-indigo-500/40' },
-              { id: 'gemini_only', title: 'רק קולות גוגל (Gemini AI בלבד)', badge: 'בלעדי גוגל HD', border: 'border-purple-500/50' },
-              { id: 'edge_only', title: 'רק קולות חינמיים (Edge Neural)', badge: 'בלעדי חינמי', border: 'border-cyan-500/50' },
-              { id: 'yemot_only', title: 'רק הקראת ימות המשיח (TTS)', badge: 'בלעדי ימות', border: 'border-emerald-500/50' },
+              { id: 'all', title: 'הכל מותר (גוגל + חינמי + ימות)', badge: 'משולב ומומלץ', border: 'border-amber-400/50' },
+              { id: 'gemini_only', title: 'רק קולות גוגל (Gemini AI בלבד)', badge: 'בלעדי גוגל HD', border: 'border-amber-400/50' },
+              { id: 'edge_only', title: 'רק קולות חינמיים (Edge Neural)', badge: 'בלעדי חינמי', border: 'border-sky-400/50' },
+              { id: 'yemot_only', title: 'רק הקראת ימות המשיח (TTS)', badge: 'בלעדי ימות', border: 'border-emerald-400/50' },
             ].map((opt) => {
               const currentMode = voices.allowedEngineMode || 'all';
               const isSelected = currentMode === opt.id;
@@ -279,18 +279,18 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
                   onClick={() => onChangeAllowedEngineMode?.(opt.id as any)}
                   className={`p-3 rounded-xl border text-right transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
                     isSelected
-                      ? `bg-indigo-950/50 ${opt.border} shadow-sm shadow-indigo-900/30`
-                      : 'bg-slate-900/50 border-slate-800 hover:border-slate-700 opacity-70 hover:opacity-100'
+                      ? `bg-amber-500/12 ${opt.border}`
+                      : 'glass-subcard opacity-75 hover:opacity-100'
                   }`}
                 >
                   <div className="flex items-center justify-between w-full">
-                    <span className="text-[10px] text-indigo-300 font-semibold">{opt.badge}</span>
+                    <span className="text-[10px] text-amber-300 font-semibold">{opt.badge}</span>
                     <input
                       type="radio"
                       name="systemAllowedEngineMode"
                       checked={isSelected}
                       onChange={() => onChangeAllowedEngineMode?.(opt.id as any)}
-                      className="accent-indigo-500"
+                      className="accent-amber-500"
                     />
                   </div>
                   <span className="text-xs font-bold text-white leading-tight">{opt.title}</span>
@@ -300,20 +300,20 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
               <Sliders className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <span>סדר עדיפויות ושרשרת גיבוי לקולות (Fallback Priority)</span>
-                <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
+                <span className="text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-lg font-bold">
                   פעיל
                 </span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                קבע מה עדיף על מה: אם מנוע הקול הראשון אינו זמין (עומס מכסות או שגיאה), המערכת תעבור מיד לעדיפות הבאה.
+                קבע מה עדיף על מה: אם מנוע הקול הראשון אינו זמין, המערכת תעבור מיד לעדיפות הבאה.
               </p>
             </div>
           </div>
@@ -331,21 +331,21 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
                 key={mode}
                 className={`p-4 rounded-xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
                   isFirst
-                    ? 'bg-indigo-950/40 border-indigo-500/50 shadow-md'
-                    : 'bg-slate-950/70 border-slate-800/80 hover:border-slate-700'
+                    ? 'bg-amber-500/[0.08] border-amber-400/40'
+                    : 'glass-subcard'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 text-xs font-mono font-bold text-slate-200 border border-slate-700 shrink-0">
+                  <div className="flex items-center justify-center w-7 h-7 rounded-lg glass-subcard text-xs font-mono font-bold text-amber-200 shrink-0 tabular-nums">
                     {index + 1}
                   </div>
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${info.iconBg} ${info.iconColor} border ${info.borderColor} shrink-0`}>
                     <Icon className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs font-bold text-white">{info.title}</span>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${info.badgeClass}`}>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-lg font-semibold border ${info.badgeClass}`}>
                         {index === 0 ? 'עדיפות 1 - מועדף ראשי' : index === 1 ? 'עדיפות 2 - גיבוי ראשון' : 'עדיפות 3 - גיבוי סופי'}
                       </span>
                     </div>
@@ -357,20 +357,20 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
                   <button
                     type="button"
                     onClick={() => handlePlayPreview(info.sampleVoiceId, info.sampleText, mode)}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700/80"
+                    className="px-2.5 py-1.5 rounded-lg glass-subcard hover:bg-white/[0.08] text-[11px] text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                     title={`השמע דגימה של מנוע ${info.title}`}
                   >
-                    <Play className="w-3 h-3 fill-current text-indigo-400" />
+                    <Play className="w-3 h-3 fill-current text-amber-400" />
                     <span>שמע דוגמית</span>
                   </button>
 
-                  <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 p-1 rounded-lg">
+                  <div className="flex items-center gap-1 glass-subcard p-1 rounded-lg">
                     <button
                       type="button"
                       disabled={isFirst}
                       onClick={() => handleMoveFallback(index, 'up')}
-                      className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 transition-colors cursor-pointer"
-                      title="העלה עדיפות קול זה (הפוך לקודם בשרשרת)"
+                      className="p-1 rounded text-slate-400 hover:text-white hover:bg-white/[0.06] disabled:opacity-30 transition-colors cursor-pointer"
+                      title="העלה עדיפות קול זה"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
@@ -378,8 +378,8 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
                       type="button"
                       disabled={isLast}
                       onClick={() => handleMoveFallback(index, 'down')}
-                      className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400 transition-colors cursor-pointer"
-                      title="הורד עדיפות קול זה (הפוך לגיבוי הבא)"
+                      className="p-1 rounded text-slate-400 hover:text-white hover:bg-white/[0.06] disabled:opacity-30 transition-colors cursor-pointer"
+                      title="הורד עדיפות קול זה"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
@@ -390,21 +390,21 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
           })}
         </div>
 
-        <div className="p-3 bg-slate-950/80 border border-slate-800/80 rounded-xl text-[11px] text-slate-400 flex items-center gap-2">
+        <div className="p-3 glass-subcard rounded-xl text-[11px] text-slate-300 flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>
-            <strong>הגנה רציפה:</strong> המערכת פועלת אוטומטית לפי סדר העדיפויות שנקבע. אם עדיפות 1 אינה זמינה (עומס או מכסה), השיחה לא תנותק וההקראה תתבצע מיד בקול הגיבוי שנקבע.
+            <strong>הגנה רציפה:</strong> המערכת פועלת אוטומטית לפי סדר העדיפויות שנקבע. אם עדיפות 1 אינה זמינה, ההקראה עוברת מיד לקול הגיבוי ללא ניתוק שיחה.
           </span>
         </div>
       </div>
 
       {/* Voice Providers & Selector Card */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-6">
+      <div className="glass-card rounded-3xl p-6 space-y-6">
         
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
           <div>
             <h3 className="text-sm font-bold text-white">
-              בחירת קול עבור: <span className="text-indigo-400">{ROLES.find(r => r.id === selectedRole)?.title}</span>
+              בחירת קול עבור: <span className="text-amber-400">{ROLES.find(r => r.id === selectedRole)?.title}</span>
             </h3>
             <p className="text-xs text-slate-400">
               בחר ספק ומודל קולי ושמע דגימה חיה.
@@ -412,22 +412,22 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
           </div>
 
           {/* Gender filters */}
-          <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+          <div className="flex items-center gap-1 glass-subcard p-1 rounded-xl text-xs">
             <button
               onClick={() => setActiveGender('all')}
-              className={`px-3 py-1 rounded-lg transition-colors ${activeGender === 'all' ? 'bg-indigo-600 text-white font-medium' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${activeGender === 'all' ? 'btn-glow' : 'text-slate-400 hover:text-white'}`}
             >
               הכל
             </button>
             <button
               onClick={() => setActiveGender('male')}
-              className={`px-3 py-1 rounded-lg transition-colors ${activeGender === 'male' ? 'bg-indigo-600 text-white font-medium' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${activeGender === 'male' ? 'btn-glow' : 'text-slate-400 hover:text-white'}`}
             >
               קולות גברים
             </button>
             <button
               onClick={() => setActiveGender('female')}
-              className={`px-3 py-1 rounded-lg transition-colors ${activeGender === 'female' ? 'bg-indigo-600 text-white font-medium' : 'text-slate-400 hover:text-white'}`}
+              className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${activeGender === 'female' ? 'btn-glow' : 'text-slate-400 hover:text-white'}`}
             >
               קולות נשים
             </button>
@@ -439,18 +439,18 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
           onClick={() => onChangeVoice(selectedRole, { mode: 'yemot' })}
           className={`p-4 rounded-xl border cursor-pointer transition-all flex items-center justify-between ${
             currentRoleVoice.mode === 'yemot'
-              ? 'bg-indigo-600/15 border-indigo-500 shadow-sm'
-              : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+              ? 'bg-emerald-500/12 border-emerald-400/50'
+              : 'glass-subcard hover:border-white/20'
           }`}
         >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-slate-300">
-              <Radio className="w-5 h-5 text-indigo-400" />
+            <div className="w-10 h-10 rounded-xl glass-subcard flex items-center justify-center text-slate-300">
+              <Radio className="w-5 h-5 text-emerald-400" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold text-white">הקראה של ימות המשיח (TTS מקומי)</span>
-                <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">מובנה בימות</span>
+                <span className="text-[10px] glass-subcard text-slate-300 px-2 py-0.5 rounded-lg">מובנה בימות</span>
               </div>
               <p className="text-xs text-slate-400">
                 הקראה טלפונית סטנדרטית דרך מנוע ה-TTS של ימות המשיח. ללא תלות ברשת חיצונית.
@@ -465,7 +465,7 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
                 e.stopPropagation();
                 handlePlayPreview('yemot', 'שלום וברכה, זוהי בדיקת קול מהטלפון בימות המשיח', 'yemot');
               }}
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/40 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer border border-indigo-500/30"
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 flex items-center gap-1.5 transition-colors cursor-pointer border border-amber-400/30"
             >
               {playingVoiceId === 'yemot' ? (
                 <>
@@ -492,11 +492,11 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
         {/* 2. Google Gemini Voices */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <Sparkles className="w-4 h-4 text-indigo-400" />
+            <Sparkles className="w-4 h-4 text-amber-400" />
             <h4 className="text-xs font-bold text-slate-200">
               קולות מקצועיים של גוגל (Gemini TTS)
             </h4>
-            <span className="text-[10px] bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full">
+            <span className="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-lg">
               איכות שידור גבוהה
             </span>
           </div>
@@ -515,8 +515,8 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
                   onClick={() => onChangeVoice(selectedRole, { mode: 'gemini', gv: v.id })}
                   className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
                     isChosen
-                      ? 'bg-indigo-600/20 border-indigo-500 shadow-md'
-                      : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                      ? 'bg-amber-500/12 border-amber-400/50'
+                      : 'glass-subcard hover:border-white/20'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -529,18 +529,18 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
                         <Check className="w-3 h-3 stroke-[3]" />
                       </div>
                     ) : (
-                      <div className="w-5 h-5 rounded-full border border-slate-700 shrink-0" />
+                      <div className="w-5 h-5 rounded-full border border-white/20 shrink-0" />
                     )}
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between">
+                  <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         handlePlayPreview(v.id, v.preview, 'gemini');
                       }}
-                      className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300 flex items-center gap-1.5 transition-colors"
+                      className="text-[11px] font-medium text-amber-300 hover:text-amber-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       {isPlaying ? (
                         <>
@@ -565,11 +565,11 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
         {/* 3. Edge TTS Free Voices */}
         <div>
           <div className="flex items-center gap-2 mb-3">
-            <Volume2 className="w-4 h-4 text-cyan-400" />
+            <Volume2 className="w-4 h-4 text-sky-400" />
             <h4 className="text-xs font-bold text-slate-200">
               קולות חינמיים טבעיים (Edge TTS)
             </h4>
-            <span className="text-[10px] bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded-full">
+            <span className="text-[10px] bg-sky-500/15 text-sky-300 border border-sky-400/30 px-2 py-0.5 rounded-lg">
               עברית שוטפת
             </span>
           </div>
@@ -588,8 +588,8 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
                   onClick={() => onChangeVoice(selectedRole, { mode: 'edge', ev: v.id })}
                   className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
                     isChosen
-                      ? 'bg-cyan-600/20 border-cyan-500 shadow-md'
-                      : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                      ? 'bg-sky-500/12 border-sky-400/50'
+                      : 'glass-subcard hover:border-white/20'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -602,18 +602,18 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
                         <Check className="w-3 h-3 stroke-[3]" />
                       </div>
                     ) : (
-                      <div className="w-5 h-5 rounded-full border border-slate-700 shrink-0" />
+                      <div className="w-5 h-5 rounded-full border border-white/20 shrink-0" />
                     )}
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between">
+                  <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         handlePlayPreview(v.id, v.preview, 'edge');
                       }}
-                      className="text-[11px] font-medium text-cyan-400 hover:text-cyan-300 flex items-center gap-1.5 transition-colors"
+                      className="text-[11px] font-medium text-sky-300 hover:text-sky-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       {isPlaying ? (
                         <>
@@ -638,9 +638,9 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
       </div>
 
       {/* System Message ID for Recording (sysMsg) */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-sm">
+      <div className="glass-card rounded-3xl p-6">
         <div className="flex items-center gap-2 mb-2">
-          <BellRing className="w-5 h-5 text-indigo-400" />
+          <BellRing className="w-5 h-5 text-amber-400" />
           <h3 className="text-sm font-bold text-white">הודעת המערכת להקלטה (sysMsg)</h3>
         </div>
         <p className="text-xs text-slate-400 max-w-2xl leading-relaxed mb-4">
@@ -660,7 +660,7 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
               setLocalSysMsg(cleaned);
               onChangeSysMsg(cleaned === '' ? 0 : parseInt(cleaned, 10));
             }}
-            className="w-36 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-sm text-slate-100 font-mono text-center focus:outline-none focus:border-indigo-500 transition-colors"
+            className="w-36 glass-input rounded-xl px-4 py-2 text-sm font-mono tabular-nums text-center"
           />
           <span className="text-xs text-slate-400">
             {(Number(localSysMsg) || 0) > 0 ? `הודעת מערכת M${localSysMsg}` : 'הקראה קולית רגילה (0)'}
@@ -669,9 +669,9 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
       </div>
 
       {/* Sticky Bottom Save Bar for Voices */}
-      <div className="sticky bottom-4 z-20 bg-slate-900/95 backdrop-blur-md border border-indigo-500/40 rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="sticky bottom-4 z-20 glass-card border-amber-400/35 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
@@ -686,7 +686,7 @@ export const VoicesTab: React.FC<VoicesTabProps> = ({
           type="button"
           onClick={onSave}
           disabled={isSaving}
-          className="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
+          className="w-full sm:w-auto px-6 py-2.5 btn-glow disabled:opacity-50 rounded-xl text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
         >
           {isSaving ? (
             <>
